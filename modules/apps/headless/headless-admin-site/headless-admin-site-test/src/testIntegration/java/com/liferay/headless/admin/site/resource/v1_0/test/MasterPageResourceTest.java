@@ -405,7 +405,7 @@ public class MasterPageResourceTest extends BaseMasterPageResourceTestCase {
 
 	@Override
 	@Test
-	@TestInfo("LPD-114990")
+	@TestInfo({"LPD-112208", "LPD-114990"})
 	public void testPatchDesignLibraryMasterPage() throws Exception {
 		String designLibraryExternalReferenceCode =
 			_getDesignLibraryExternalReferenceCode();
@@ -451,11 +451,13 @@ public class MasterPageResourceTest extends BaseMasterPageResourceTestCase {
 
 		_testPatchDesignLibraryMasterPageWithDuplicateName(
 			designLibraryExternalReferenceCode, newName);
+		_testPatchDesignLibraryMasterPageWithoutThumbnailURLReference(
+			designLibraryExternalReferenceCode);
 	}
 
 	@Override
 	@Test
-	@TestInfo("LPD-92443")
+	@TestInfo({"LPD-92443", "LPD-112208"})
 	public void testPatchSiteMasterPage() throws Exception {
 		MasterPage masterPage = testPostSiteMasterPage_addMasterPage(
 			randomMasterPage());
@@ -497,6 +499,7 @@ public class MasterPageResourceTest extends BaseMasterPageResourceTestCase {
 
 		_testPatchSiteMasterPageWithPageSpecifications();
 		_testPatchSiteMasterPageWithThumbnail();
+		_testPatchSiteMasterPageWithoutThumbnailURLReference();
 
 		String externalReferenceCode = RandomTestUtil.randomString();
 
@@ -1800,6 +1803,47 @@ public class MasterPageResourceTest extends BaseMasterPageResourceTestCase {
 				}));
 	}
 
+	private void _testPatchDesignLibraryMasterPageWithoutThumbnailURLReference(
+			String designLibraryExternalReferenceCode)
+		throws Exception {
+
+		MasterPage masterPage = _addDesignLibraryMasterPage(
+			designLibraryExternalReferenceCode,
+			WorkflowConstants.STATUS_APPROVED);
+
+		LayoutPageTemplateEntry layoutPageTemplateEntry =
+			_layoutPageTemplateEntryLocalService.
+				getLayoutPageTemplateEntryByExternalReferenceCode(
+					masterPage.getExternalReferenceCode(),
+					_designLibraryGroup.getGroupId());
+
+		FileEntry fileEntry = FileEntryTestUtil.addPreviewFileEntry(
+			_designLibraryGroup, _portletFileRepository, getClass());
+
+		_layoutPageTemplateEntryLocalService.updateLayoutPageTemplateEntry(
+			layoutPageTemplateEntry.getLayoutPageTemplateEntryId(),
+			fileEntry.getFileEntryId());
+
+		masterPageResource.patchDesignLibraryMasterPage(
+			designLibraryExternalReferenceCode,
+			masterPage.getExternalReferenceCode(),
+			new MasterPage() {
+				{
+					setName(RandomTestUtil.randomString());
+				}
+			});
+
+		layoutPageTemplateEntry =
+			_layoutPageTemplateEntryLocalService.
+				getLayoutPageTemplateEntryByExternalReferenceCode(
+					masterPage.getExternalReferenceCode(),
+					_designLibraryGroup.getGroupId());
+
+		Assert.assertEquals(
+			fileEntry.getFileEntryId(),
+			layoutPageTemplateEntry.getPreviewFileEntryId());
+	}
+
 	private void _testPatchSiteMasterPage(
 			Boolean expectedMarkedAsDefault, MasterPage masterPage)
 		throws Exception {
@@ -1983,6 +2027,38 @@ public class MasterPageResourceTest extends BaseMasterPageResourceTestCase {
 						" because of restricted host invalid.example.test",
 				problem.getTitle());
 		}
+	}
+
+	private void _testPatchSiteMasterPageWithoutThumbnailURLReference()
+		throws Exception {
+
+		FileEntry fileEntry = FileEntryTestUtil.addPreviewFileEntry(
+			testGroup, _portletFileRepository, getClass());
+
+		MasterPage masterPage = masterPageResource.postSiteMasterPage(
+			testGroup.getExternalReferenceCode(),
+			_randomMasterPage(
+				ThumbnailURLReferenceUtil.getThumbnailURLReference(
+					fileEntry, null)));
+
+		masterPageResource.patchSiteMasterPage(
+			testGroup.getExternalReferenceCode(),
+			masterPage.getExternalReferenceCode(),
+			new MasterPage() {
+				{
+					setName(RandomTestUtil.randomString());
+				}
+			});
+
+		LayoutPageTemplateEntry layoutPageTemplateEntry =
+			_layoutPageTemplateEntryLocalService.
+				getLayoutPageTemplateEntryByExternalReferenceCode(
+					masterPage.getExternalReferenceCode(),
+					testGroup.getGroupId());
+
+		Assert.assertEquals(
+			fileEntry.getFileEntryId(),
+			layoutPageTemplateEntry.getPreviewFileEntryId());
 	}
 
 	private void _testPostDesignLibraryMasterPageCopy() throws Exception {
