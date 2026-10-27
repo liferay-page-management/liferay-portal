@@ -14,6 +14,7 @@ import com.liferay.headless.admin.site.dto.v1_0.ContentPageSpecification;
 import com.liferay.headless.admin.site.dto.v1_0.MasterPage;
 import com.liferay.headless.admin.site.dto.v1_0.PageSpecification;
 import com.liferay.headless.admin.site.dto.v1_0.util.FileEntryUtil;
+import com.liferay.headless.admin.site.dto.v1_0.util.ThumbnailURLReferenceUtil;
 import com.liferay.headless.admin.site.internal.dto.v1_0.util.DTOConverterContextUtil;
 import com.liferay.headless.admin.site.internal.odata.entity.v1_0.MasterPageEntityModel;
 import com.liferay.headless.admin.site.internal.resource.v1_0.util.LayoutUtil;
@@ -273,6 +274,39 @@ public class MasterPageResourceImpl
 		}
 
 		return _toMasterPage(layoutPageTemplateEntry);
+	}
+
+	@Override
+	public MasterPage patchDesignLibraryMasterPage(
+			String designLibraryExternalReferenceCode,
+			String masterPageExternalReferenceCode, MasterPage masterPage)
+		throws Exception {
+
+		EnabledUtil.checkDesignLibraryMasterPagesEnabled(contextCompany);
+
+		_setThumbnailURLReference(
+			_getDesignLibraryGroupId(designLibraryExternalReferenceCode),
+			masterPage, masterPageExternalReferenceCode);
+
+		return super.patchDesignLibraryMasterPage(
+			designLibraryExternalReferenceCode, masterPageExternalReferenceCode,
+			masterPage);
+	}
+
+	@Override
+	public MasterPage patchSiteMasterPage(
+			String siteExternalReferenceCode,
+			String masterPageExternalReferenceCode, MasterPage masterPage)
+		throws Exception {
+
+		_setThumbnailURLReference(
+			GroupUtil.getGroupId(
+				true, contextCompany.getCompanyId(), siteExternalReferenceCode),
+			masterPage, masterPageExternalReferenceCode);
+
+		return super.patchSiteMasterPage(
+			siteExternalReferenceCode, masterPageExternalReferenceCode,
+			masterPage);
 	}
 
 	@Override
@@ -747,6 +781,24 @@ public class MasterPageResourceImpl
 		finally {
 			ServiceContextThreadLocal.popServiceContext();
 		}
+	}
+
+	private void _setThumbnailURLReference(
+			long groupId, MasterPage masterPage,
+			String masterPageExternalReferenceCode)
+		throws Exception {
+
+		if (masterPage.getThumbnailURLReference() != null) {
+			return;
+		}
+
+		LayoutPageTemplateEntry layoutPageTemplateEntry =
+			_getLayoutPageTemplateEntry(
+				masterPageExternalReferenceCode, groupId);
+
+		masterPage.setThumbnailURLReference(
+			() -> ThumbnailURLReferenceUtil.getFileEntryThumbnailURLReference(
+				layoutPageTemplateEntry.getPreviewFileEntryId()));
 	}
 
 	private MasterPage _toDesignLibraryMasterPage(
