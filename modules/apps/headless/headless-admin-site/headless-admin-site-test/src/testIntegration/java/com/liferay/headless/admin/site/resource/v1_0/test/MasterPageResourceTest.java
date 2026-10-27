@@ -174,44 +174,11 @@ public class MasterPageResourceTest extends BaseMasterPageResourceTestCase {
 
 	@Override
 	@Test
+	@TestInfo("LPD-112206")
 	public void testDeleteSiteMasterPage() throws Exception {
-		MasterPage postMasterPage = testPostSiteMasterPage_addMasterPage(
-			randomMasterPage());
-
-		Assert.assertNotNull(
-			_layoutPageTemplateEntryLocalService.
-				fetchLayoutPageTemplateEntryByExternalReferenceCode(
-					postMasterPage.getExternalReferenceCode(),
-					testGroup.getGroupId()));
-
-		masterPageResource.deleteSiteMasterPage(
-			testGroup.getExternalReferenceCode(),
-			postMasterPage.getExternalReferenceCode());
-
-		Assert.assertNull(
-			_layoutPageTemplateEntryLocalService.
-				fetchLayoutPageTemplateEntryByExternalReferenceCode(
-					postMasterPage.getExternalReferenceCode(),
-					testGroup.getGroupId()));
-
-		ProblemExceptionTestUtil.assertProblemException(
-			"NOT_FOUND", null,
-			() -> masterPageResource.deleteSiteMasterPage(
-				testGroup.getExternalReferenceCode(),
-				postMasterPage.getExternalReferenceCode()));
-
-		MasterPage liveGroupMasterPage =
-			testGetSiteMasterPagesPage_addMasterPage(
-				irrelevantGroup.getExternalReferenceCode(),
-				_randomMasterPage(irrelevantGroup));
-
-		_enableLocalStaging(irrelevantGroup);
-
-		ProblemExceptionTestUtil.assertProblemException(
-			"BAD_REQUEST", "The site does not support this operation",
-			() -> masterPageResource.deleteSiteMasterPage(
-				irrelevantGroup.getExternalReferenceCode(),
-				liveGroupMasterPage.getExternalReferenceCode()));
+		_testDeleteSiteMasterPage();
+		_testDeleteSiteMasterPageInUseProblemException();
+		_testDeleteSiteMasterPageWithLocalStaging();
 	}
 
 	@Override
@@ -1575,6 +1542,71 @@ public class MasterPageResourceTest extends BaseMasterPageResourceTestCase {
 				fetchLayoutPageTemplateEntryByExternalReferenceCode(
 					masterPage.getExternalReferenceCode(),
 					_designLibraryGroup.getGroupId()));
+	}
+
+	private void _testDeleteSiteMasterPage() throws Exception {
+		MasterPage masterPage = testPostSiteMasterPage_addMasterPage(
+			randomMasterPage());
+
+		Assert.assertNotNull(
+			_layoutPageTemplateEntryLocalService.
+				fetchLayoutPageTemplateEntryByExternalReferenceCode(
+					masterPage.getExternalReferenceCode(),
+					testGroup.getGroupId()));
+
+		masterPageResource.deleteSiteMasterPage(
+			testGroup.getExternalReferenceCode(),
+			masterPage.getExternalReferenceCode());
+
+		Assert.assertNull(
+			_layoutPageTemplateEntryLocalService.
+				fetchLayoutPageTemplateEntryByExternalReferenceCode(
+					masterPage.getExternalReferenceCode(),
+					testGroup.getGroupId()));
+
+		ProblemExceptionTestUtil.assertProblemException(
+			"NOT_FOUND", null,
+			() -> masterPageResource.deleteSiteMasterPage(
+				testGroup.getExternalReferenceCode(),
+				masterPage.getExternalReferenceCode()));
+	}
+
+	private void _testDeleteSiteMasterPageInUseProblemException()
+		throws Exception {
+
+		Layout layout = LayoutTestUtil.addTypeContentLayout(testGroup);
+		MasterPage masterPage = testPostSiteMasterPage_addMasterPage(
+			randomMasterPage());
+
+		_layoutLocalService.updateMasterLayoutPageTemplateEntryERC(
+			layout.getGroupId(), layout.isPrivateLayout(), layout.getLayoutId(),
+			masterPage.getExternalReferenceCode());
+
+		ProblemExceptionTestUtil.assertProblemException(
+			"CONFLICT", "The master page is used by one or more pages",
+			() -> masterPageResource.deleteSiteMasterPage(
+				testGroup.getExternalReferenceCode(),
+				masterPage.getExternalReferenceCode()));
+
+		Assert.assertNotNull(
+			_layoutPageTemplateEntryLocalService.
+				fetchLayoutPageTemplateEntryByExternalReferenceCode(
+					masterPage.getExternalReferenceCode(),
+					testGroup.getGroupId()));
+	}
+
+	private void _testDeleteSiteMasterPageWithLocalStaging() throws Exception {
+		MasterPage masterPage = testGetSiteMasterPagesPage_addMasterPage(
+			irrelevantGroup.getExternalReferenceCode(),
+			_randomMasterPage(irrelevantGroup));
+
+		_enableLocalStaging(irrelevantGroup);
+
+		ProblemExceptionTestUtil.assertProblemException(
+			"BAD_REQUEST", "The site does not support this operation",
+			() -> masterPageResource.deleteSiteMasterPage(
+				irrelevantGroup.getExternalReferenceCode(),
+				masterPage.getExternalReferenceCode()));
 	}
 
 	private void _testGetDesignLibraryMasterPageActions() throws Exception {
