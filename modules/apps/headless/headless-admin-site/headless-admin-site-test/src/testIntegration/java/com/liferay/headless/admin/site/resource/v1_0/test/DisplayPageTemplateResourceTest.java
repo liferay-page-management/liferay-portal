@@ -1008,11 +1008,12 @@ public class DisplayPageTemplateResourceTest
 
 	@Override
 	@Test
-	@TestInfo("LPD-92443")
+	@TestInfo({"LPD-92443", "LPD-112209"})
 	public void testPutSiteDisplayPageTemplate() throws Exception {
 		_testPutSiteDisplayPageTemplateContentTypeReference();
 		_testPutSiteDisplayPageTemplateMarkedAsDefault();
 		_testPutSiteDisplayPageTemplateSettings();
+		_testPutSiteDisplayPageTemplateWithExternalReferenceCode();
 		_testPutSiteDisplayPageTemplateWithSubtype();
 		_testPutSiteDisplayPageTemplateWithThumbnail();
 		_testPutSiteDisplayPageTemplateWithThumbnailURLReferenceExternalReferenceCodeAndFileBase64();
@@ -3310,6 +3311,33 @@ public class DisplayPageTemplateResourceTest
 				}
 			},
 			putDisplayPageTemplate.getDisplayPageTemplateSettings());
+	}
+
+	private void _testPutSiteDisplayPageTemplateWithExternalReferenceCode()
+		throws Exception {
+
+		String externalReferenceCode = RandomTestUtil.randomString();
+
+		DisplayPageTemplate displayPageTemplate = randomDisplayPageTemplate();
+
+		displayPageTemplate.setExternalReferenceCode((String)null);
+
+		DisplayPageTemplate putDisplayPageTemplate =
+			displayPageTemplateResource.putSiteDisplayPageTemplate(
+				testGroup.getExternalReferenceCode(), externalReferenceCode,
+				displayPageTemplate);
+
+		Assert.assertEquals(
+			externalReferenceCode,
+			putDisplayPageTemplate.getExternalReferenceCode());
+
+		_assertProblemException(
+			"BAD_REQUEST",
+			"The external reference code does not match the target display " +
+				"page template's external reference code",
+			() -> displayPageTemplateResource.putSiteDisplayPageTemplate(
+				testGroup.getExternalReferenceCode(),
+				RandomTestUtil.randomString(), randomDisplayPageTemplate()));
 	}
 
 	private void _testPutSiteDisplayPageTemplateWithMissingOptionalReference(

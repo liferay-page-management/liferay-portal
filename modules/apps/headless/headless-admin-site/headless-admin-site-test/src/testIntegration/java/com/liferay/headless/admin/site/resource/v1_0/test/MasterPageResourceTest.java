@@ -770,7 +770,9 @@ public class MasterPageResourceTest extends BaseMasterPageResourceTestCase {
 
 	@Override
 	@Test
-	@TestInfo({"LPD-86817", "LPD-92443", "LPD-97472", "LPD-108786"})
+	@TestInfo(
+		{"LPD-86817", "LPD-92443", "LPD-97472", "LPD-108786", "LPD-112209"}
+	)
 	public void testPutSiteMasterPage() throws Exception {
 		_testPutSiteMasterPage(randomMasterPage());
 
@@ -788,6 +790,7 @@ public class MasterPageResourceTest extends BaseMasterPageResourceTestCase {
 				fileEntry.getExternalReferenceCode(), thumbnailURL));
 
 		_testPutSiteMasterPageWithDropZonePageElement();
+		_testPutSiteMasterPageWithExternalReferenceCode();
 		_testPutSiteMasterPageWithPageSpecifications();
 		_testPutSiteMasterPageWithThumbnail();
 		_testPutSiteMasterPageWithThumbnailURLReferenceExternalReferenceCodeAndFileBase64();
@@ -2695,6 +2698,31 @@ public class MasterPageResourceTest extends BaseMasterPageResourceTestCase {
 			masterPageResource.putSiteMasterPage(
 				testGroup.getExternalReferenceCode(),
 				postMasterPage.getExternalReferenceCode(), masterPage));
+	}
+
+	private void _testPutSiteMasterPageWithExternalReferenceCode()
+		throws Exception {
+
+		String externalReferenceCode = RandomTestUtil.randomString();
+
+		MasterPage masterPage = randomMasterPage();
+
+		masterPage.setExternalReferenceCode((String)null);
+
+		MasterPage putMasterPage = masterPageResource.putSiteMasterPage(
+			testGroup.getExternalReferenceCode(), externalReferenceCode,
+			masterPage);
+
+		Assert.assertEquals(
+			externalReferenceCode, putMasterPage.getExternalReferenceCode());
+
+		ProblemExceptionTestUtil.assertProblemException(
+			"BAD_REQUEST",
+			"The external reference code does not match the target master " +
+				"page's external reference code",
+			() -> masterPageResource.putSiteMasterPage(
+				testGroup.getExternalReferenceCode(),
+				RandomTestUtil.randomString(), randomMasterPage()));
 	}
 
 	private void _testPutSiteMasterPageWithPageSpecifications()

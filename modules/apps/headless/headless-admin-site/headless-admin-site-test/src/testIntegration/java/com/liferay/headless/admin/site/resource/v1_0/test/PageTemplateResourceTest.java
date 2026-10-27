@@ -501,7 +501,7 @@ public class PageTemplateResourceTest extends BasePageTemplateResourceTestCase {
 
 	@Override
 	@Test
-	@TestInfo("LPD-92443")
+	@TestInfo({"LPD-92443", "LPD-112209"})
 	public void testPutSitePageTemplate() throws Exception {
 		ContentPageTemplate contentPageTemplate = _getContentPageTemplate(
 			testGroup);
@@ -557,6 +557,7 @@ public class PageTemplateResourceTest extends BasePageTemplateResourceTestCase {
 				putWidgetPageTemplate.getExternalReferenceCode(),
 				putWidgetPageTemplate));
 
+		_testPutSitePageTemplateWithExternalReferenceCode();
 		_testPutSitePageTemplateWithPageSpecifications();
 		_testPutSitePageTemplateWithPageTemplateSet();
 		_testPutSitePageTemplateWithThumbnail();
@@ -2355,6 +2356,31 @@ public class PageTemplateResourceTest extends BasePageTemplateResourceTestCase {
 
 		_layoutPageTemplateEntryLocalService.deleteLayoutPageTemplateEntry(
 			putPageTemplate.getExternalReferenceCode(), testGroup.getGroupId());
+	}
+
+	private void _testPutSitePageTemplateWithExternalReferenceCode()
+		throws Exception {
+
+		String externalReferenceCode = RandomTestUtil.randomString();
+
+		PageTemplate pageTemplate = randomPageTemplate();
+
+		pageTemplate.setExternalReferenceCode((String)null);
+
+		PageTemplate putPageTemplate = pageTemplateResource.putSitePageTemplate(
+			testGroup.getExternalReferenceCode(), externalReferenceCode,
+			pageTemplate);
+
+		Assert.assertEquals(
+			externalReferenceCode, putPageTemplate.getExternalReferenceCode());
+
+		ProblemExceptionTestUtil.assertProblemException(
+			"BAD_REQUEST",
+			"The external reference code does not match the target page " +
+				"template's external reference code",
+			() -> pageTemplateResource.putSitePageTemplate(
+				testGroup.getExternalReferenceCode(),
+				RandomTestUtil.randomString(), randomPageTemplate()));
 	}
 
 	private void _testPutSitePageTemplateWithPageSpecifications()
