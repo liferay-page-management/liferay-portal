@@ -11,6 +11,7 @@ import com.liferay.layout.constants.LayoutTypeSettingsConstants;
 import com.liferay.layout.test.util.ContentLayoutTestUtil;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
+import com.liferay.portal.configuration.test.util.GroupConfigurationTemporarySwapper;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.model.LayoutConstants;
@@ -22,6 +23,7 @@ import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.util.HashMapBuilder;
+import com.liferay.portal.kernel.util.HashMapDictionaryBuilder;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.UnicodeProperties;
 import com.liferay.portal.test.rule.FeatureFlag;
@@ -69,6 +71,8 @@ public class LayoutMarkdownFilterTest {
 	@TestInfo("LPD-114041")
 	public void testDoFilter() throws Exception {
 		_testDoFilter();
+		_testDoFilterWithCache();
+		_testDoFilterWithDisabledCache();
 		_testDoFilterWithDisabledMarkdown();
 		_testDoFilterWithInvalidPathPrefix();
 		_testDoFilterWithoutMarkdownSuffix();
@@ -83,6 +87,23 @@ public class LayoutMarkdownFilterTest {
 
 		Assert.assertEquals(
 			_CHAIN_CONTENT, _getFilteredContent(_getRequestURI(layout)));
+	}
+
+	private String _addFragment(Layout layout) throws Exception {
+		String text = RandomTestUtil.randomString();
+
+		Layout draftLayout = layout.fetchDraftLayout();
+
+		ContentLayoutTestUtil.addFragmentEntryLinkToLayout(
+			StringPool.BLANK, StringPool.BLANK, StringPool.BLANK, null, null,
+			"<p>" + text + "</p>", StringPool.BLANK, draftLayout, null,
+			_segmentsExperienceLocalService.fetchDefaultSegmentsExperienceId(
+				draftLayout.getPlid()),
+			FragmentConstants.TYPE_COMPONENT);
+
+		ContentLayoutTestUtil.publishLayout(draftLayout, layout);
+
+		return text;
 	}
 
 	private Layout _addLayout(String html, boolean markdownEnabled)
@@ -110,23 +131,23 @@ public class LayoutMarkdownFilterTest {
 				draftLayout.getPlid()),
 			FragmentConstants.TYPE_COMPONENT);
 
-		ContentLayoutTestUtil.publishLayout(draftLayout, layout);
+		if (markdownEnabled) {
+			draftLayout = _layoutLocalService.getLayout(draftLayout.getPlid());
 
-		if (!markdownEnabled) {
-			return _layoutLocalService.getLayout(layout.getPlid());
+			UnicodeProperties unicodeProperties =
+				draftLayout.getTypeSettingsProperties();
+
+			unicodeProperties.put(
+				LayoutTypeSettingsConstants.KEY_MARKDOWN_ENABLED,
+				Boolean.TRUE.toString());
+
+			draftLayout = _layoutLocalService.updateTypeSettings(
+				draftLayout, unicodeProperties.toString());
 		}
 
-		layout = _layoutLocalService.getLayout(layout.getPlid());
+		ContentLayoutTestUtil.publishLayout(draftLayout, layout);
 
-		UnicodeProperties unicodeProperties =
-			layout.getTypeSettingsProperties();
-
-		unicodeProperties.put(
-			LayoutTypeSettingsConstants.KEY_MARKDOWN_ENABLED,
-			Boolean.TRUE.toString());
-
-		return _layoutLocalService.updateTypeSettings(
-			layout, unicodeProperties.toString());
+		return _layoutLocalService.getLayout(layout.getPlid());
 	}
 
 	private String _getFilteredContent(String requestURI) throws Exception {
@@ -167,6 +188,54 @@ public class LayoutMarkdownFilterTest {
 		Assert.assertTrue(markdown.contains(paragraph));
 	}
 
+	private void _testDoFilterWithCache() throws Exception {
+		String initialText = RandomTestUtil.randomString();
+
+		Layout layout = _addLayout("<p>" + initialText + "</p>", true);
+
+		try (GroupConfigurationTemporarySwapper
+				groupConfigurationTemporarySwapper =
+					new GroupConfigurationTemporarySwapper(
+						_group.getGroupId(), _PID,
+						HashMapDictionaryBuilder.<String, Object>put(
+							"markdownCacheExpirationTime", 5
+						).build())) {
+
+			String markdown = _getFilteredContent(_getRequestURI(layout));
+
+			Assert.assertTrue(markdown.contains(initialText));
+
+			String addedText = _addFragment(layout);
+
+			String cachedMarkdown = _getFilteredContent(_getRequestURI(layout));
+
+			Assert.assertFalse(cachedMarkdown.contains(addedText));
+			Assert.assertEquals(markdown, cachedMarkdown);
+		}
+	}
+
+	private void _testDoFilterWithDisabledCache() throws Exception {
+		Layout layout = _addLayout(
+			"<p>" + RandomTestUtil.randomString() + "</p>", true);
+
+		try (GroupConfigurationTemporarySwapper
+				groupConfigurationTemporarySwapper =
+					new GroupConfigurationTemporarySwapper(
+						_group.getGroupId(), _PID,
+						HashMapDictionaryBuilder.<String, Object>put(
+							"markdownCacheExpirationTime", 0
+						).build())) {
+
+			_getFilteredContent(_getRequestURI(layout));
+
+			String addedText = _addFragment(layout);
+
+			String markdown = _getFilteredContent(_getRequestURI(layout));
+
+			Assert.assertTrue(markdown.contains(addedText));
+		}
+	}
+
 	private void _testDoFilterWithDisabledMarkdown() throws Exception {
 		Layout layout = _addLayout(
 			"<h1>" + RandomTestUtil.randomString() + "</h1>", false);
@@ -197,6 +266,10 @@ public class LayoutMarkdownFilterTest {
 	}
 
 	private static final String _CHAIN_CONTENT = "FILTER_CHAIN_WAS_INVOKED";
+
+	private static final String _PID =
+		"com.liferay.layout.markdown.configuration." +
+			"LayoutMarkdownGroupConfiguration";
 
 	@Inject(filter = "servlet-filter-name=Layout Markdown Filter")
 	private Filter _filter;
