@@ -7,6 +7,10 @@ package com.liferay.object.internal.model.listener;
 
 import com.liferay.document.library.kernel.model.DLFileEntry;
 import com.liferay.document.library.kernel.service.DLFileEntryLocalService;
+import com.liferay.fragment.cache.FragmentEntryLinkCache;
+import com.liferay.fragment.model.FragmentEntryLink;
+import com.liferay.layout.model.LayoutClassedModelUsage;
+import com.liferay.layout.service.LayoutClassedModelUsageLocalService;
 import com.liferay.list.type.model.ListTypeEntry;
 import com.liferay.list.type.service.ListTypeEntryLocalService;
 import com.liferay.object.action.engine.ObjectActionEngine;
@@ -68,6 +72,7 @@ import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.MapUtil;
+import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.security.audit.event.generators.constants.EventTypes;
@@ -199,6 +204,8 @@ public class ObjectEntryModelListener extends BaseModelListener<ObjectEntry> {
 		catch (PortalException portalException) {
 			throw new ModelListenerException(portalException);
 		}
+
+		_invalidateFragmentEntryLinkCache(objectEntry);
 
 		_runRelevantObjectEntryModelListeners(
 			objectEntry,
@@ -579,6 +586,33 @@ public class ObjectEntryModelListener extends BaseModelListener<ObjectEntry> {
 		return attributes;
 	}
 
+	private void _invalidateFragmentEntryLinkCache(ObjectEntry objectEntry) {
+		ObjectDefinition objectDefinition = objectEntry.getObjectDefinition();
+
+		if (!objectDefinition.isCMS()) {
+			return;
+		}
+
+		long fragmentEntryLinkClassNameId = _portal.getClassNameId(
+			FragmentEntryLink.class);
+
+		for (LayoutClassedModelUsage layoutClassedModelUsage :
+				_layoutClassedModelUsageLocalService.
+					getLayoutClassedModelUsages(
+						_portal.getClassNameId(objectDefinition.getClassName()),
+						objectEntry.getObjectEntryId())) {
+
+			if (layoutClassedModelUsage.getContainerType() !=
+					fragmentEntryLinkClassNameId) {
+
+				continue;
+			}
+
+			_fragmentEntryLinkCache.removeFragmentEntryLinkCache(
+				GetterUtil.getLong(layoutClassedModelUsage.getContainerKey()));
+		}
+	}
+
 	private void _route(
 			String eventType, ObjectEntry originalObjectEntry,
 			ObjectEntry objectEntry)
@@ -809,7 +843,14 @@ public class ObjectEntryModelListener extends BaseModelListener<ObjectEntry> {
 	private DTOConverterRegistry _dtoConverterRegistry;
 
 	@Reference
+	private FragmentEntryLinkCache _fragmentEntryLinkCache;
+
+	@Reference
 	private JSONFactory _jsonFactory;
+
+	@Reference
+	private LayoutClassedModelUsageLocalService
+		_layoutClassedModelUsageLocalService;
 
 	@Reference
 	private ListTypeEntryLocalService _listTypeEntryLocalService;
@@ -844,6 +885,9 @@ public class ObjectEntryModelListener extends BaseModelListener<ObjectEntry> {
 	@Reference
 	private ObjectViewFilterColumnLocalService
 		_objectViewFilterColumnLocalService;
+
+	@Reference
+	private Portal _portal;
 
 	private ServiceTrackerList<RelevantObjectEntryModelListener>
 		_relevantObjectEntryModelListeners;
