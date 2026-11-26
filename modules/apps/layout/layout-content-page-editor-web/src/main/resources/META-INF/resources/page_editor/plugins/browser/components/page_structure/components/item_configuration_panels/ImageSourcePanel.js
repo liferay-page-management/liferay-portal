@@ -14,6 +14,7 @@ import {EDITABLE_TYPES} from '../../../../../../app/config/constants/editableTyp
 import {STANDARD_IMAGE_SIZE_LIMIT} from '../../../../../../app/config/constants/standardImageSizeLimit';
 import {VIEWPORT_SIZES} from '../../../../../../app/config/constants/viewportSizes';
 import {config} from '../../../../../../app/config/index';
+import {useCollectionConfig} from '../../../../../../app/contexts/CollectionItemContext';
 import {useGlobalContext} from '../../../../../../app/contexts/GlobalContext';
 import {
 	useDispatch,
@@ -25,9 +26,12 @@ import updateEditableValuesThunk from '../../../../../../app/thunks/updateEditab
 import isMapped from '../../../../../../app/utils/editable_value/isMapped';
 import isMappedToCollection from '../../../../../../app/utils/editable_value/isMappedToCollection';
 import isMappedToInfoItem from '../../../../../../app/utils/editable_value/isMappedToInfoItem';
+import isMappedToStructure from '../../../../../../app/utils/editable_value/isMappedToStructure';
+import removeUnavailableAltFieldId from '../../../../../../app/utils/editable_value/removeUnavailableAltFieldId';
 import {getEditableLocalizedValue} from '../../../../../../app/utils/getEditableLocalizedValue';
 import {setIn} from '../../../../../../app/utils/setIn';
 import {updateIn} from '../../../../../../app/utils/updateIn';
+import {ImageDescriptionFieldSelector} from '../../../../../../common/components/ImageDescriptionFieldSelector';
 import {ImageSelector} from '../../../../../../common/components/ImageSelector';
 import {ImageSelectorDescription} from '../../../../../../common/components/ImageSelectorDescription';
 import {ImageSelectorSize} from '../../../../../../common/components/ImageSelectorSize';
@@ -77,7 +81,7 @@ export default function ImageSourcePanel({item}) {
 						[item.editableValueNamespace, item.editableId],
 						{
 							config: {
-								...(editableValue.config || {}),
+								...removeAltFieldId(editableValue.config),
 								alt: {},
 								imageConfiguration: {},
 							},
@@ -168,7 +172,7 @@ function DirectImagePanel({item}) {
 		languageId
 	);
 
-	const handleImageChanged = (nextImage) => {
+	const handleImageChanged = async (nextImage) => {
 		let nextEditableValue;
 
 		if (isMapped(editableValue) || isMapped(nextImage)) {
@@ -192,6 +196,17 @@ function DirectImagePanel({item}) {
 			}
 		}
 
+		if (isMapped(nextEditableValue)) {
+			nextEditableValue = {
+				...nextEditableValue,
+				config: removeAltFieldId(nextEditableValue.config),
+			};
+		}
+		else {
+			nextEditableValue =
+				await removeUnavailableAltFieldId(nextEditableValue);
+		}
+
 		if (!nextEditableValue.config?.imageConfiguration) {
 			nextEditableValue = setIn(
 				nextEditableValue,
@@ -206,6 +221,31 @@ function DirectImagePanel({item}) {
 					editableValues,
 					[processorKey, editableId],
 					nextEditableValue
+				),
+				fragmentEntryLinkId,
+			})
+		);
+	};
+
+	const handleAltFieldIdChanged = (nextAltFieldId) => {
+		dispatch(
+			updateEditableValuesThunk({
+				editableValues: updateIn(
+					editableValues,
+					[processorKey, editableId, 'config'],
+					(currentConfig) => {
+						const nextConfig = setAltFieldId(
+							currentConfig,
+							nextAltFieldId
+						);
+
+						if (nextAltFieldId) {
+							nextConfig.alt = {};
+						}
+
+						return nextConfig;
+					},
+					{}
 				),
 				fragmentEntryLinkId,
 			})
@@ -289,12 +329,36 @@ function DirectImagePanel({item}) {
 
 			{selectedViewportSize === VIEWPORT_SIZES.desktop &&
 				type === EDITABLE_TYPES.image && (
-					<ImageSelectorDescription
-						imageDescription={imageDescription}
-						onImageDescriptionChanged={
-							handleImageDescriptionChanged
-						}
-					/>
+					<>
+						{editableContent?.fileEntryId ? (
+							<ImageDescriptionFieldSelector
+								allowManual
+								altFieldId={editableConfig.altFieldId}
+								fieldsRequest={{
+									fileEntryId: String(
+										editableContent.fileEntryId
+									),
+								}}
+								onAltFieldIdChanged={handleAltFieldIdChanged}
+								renderManualInput={(showLabel) => (
+									<ImageSelectorDescription
+										imageDescription={imageDescription}
+										onImageDescriptionChanged={
+											handleImageDescriptionChanged
+										}
+										showLabel={showLabel}
+									/>
+								)}
+							/>
+						) : (
+							<ImageSelectorDescription
+								imageDescription={imageDescription}
+								onImageDescriptionChanged={
+									handleImageDescriptionChanged
+								}
+							/>
+						)}
+					</>
 				)}
 		</>
 	);
@@ -305,16 +369,80 @@ DirectImagePanel.propTypes = {
 };
 
 function MappingImagePanel({item}) {
+	const collectionConfig = useCollectionConfig();
+	const dispatch = useDispatch();
+	const fragmentEntryLinks = useSelector((state) => state.fragmentEntryLinks);
 	const selectedViewportSize = useSelector(
 		(state) => state.selectedViewportSize
 	);
+
+	const {editableValues} = fragmentEntryLinks[item.fragmentEntryLinkId];
+
+	const editableValue =
+		editableValues[item.editableValueNamespace][item.editableId];
+
+	const handleAltFieldIdChanged = (nextAltFieldId) => {
+		dispatch(
+			updateEditableValuesThunk({
+				editableValues: updateIn(
+					editableValues,
+					[item.editableValueNamespace, item.editableId, 'config'],
+					(currentConfig) =>
+						setAltFieldId(currentConfig, nextAltFieldId),
+					{}
+				),
+				fragmentEntryLinkId: item.fragmentEntryLinkId,
+			})
+		);
+	};
+
+	let fieldsRequest = null;
+
+	if (isMappedToInfoItem(editableValue)) {
+		fieldsRequest = {
+			classNameId: editableValue.classNameId,
+			classPK: editableValue.classPK,
+			fieldId: editableValue.fieldId,
+		};
+	}
+	else if (isMappedToCollection(editableValue) && collectionConfig) {
+		fieldsRequest = {
+			collectionFieldId: editableValue.collectionFieldId,
+			layoutObjectReference: JSON.stringify(collectionConfig.collection),
+			numberOfItems: collectionConfig.numberOfItems,
+		};
+	}
+	else if (isMappedToStructure(editableValue)) {
+		fieldsRequest = {
+			mappedField: editableValue.mappedField,
+		};
+	}
 
 	return (
 		<>
 			{selectedViewportSize === VIEWPORT_SIZES.desktop ? (
 				<MappingPanel item={item} />
 			) : null}
+
 			<ImagePanelSizeSelector item={item} />
+
+			{selectedViewportSize === VIEWPORT_SIZES.desktop &&
+				item.type === EDITABLE_TYPES.image &&
+				fieldsRequest && (
+					<ImageDescriptionFieldSelector
+						altFieldId={editableValue.config?.altFieldId}
+						fieldsRequest={fieldsRequest}
+						helpText={
+							isMappedToCollection(editableValue) ||
+							isMappedToStructure(editableValue)
+								? Liferay.Language.get(
+										'images-whose-document-type-does-not-have-the-selected-field-are-displayed-without-alt-text'
+									)
+								: null
+						}
+						onAltFieldIdChanged={handleAltFieldIdChanged}
+					/>
+				)}
 		</>
 	);
 }
@@ -417,3 +545,19 @@ function ImagePanelSizeSelector({item}) {
 ImagePanelSizeSelector.propTypes = {
 	item: getEditableItemPropTypes().isRequired,
 };
+
+function removeAltFieldId(editableConfig = {}) {
+	const nextEditableConfig = {...editableConfig};
+
+	delete nextEditableConfig.altFieldId;
+
+	return nextEditableConfig;
+}
+
+function setAltFieldId(editableConfig, altFieldId) {
+	if (!altFieldId) {
+		return removeAltFieldId(editableConfig);
+	}
+
+	return {...editableConfig, altFieldId};
+}
