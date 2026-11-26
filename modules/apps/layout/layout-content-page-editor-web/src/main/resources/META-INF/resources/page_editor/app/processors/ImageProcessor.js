@@ -66,10 +66,16 @@ function render(element, value, editableConfig = {}, languageId) {
 	}
 
 	if (image) {
-		image.alt =
-			getEditableLocalizedValue(editableConfig.alt, languageId) ||
-			value?.alt ||
-			'';
+
+		// When the description comes from an image field, the server already
+		// rendered the resolved value, so the editor must not overwrite it.
+
+		if (!editableConfig.altFieldId) {
+			image.alt =
+				getEditableLocalizedValue(editableConfig.alt, languageId) ||
+				value?.alt ||
+				'';
+		}
 
 		const link = getEditableLinkValue(editableConfig, languageId);
 
