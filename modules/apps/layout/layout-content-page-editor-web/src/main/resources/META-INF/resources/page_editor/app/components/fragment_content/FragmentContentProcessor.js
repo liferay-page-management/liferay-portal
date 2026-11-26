@@ -8,6 +8,7 @@ import {navigate} from 'frontend-js-web';
 import PropTypes from 'prop-types';
 import {useContext, useEffect, useRef} from 'react';
 
+import {EDITABLE_TYPES} from '../../config/constants/editableTypes';
 import {CollectionItemContext} from '../../contexts/CollectionItemContext';
 import {
 	useEditableProcessorClickPosition,
@@ -21,6 +22,7 @@ import {
 } from '../../contexts/StoreContext';
 import selectLanguageId from '../../selectors/selectLanguageId';
 import updateEditableValues from '../../thunks/updateEditableValues';
+import removeUnavailableAltFieldId from '../../utils/editable_value/removeUnavailableAltFieldId';
 
 export default function FragmentContentProcessor({
 	editables,
@@ -102,7 +104,7 @@ export default function FragmentContentProcessor({
 
 		editable.processor.createEditor(
 			editable.element,
-			(value, config = {}) => {
+			async (value, config = {}) => {
 				const defaultValue =
 					editableValue.defaultValue?.replace(/\s+/g, ' ').trim() ??
 					'';
@@ -120,6 +122,17 @@ export default function FragmentContentProcessor({
 					...config,
 				};
 
+				let nextEditableValue = {
+					...editableValue,
+					config: editableConfig,
+					[languageId]: value,
+				};
+
+				if (editable.type === EDITABLE_TYPES.image) {
+					nextEditableValue =
+						await removeUnavailableAltFieldId(nextEditableValue);
+				}
+
 				return dispatch(
 					updateEditableValues({
 						editableValues: {
@@ -128,11 +141,7 @@ export default function FragmentContentProcessor({
 								...editableValues[
 									editable.editableValueNamespace
 								],
-								[editable.editableId]: {
-									...editableValue,
-									config: editableConfig,
-									[languageId]: value,
-								},
+								[editable.editableId]: nextEditableValue,
 							},
 						},
 						fragmentEntryLinkId,
