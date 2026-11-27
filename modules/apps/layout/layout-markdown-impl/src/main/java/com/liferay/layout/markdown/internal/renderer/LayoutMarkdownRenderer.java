@@ -13,10 +13,12 @@ import com.liferay.layout.markdown.converter.MarkdownConverter;
 import com.liferay.layout.markdown.renderer.MarkdownRenderer;
 import com.liferay.layout.renderer.LayoutContentRenderer;
 import com.liferay.layout.util.LayoutServiceContextHelper;
+import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.configuration.module.configuration.ConfigurationProvider;
 import com.liferay.portal.kernel.cache.PortalCache;
 import com.liferay.portal.kernel.cache.SingleVMPool;
+import com.liferay.portal.kernel.change.tracking.CTCollectionThreadLocal;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.service.LayoutLocalService;
 import com.liferay.portal.kernel.service.ServiceContextThreadLocal;
@@ -44,34 +46,41 @@ public class LayoutMarkdownRenderer implements MarkdownRenderer {
 		throws Exception {
 
 		long classPK = _getClassPK(infoItemReference);
+		String markdown = null;
 
-		Layout layout = _layoutLocalService.getLayout(classPK);
+		try (SafeCloseable safeCloseable =
+				CTCollectionThreadLocal.setProductionModeWithSafeCloseable()) {
 
-		int timeToLive = _getTimeToLive(layout);
+			Layout layout = _layoutLocalService.getLayout(classPK);
 
-		if (timeToLive <= 0) {
-			return _render(layout, locale);
-		}
+			int timeToLive = _getTimeToLive(layout);
 
-		String key = StringBundler.concat(
-			classPK, "#", LocaleUtil.toLanguageId(locale));
+			if (timeToLive <= 0) {
+				return _render(layout, locale);
+			}
 
-		String markdown = _portalCache.get(key);
+			String key = StringBundler.concat(
+				classPK, "#", LocaleUtil.toLanguageId(locale));
 
-		if (markdown != null) {
-			return markdown;
-		}
-
-		synchronized (_locks.computeIfAbsent(key, lockKey -> new Object())) {
 			markdown = _portalCache.get(key);
 
 			if (markdown != null) {
 				return markdown;
 			}
 
-			markdown = _render(layout, locale);
+			synchronized (_locks.computeIfAbsent(
+				key, lockKey -> new Object())) {
 
-			_portalCache.put(key, markdown, timeToLive);
+				markdown = _portalCache.get(key);
+
+				if (markdown != null) {
+					return markdown;
+				}
+
+				markdown = _render(layout, locale);
+
+				_portalCache.put(key, markdown, timeToLive);
+			}
 		}
 
 		return markdown;
