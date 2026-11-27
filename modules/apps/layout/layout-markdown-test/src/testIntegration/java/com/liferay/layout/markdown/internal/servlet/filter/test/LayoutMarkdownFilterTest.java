@@ -19,7 +19,13 @@ import com.liferay.portal.kernel.change.tracking.CTCollectionThreadLocal;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.model.LayoutConstants;
+import com.liferay.portal.kernel.model.ResourceConstants;
+import com.liferay.portal.kernel.model.Role;
+import com.liferay.portal.kernel.model.role.RoleConstants;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.service.LayoutLocalService;
+import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
+import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
@@ -80,6 +86,7 @@ public class LayoutMarkdownFilterTest {
 		_testDoFilterWithDisabledMarkdown();
 		_testDoFilterWithInvalidPathPrefix();
 		_testDoFilterWithPublication();
+		_testDoFilterWithoutGuestViewPermission();
 		_testDoFilterWithoutMarkdownSuffix();
 	}
 
@@ -285,6 +292,23 @@ public class LayoutMarkdownFilterTest {
 		Assert.assertTrue(markdown.contains(text));
 	}
 
+	private void _testDoFilterWithoutGuestViewPermission() throws Exception {
+		Layout layout = _addLayout(
+			"<h1>" + RandomTestUtil.randomString() + "</h1>", true);
+
+		Role role = _roleLocalService.getRole(
+			layout.getCompanyId(), RoleConstants.GUEST);
+
+		_resourcePermissionLocalService.removeResourcePermission(
+			layout.getCompanyId(), Layout.class.getName(),
+			ResourceConstants.SCOPE_INDIVIDUAL,
+			String.valueOf(layout.getPlid()), role.getRoleId(),
+			ActionKeys.VIEW);
+
+		Assert.assertEquals(
+			_CHAIN_CONTENT, _getFilteredContent(_getRequestURI(layout)));
+	}
+
 	private void _testDoFilterWithoutMarkdownSuffix() throws Exception {
 		Layout layout = _addLayout(
 			"<h1>" + RandomTestUtil.randomString() + "</h1>", true);
@@ -311,6 +335,12 @@ public class LayoutMarkdownFilterTest {
 
 	@Inject
 	private LayoutLocalService _layoutLocalService;
+
+	@Inject
+	private ResourcePermissionLocalService _resourcePermissionLocalService;
+
+	@Inject
+	private RoleLocalService _roleLocalService;
 
 	@Inject
 	private SegmentsExperienceLocalService _segmentsExperienceLocalService;
