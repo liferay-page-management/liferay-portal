@@ -4,13 +4,20 @@
  */
 
 import {Page, expect, mergeTests} from '@playwright/test';
+import {createReadStream} from 'fs';
+import path from 'path';
 
 import {apiHelpersTest} from '../../../fixtures/apiHelpersTest';
 import {featureFlagsTest} from '../../../fixtures/featureFlagsTest';
+import {isolatedSiteTest} from '../../../fixtures/isolatedSiteTest';
 import {loginTest} from '../../../fixtures/loginTest';
 import {pageEditorPagesTest} from '../../../fixtures/pageEditorPagesTest';
 import {pageManagementSiteTest} from '../../../fixtures/pageManagementSiteTest';
+import {clickAndExpectToBeHidden} from '../../../utils/clickAndExpectToBeHidden';
+import {getRandomInt} from '../../../utils/getRandomInt';
 import getRandomString from '../../../utils/getRandomString';
+import getDataStructureDefinition from '../../journal-web/main/utils/getDataStructureDefinition';
+import getCollectionDefinition from './utils/getCollectionDefinition';
 import getFragmentDefinition from './utils/getFragmentDefinition';
 import getPageDefinition from './utils/getPageDefinition';
 
@@ -19,6 +26,7 @@ const test = mergeTests(
 	featureFlagsTest({
 		'LPS-178052': {enabled: true},
 	}),
+	isolatedSiteTest,
 	loginTest(),
 	pageEditorPagesTest,
 	pageManagementSiteTest
@@ -275,5 +283,468 @@ test(
 		await expect(
 			page.getByLabel('Configuration Panel').getByText('355px')
 		).not.toBeVisible();
+	}
+);
+
+test(
+	'Render the image description from a field of a direct image',
+	{tag: '@LPD-117619'},
+	async ({apiHelpers, page, pageEditorPage, site}) => {
+
+		// Add a document with a description and a page with an image fragment
+
+		const description = getRandomString();
+		const title = getRandomString();
+
+		const document = await apiHelpers.headlessDelivery.postDocument(
+			site.id,
+			createReadStream(
+				path.join(__dirname, '/dependencies/file_upload_image_1.jpg')
+			),
+			{description, title}
+		);
+
+		const imageId = getRandomString();
+
+		const layout = await apiHelpers.headlessDelivery.createSitePage({
+			pageDefinition: getPageDefinition([
+				getFragmentDefinition({
+					id: imageId,
+					key: 'BASIC_COMPONENT-image',
+				}),
+			]),
+			siteId: site.id,
+			title: getRandomString(),
+		});
+
+		await pageEditorPage.goto(layout, site.friendlyUrlPath);
+
+		// Use the document description as image description
+
+		await pageEditorPage.selectDirectImage(title, imageId);
+
+		await page
+			.getByRole('combobox', {name: 'Image Description'})
+			.selectOption('field');
+
+		await expect(page.getByRole('combobox', {name: 'Field'})).toHaveValue(
+			'FileEntry_description'
+		);
+
+		await pageEditorPage.waitForChangesSaved();
+
+		await pageEditorPage.publishPage();
+
+		// Check that the published image renders the document description
+
+		const pageURL = `/web${site.friendlyUrlPath}${layout.friendlyUrlPath}`;
+
+		await page.goto(pageURL);
+
+		const image = page.locator('[data-lfr-editable-id="image-square"]');
+
+		await expect(image).toHaveAttribute('alt', description);
+
+		// Update the description and check that the page renders it without
+		// republishing
+
+		const nextDescription = getRandomString();
+
+		await apiHelpers.headlessDelivery.patchDocument({
+			document: {description: nextDescription},
+			documentId: document.id,
+		});
+
+		await page.goto(pageURL);
+
+		await expect(image).toHaveAttribute('alt', nextDescription);
+	}
+);
+
+test(
+	'Render the image description from a localized document type field',
+	{tag: '@LPD-117619'},
+	async ({apiHelpers, page, pageEditorPage, site}) => {
+
+		// Add a document type with a localized text field and a document
+
+		const fieldName = `Text${getRandomInt()}`;
+
+		const {dataDefinitionFields} = getDataStructureDefinition({
+			defaultLanguageId: 'en_US',
+			fields: [{name: fieldName}],
+			name: getRandomString(),
+		});
+
+		const documentType =
+			await apiHelpers.headlessDelivery.postSiteDocumentDataDefinitionType(
+				site.id,
+				getRandomString(),
+				{
+					availableLanguages: ['en-US', 'es-ES'],
+					dataDefinitionFields,
+				}
+			);
+
+		const englishValue = getRandomString();
+		const spanishValue = getRandomString();
+		const title = getRandomString();
+
+		const document = await apiHelpers.headlessDelivery.postDocument(
+			site.id,
+			createReadStream(
+				path.join(__dirname, '/dependencies/file_upload_image_1.jpg')
+			),
+			{
+				documentType: {
+					contentFields: [
+						{
+							contentFieldValue: {data: englishValue},
+							contentFieldValue_i18n: {
+								'en-US': {data: englishValue},
+								'es-ES': {data: spanishValue},
+							},
+							name: fieldName,
+						},
+					],
+					name: documentType.name,
+				},
+				title,
+			}
+		);
+
+		const imageId = getRandomString();
+
+		const layout = await apiHelpers.headlessDelivery.createSitePage({
+			pageDefinition: getPageDefinition([
+				getFragmentDefinition({
+					id: imageId,
+					key: 'BASIC_COMPONENT-image',
+				}),
+			]),
+			siteId: site.id,
+			title: getRandomString(),
+		});
+
+		await pageEditorPage.goto(layout, site.friendlyUrlPath);
+
+		// Use the document type field as image description
+
+		await pageEditorPage.selectDirectImage(title, imageId);
+
+		await page
+			.getByRole('combobox', {name: 'Image Description'})
+			.selectOption('field');
+
+		await page
+			.getByRole('combobox', {name: 'Field'})
+			.selectOption(`DDMStructure_${fieldName}`);
+
+		await pageEditorPage.waitForChangesSaved();
+
+		await pageEditorPage.publishPage();
+
+		// Check that the published image renders the value of the page
+		// language
+
+		const pageURL = `/web${site.friendlyUrlPath}${layout.friendlyUrlPath}`;
+
+		const image = page.locator('[data-lfr-editable-id="image-square"]');
+
+		await page.goto(pageURL);
+
+		await expect(image).toHaveAttribute('alt', englishValue);
+
+		await page.goto(`/es${pageURL}`);
+
+		await expect(image).toHaveAttribute('alt', spanishValue);
+
+		// Empty the field and check that the image renders an empty
+		// description
+
+		await apiHelpers.headlessDelivery.patchDocument({
+			document: {
+				documentType: {
+					contentFields: [
+						{contentFieldValue: {data: ''}, name: fieldName},
+					],
+					name: documentType.name,
+				},
+			},
+			documentId: document.id,
+		});
+
+		await page.goto(pageURL);
+
+		await expect(image).toHaveAttribute('alt', '');
+	}
+);
+
+test(
+	'Render the image description from a field of a mapped image',
+	{tag: '@LPD-117619'},
+	async ({apiHelpers, page, pageEditorPage, site}) => {
+
+		// Add a document and a page with an image fragment
+
+		const title = getRandomString();
+
+		await apiHelpers.headlessDelivery.postDocument(
+			site.id,
+			createReadStream(
+				path.join(__dirname, '/dependencies/file_upload_image_1.jpg')
+			),
+			{title}
+		);
+
+		const imageId = getRandomString();
+
+		const layout = await apiHelpers.headlessDelivery.createSitePage({
+			pageDefinition: getPageDefinition([
+				getFragmentDefinition({
+					id: imageId,
+					key: 'BASIC_COMPONENT-image',
+				}),
+			]),
+			siteId: site.id,
+			title: getRandomString(),
+		});
+
+		await pageEditorPage.goto(layout, site.friendlyUrlPath);
+
+		// Map the image to the document
+
+		await pageEditorPage.selectEditable(imageId, 'image-square');
+
+		await page.getByLabel('Source Selection').selectOption('Mapping');
+
+		await pageEditorPage.setMappingConfiguration({
+			mapping: {
+				entity: 'Documents and Media',
+				entry: title,
+				entryLocator: page
+					.frameLocator('iframe[title="Select"]')
+					.getByText(title, {exact: false}),
+				field: 'File URL',
+			},
+		});
+
+		// Check that only the fields are available and use the document title
+		// as image description
+
+		const imageDescriptionSelect = page.getByRole('combobox', {
+			name: 'Image Description',
+		});
+
+		await expect(
+			imageDescriptionSelect.getByRole('option', {name: 'Manual'})
+		).not.toBeAttached();
+
+		await imageDescriptionSelect.selectOption('FileEntry_title');
+
+		await pageEditorPage.waitForChangesSaved();
+
+		await pageEditorPage.publishPage();
+
+		// Check that the published image renders the document title
+
+		await page.goto(`/web${site.friendlyUrlPath}${layout.friendlyUrlPath}`);
+
+		await expect(
+			page.locator('[data-lfr-editable-id="image-square"]')
+		).toHaveAttribute('alt', title);
+	}
+);
+
+test(
+	'Render the image description from a field of each collection item',
+	{tag: '@LPD-117619'},
+	async ({apiHelpers, page, pageEditorPage, site}) => {
+
+		// Add two documents, a collection with them and a page with a
+		// collection display
+
+		const titles = [getRandomString(), getRandomString()];
+
+		for (const title of titles) {
+			await apiHelpers.headlessDelivery.postDocument(
+				site.id,
+				createReadStream(
+					path.join(
+						__dirname,
+						'/dependencies/file_upload_image_1.jpg'
+					)
+				),
+				{title}
+			);
+		}
+
+		const dlFileEntryClassName =
+			await apiHelpers.jsonWebServicesClassName.fetchClassName(
+				'com.liferay.document.library.kernel.model.DLFileEntry'
+			);
+
+		const assetListEntry =
+			await apiHelpers.jsonWebServicesAssetListEntry.addDynamicAssetListEntry(
+				{
+					groupId: site.id,
+					title: getRandomString(),
+					typeSettings: `anyAssetType=${dlFileEntryClassName.classNameId}`,
+				}
+			);
+
+		const imageId = getRandomString();
+
+		const layout = await apiHelpers.headlessDelivery.createSitePage({
+			pageDefinition: getPageDefinition([
+				getCollectionDefinition({
+					classPK: Number(assetListEntry.assetListEntryId),
+					id: getRandomString(),
+					pageElements: [
+						getFragmentDefinition({
+							id: imageId,
+							key: 'BASIC_COMPONENT-image',
+						}),
+					],
+				}),
+			]),
+			siteId: site.id,
+			title: getRandomString(),
+		});
+
+		await pageEditorPage.goto(layout, site.friendlyUrlPath);
+
+		// Map the image to the file of the collection items
+
+		await pageEditorPage.selectEditable(imageId, 'image-square');
+
+		await page.getByLabel('Source Selection').selectOption('Mapping');
+
+		await page
+			.getByRole('combobox', {exact: true, name: 'Field'})
+			.selectOption({label: 'File URL'});
+
+		await pageEditorPage.waitForChangesSaved();
+
+		// Check that only the fields are available and use the document title
+		// as image description
+
+		const imageDescriptionSelect = page.getByRole('combobox', {
+			name: 'Image Description',
+		});
+
+		await expect(
+			imageDescriptionSelect.getByRole('option', {name: 'Manual'})
+		).not.toBeAttached();
+
+		await imageDescriptionSelect.selectOption('FileEntry_title');
+
+		await pageEditorPage.waitForChangesSaved();
+
+		await pageEditorPage.publishPage();
+
+		// Check that each published image renders the title of its document
+
+		await page.goto(`/web${site.friendlyUrlPath}${layout.friendlyUrlPath}`);
+
+		for (const title of titles) {
+			await expect(
+				page.locator(
+					`[data-lfr-editable-id="image-square"][alt="${title}"]`
+				)
+			).toBeVisible();
+		}
+	}
+);
+
+test(
+	'Use the manual image description when the image is selected by URL',
+	{tag: '@LPD-117619'},
+	async ({apiHelpers, page, pageEditorPage, site}) => {
+
+		// Add a document and a page with an image fragment
+
+		const description = getRandomString();
+		const title = getRandomString();
+
+		await apiHelpers.headlessDelivery.postDocument(
+			site.id,
+			createReadStream(
+				path.join(__dirname, '/dependencies/file_upload_image_1.jpg')
+			),
+			{description, title}
+		);
+
+		const imageId = getRandomString();
+
+		const layout = await apiHelpers.headlessDelivery.createSitePage({
+			pageDefinition: getPageDefinition([
+				getFragmentDefinition({
+					id: imageId,
+					key: 'BASIC_COMPONENT-image',
+				}),
+			]),
+			siteId: site.id,
+			title: getRandomString(),
+		});
+
+		await pageEditorPage.goto(layout, site.friendlyUrlPath);
+
+		// Use the document description as image description
+
+		await pageEditorPage.selectDirectImage(title, imageId);
+
+		const imageDescriptionSelect = page.getByRole('combobox', {
+			name: 'Image Description',
+		});
+
+		await imageDescriptionSelect.selectOption('field');
+
+		await pageEditorPage.waitForChangesSaved();
+
+		// Select an image by URL and check that only the manual description is
+		// available
+
+		await page.getByTitle('Change Image').click();
+
+		const itemSelector = page.frameLocator('iframe[title="Select"]');
+
+		await itemSelector.getByRole('link', {name: 'URL'}).click();
+
+		await itemSelector
+			.getByLabel('URL', {exact: true})
+			.fill('https://www.liferay.com/image.png');
+
+		await clickAndExpectToBeHidden({
+			target: page.locator('.modal-dialog'),
+			trigger: itemSelector.getByRole('button', {
+				exact: true,
+				name: 'Add',
+			}),
+		});
+
+		await pageEditorPage.waitForChangesSaved();
+
+		await expect(imageDescriptionSelect).not.toBeAttached();
+
+		const manualDescription = getRandomString();
+
+		await page
+			.getByRole('textbox', {name: 'Image Description'})
+			.fill(manualDescription);
+
+		await page.getByRole('textbox', {name: 'Image Description'}).blur();
+
+		await pageEditorPage.waitForChangesSaved();
+
+		await pageEditorPage.publishPage();
+
+		// Check that the published image renders the manual description
+
+		await page.goto(`/web${site.friendlyUrlPath}${layout.friendlyUrlPath}`);
+
+		await expect(
+			page.locator('[data-lfr-editable-id="image-square"]')
+		).toHaveAttribute('alt', manualDescription);
 	}
 );
