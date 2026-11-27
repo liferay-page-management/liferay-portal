@@ -22,7 +22,11 @@ type TDocument = {
 	description?: string;
 	documentFolderId?: number;
 	documentType?: {
-		contentFields?: {contentFieldValue: {data: string}; name: string}[];
+		contentFields?: {
+			contentFieldValue: {data: string};
+			contentFieldValue_i18n?: {[key: string]: {data: string}};
+			name: string;
+		}[];
 		name: string;
 	};
 	externalReferenceCode?: string;
@@ -268,13 +272,23 @@ export class HeadlessDeliveryApiHelper {
 		);
 	}
 
-	async postSiteDocumentDataDefinitionType(siteId: string, name: string) {
+	async postSiteDocumentDataDefinitionType(
+		siteId: string,
+		name: string,
+		{
+			availableLanguages = ['en-US'],
+			dataDefinitionFields = [],
+		}: {
+			availableLanguages?: string[];
+			dataDefinitionFields?: DefinitionField[];
+		} = {}
+	) {
 		const documentDataDefinitionType = await this.apiHelpers.post(
 			`${this.apiHelpers.baseUrl}${this.basePath}/sites/${siteId}/document-data-definition-types`,
 			{
 				data: {
-					availableLanguages: ['en-US'],
-					dataDefinitionFields: [],
+					availableLanguages,
+					dataDefinitionFields,
 					dataLayout: {},
 					name,
 				},
