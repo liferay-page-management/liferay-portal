@@ -6,12 +6,16 @@
 package com.liferay.layout.markdown.internal.servlet.filter.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.change.tracking.model.CTCollection;
+import com.liferay.change.tracking.service.CTCollectionLocalService;
 import com.liferay.fragment.constants.FragmentConstants;
 import com.liferay.layout.constants.LayoutTypeSettingsConstants;
 import com.liferay.layout.test.util.ContentLayoutTestUtil;
+import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.configuration.test.util.GroupConfigurationTemporarySwapper;
+import com.liferay.portal.kernel.change.tracking.CTCollectionThreadLocal;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.model.LayoutConstants;
@@ -75,6 +79,7 @@ public class LayoutMarkdownFilterTest {
 		_testDoFilterWithDisabledCache();
 		_testDoFilterWithDisabledMarkdown();
 		_testDoFilterWithInvalidPathPrefix();
+		_testDoFilterWithPublication();
 		_testDoFilterWithoutMarkdownSuffix();
 	}
 
@@ -255,6 +260,31 @@ public class LayoutMarkdownFilterTest {
 					_getRequestURI(layout)));
 	}
 
+	private void _testDoFilterWithPublication() throws Exception {
+		String text = RandomTestUtil.randomString();
+
+		Layout layout = _addLayout("<p>" + text + "</p>", true);
+
+		CTCollection ctCollection = _ctCollectionLocalService.addCTCollection(
+			null, TestPropsValues.getCompanyId(), TestPropsValues.getUserId(),
+			0, RandomTestUtil.randomString(), null);
+
+		String addedText = null;
+		String markdown = null;
+
+		try (SafeCloseable safeCloseable =
+				CTCollectionThreadLocal.setCTCollectionIdWithSafeCloseable(
+					ctCollection.getCtCollectionId())) {
+
+			addedText = _addFragment(layout);
+
+			markdown = _getFilteredContent(_getRequestURI(layout));
+		}
+
+		Assert.assertFalse(markdown.contains(addedText));
+		Assert.assertTrue(markdown.contains(text));
+	}
+
 	private void _testDoFilterWithoutMarkdownSuffix() throws Exception {
 		Layout layout = _addLayout(
 			"<h1>" + RandomTestUtil.randomString() + "</h1>", true);
@@ -270,6 +300,9 @@ public class LayoutMarkdownFilterTest {
 	private static final String _PID =
 		"com.liferay.layout.markdown.configuration." +
 			"LayoutMarkdownGroupConfiguration";
+
+	@Inject
+	private CTCollectionLocalService _ctCollectionLocalService;
 
 	@Inject(filter = "servlet-filter-name=Layout Markdown Filter")
 	private Filter _filter;
