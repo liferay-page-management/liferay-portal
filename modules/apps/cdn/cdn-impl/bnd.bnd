@@ -1,4 +1,5 @@
 Bundle-Name: Liferay CDN Implementation
 Bundle-SymbolicName: com.liferay.cdn.impl
 Bundle-Version: 1.0.0
+Web-ContextPath: /cdn-impl
 -dsannotations-options: inherit
