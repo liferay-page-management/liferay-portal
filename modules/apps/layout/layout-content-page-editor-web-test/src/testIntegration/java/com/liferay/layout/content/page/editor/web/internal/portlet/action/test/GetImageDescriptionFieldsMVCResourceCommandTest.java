@@ -134,19 +134,19 @@ public class GetImageDescriptionFieldsMVCResourceCommandTest {
 		Assert.assertTrue(fileEntryTypeKeys.containsAll(keys));
 		Assert.assertTrue(fileEntryTypeKeys.contains("DDMStructure_text"));
 
-		AssetListEntry assetListEntry =
-			_assetListEntryLocalService.addAssetListEntry(
-				null, TestPropsValues.getUserId(), _group.getGroupId(),
-				RandomTestUtil.randomString(),
-				AssetListEntryTypeConstants.TYPE_MANUAL, null,
-				ServiceContextTestUtil.getServiceContext(_group.getGroupId()));
-
 		FileEntry fileEntry4 = _addFileEntry(serviceContext);
 
 		AssetEntry assetEntry3 = _assetEntryLocalService.fetchEntry(
 			DLFileEntry.class.getName(), fileEntry3.getFileEntryId());
 		AssetEntry assetEntry4 = _assetEntryLocalService.fetchEntry(
 			DLFileEntry.class.getName(), fileEntry4.getFileEntryId());
+
+		AssetListEntry assetListEntry =
+			_assetListEntryLocalService.addAssetListEntry(
+				null, TestPropsValues.getUserId(), _group.getGroupId(),
+				RandomTestUtil.randomString(),
+				AssetListEntryTypeConstants.TYPE_MANUAL, null,
+				ServiceContextTestUtil.getServiceContext(_group.getGroupId()));
 
 		_assetListEntryLocalService.addAssetEntrySelections(
 			assetListEntry.getAssetListEntryId(),
@@ -183,11 +183,9 @@ public class GetImageDescriptionFieldsMVCResourceCommandTest {
 		List<String> collectionKeys = _getKeys(
 			_getImageDescriptionFieldsJSONArray(collectionFileEntryIds));
 
-		Assert.assertEquals(
-			collectionKeys.size(),
-			new HashSet<>(
-				collectionKeys
-			).size());
+		Set<String> collectionKeysSet = new HashSet<>(collectionKeys);
+
+		Assert.assertEquals(collectionKeys.size(), collectionKeysSet.size());
 		Assert.assertTrue(collectionKeys.contains("DDMStructure_text"));
 
 		DepotEntry depotEntry = _depotEntryLocalService.addDepotEntry(
