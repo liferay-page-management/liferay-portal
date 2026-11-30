@@ -227,16 +227,16 @@ public class ImageEditableElementParser extends BaseEditableElementParser {
 		}
 
 		String altFieldId = configJSONObject.getString("altFieldId");
-		String altFieldValue = null;
+		String imageFieldValue = null;
 
 		if (Validator.isNotNull(altFieldId) && (fileEntryId > 0)) {
-			altFieldValue = _fragmentEntryProcessorHelper.getImageFieldValue(
+			imageFieldValue = _fragmentEntryProcessorHelper.getImageFieldValue(
 				altFieldId, fileEntryId,
 				LocaleThreadLocal.getThemeDisplayLocale());
 		}
 
-		if (altFieldValue != null) {
-			replaceableElement.attr("alt", altFieldValue);
+		if (imageFieldValue != null) {
+			replaceableElement.attr("alt", imageFieldValue);
 		}
 		else if (Validator.isNotNull(alt)) {
 			replaceableElement.attr(
