@@ -2078,15 +2078,6 @@ public class EditableFragmentEntryProcessorTest {
 			ServiceContextTestUtil.getServiceContext(_group.getGroupId()));
 
 		_assertImageAlt(
-			description,
-			_getImageEditableValues(
-				RandomTestUtil.randomString(), "description", fileEntry));
-		_assertImageAlt(
-			fileEntry.getTitle(),
-			_getImageEditableValues(
-				RandomTestUtil.randomString(), "title", fileEntry));
-		_assertImageAlt(
-			fileEntry.getTitle(),
 			JSONUtil.put(
 				FragmentEntryProcessorConstants.
 					KEY_EDITABLE_FRAGMENT_ENTRY_PROCESSOR,
@@ -2101,16 +2092,20 @@ public class EditableFragmentEntryProcessorTest {
 					).put(
 						"fieldId", "fileURL"
 					))
-			).toString());
+			).toString(),
+			fileEntry.getTitle());
+		_assertImageAlt(
+			_getImageEditableValues(
+				RandomTestUtil.randomString(), "description", fileEntry),
+			description);
+		_assertImageAlt(
+			_getImageEditableValues(
+				RandomTestUtil.randomString(), "title", fileEntry),
+			fileEntry.getTitle());
 
 		String alt = RandomTestUtil.randomString();
 
 		_assertImageAlt(
-			alt,
-			_getImageEditableValues(
-				alt, RandomTestUtil.randomString(), fileEntry));
-		_assertImageAlt(
-			alt,
 			JSONUtil.put(
 				FragmentEntryProcessorConstants.
 					KEY_EDITABLE_FRAGMENT_ENTRY_PROCESSOR,
@@ -2126,16 +2121,21 @@ public class EditableFragmentEntryProcessorTest {
 					).put(
 						"en_US", "https://" + RandomTestUtil.randomString()
 					))
-			).toString());
+			).toString(),
+			alt);
+		_assertImageAlt(
+			_getImageEditableValues(
+				alt, RandomTestUtil.randomString(), fileEntry),
+			alt);
 
 		_assertImageAlt(
-			StringPool.BLANK,
 			_getImageEditableValues(
 				RandomTestUtil.randomString(), "description",
 				_addImageFileEntry(
 					StringPool.BLANK, RandomTestUtil.randomString(),
 					ServiceContextTestUtil.getServiceContext(
-						_group.getGroupId()))));
+						_group.getGroupId()))),
+			StringPool.BLANK);
 
 		DDMStructure ddmStructure = DDMStructureTestUtil.addStructure(
 			_group.getGroupId(), DLFileEntryMetadata.class.getName(),
@@ -2199,12 +2199,11 @@ public class EditableFragmentEntryProcessorTest {
 				StringPool.BLANK, RandomTestUtil.randomString(),
 				serviceContext));
 
-		_assertImageAlt(usText, editableValues, LocaleUtil.GERMANY);
-		_assertImageAlt(spainText, editableValues, LocaleUtil.SPAIN);
-		_assertImageAlt(usText, editableValues, LocaleUtil.US);
+		_assertImageAlt(editableValues, spainText, LocaleUtil.SPAIN);
+		_assertImageAlt(editableValues, usText, LocaleUtil.GERMANY);
+		_assertImageAlt(editableValues, usText, LocaleUtil.US);
 
 		_assertImageAlt(
-			alt,
 			_getImageEditableValues(
 				alt, "DDMStructure_text",
 				_addImageFileEntry(
@@ -2212,6 +2211,7 @@ public class EditableFragmentEntryProcessorTest {
 					RandomTestUtil.randomString(),
 					ServiceContextTestUtil.getServiceContext(
 						_group.getGroupId()))),
+			alt,
 			LocaleUtil.US);
 
 		DepotEntry depotEntry = _depotEntryLocalService.addDepotEntry(
@@ -2259,9 +2259,9 @@ public class EditableFragmentEntryProcessorTest {
 			_dlAppLocalService.getFileEntry(
 				GetterUtil.getLong(values.get("file"))));
 
-		_assertImageAlt(usTitle, editableValues, LocaleUtil.GERMANY);
-		_assertImageAlt(spainTitle, editableValues, LocaleUtil.SPAIN);
-		_assertImageAlt(usTitle, editableValues, LocaleUtil.US);
+		_assertImageAlt(editableValues, spainTitle, LocaleUtil.SPAIN);
+		_assertImageAlt(editableValues, usTitle, LocaleUtil.GERMANY);
+		_assertImageAlt(editableValues, usTitle, LocaleUtil.US);
 	}
 
 	@Test
@@ -2948,14 +2948,14 @@ public class EditableFragmentEntryProcessorTest {
 		}
 	}
 
-	private void _assertImageAlt(String expectedAlt, String editableValues)
+	private void _assertImageAlt(String editableValues, String expectedAlt)
 		throws Exception {
 
-		_assertImageAlt(expectedAlt, editableValues, LocaleUtil.US);
+		_assertImageAlt(editableValues, expectedAlt, LocaleUtil.US);
 	}
 
 	private void _assertImageAlt(
-			String expectedAlt, String editableValues, Locale locale)
+			String editableValues, String expectedAlt, Locale locale)
 		throws Exception {
 
 		Locale themeDisplayLocale = LocaleThreadLocal.getThemeDisplayLocale();

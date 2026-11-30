@@ -58,7 +58,6 @@ import com.liferay.portal.kernel.workflow.WorkflowConstants;
 import jakarta.portlet.ResourceRequest;
 import jakarta.portlet.ResourceResponse;
 
-import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -196,7 +195,7 @@ public class GetImageDescriptionFieldsMVCResourceCommand
 			Set<String> formVariationKeys =
 				formVariationKeysMap.computeIfAbsent(
 					infoItemReference.getClassName(),
-					key -> new LinkedHashSet<>());
+					className -> new LinkedHashSet<>());
 
 			formVariationKeys.add(_getFormVariationKey(infoItemReference));
 		}
@@ -219,6 +218,8 @@ public class GetImageDescriptionFieldsMVCResourceCommand
 				themeDisplay);
 		}
 
+		Set<Long> fileEntryIds = new LinkedHashSet<>();
+
 		long fileEntryId = ParamUtil.getLong(resourceRequest, "fileEntryId");
 
 		if (fileEntryId <= 0) {
@@ -228,8 +229,6 @@ public class GetImageDescriptionFieldsMVCResourceCommand
 				ParamUtil.getString(resourceRequest, "fieldId"),
 				themeDisplay.getLocale());
 		}
-
-		Set<Long> fileEntryIds = new LinkedHashSet<>();
 
 		if (fileEntryId > 0) {
 			fileEntryIds.add(fileEntryId);
@@ -299,7 +298,8 @@ public class GetImageDescriptionFieldsMVCResourceCommand
 			}
 		}
 
-		JSONArray jsonArray = _toJSONArray(fieldJSONObjects.values());
+		JSONArray jsonArray = JSONUtil.toJSONArray(
+			fieldJSONObjects.values(), jsonObject -> jsonObject, _log);
 
 		for (Map.Entry<String, Map<String, JSONObject>> entry :
 				fieldSetFieldJSONObjects.entrySet()) {
@@ -312,7 +312,8 @@ public class GetImageDescriptionFieldsMVCResourceCommand
 
 			jsonArray.put(
 				JSONUtil.put(
-					"fields", _toJSONArray(jsonObjects.values())
+					"fields", JSONUtil.toJSONArray(
+						jsonObjects.values(), jsonObject -> jsonObject, _log)
 				).put(
 					"label", fieldSetLabels.get(entry.getKey())
 				).put(
@@ -400,7 +401,7 @@ public class GetImageDescriptionFieldsMVCResourceCommand
 
 			Map<String, JSONObject> jsonObjects =
 				fieldSetFieldJSONObjects.computeIfAbsent(
-					name, key -> new LinkedHashMap<>());
+					name, fieldSetName -> new LinkedHashMap<>());
 
 			JSONArray fieldsJSONArray = jsonObject.getJSONArray("fields");
 
@@ -418,16 +419,6 @@ public class GetImageDescriptionFieldsMVCResourceCommand
 			fieldJSONObjects.putIfAbsent(
 				jsonObject.getString("key"), jsonObject);
 		}
-	}
-
-	private JSONArray _toJSONArray(Collection<JSONObject> jsonObjects) {
-		JSONArray jsonArray = _jsonFactory.createJSONArray();
-
-		for (JSONObject jsonObject : jsonObjects) {
-			jsonArray.put(jsonObject);
-		}
-
-		return jsonArray;
 	}
 
 	private static final Log _log = LogFactoryUtil.getLog(
