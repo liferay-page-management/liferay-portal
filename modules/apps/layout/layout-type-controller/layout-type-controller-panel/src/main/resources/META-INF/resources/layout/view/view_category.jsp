@@ -50,7 +50,7 @@ portlets = ListUtil.sort(portlets, new PortletTitleComparator(application, local
 <c:if test="<%= !portletCategories.isEmpty() || !portlets.isEmpty() %>">
 	<clay:panel
 		collapseClassNames="panel-page-category"
-		displayTitle="<%= Validator.isNotNull(externalPortletCategory) ? externalPortletCategory : LanguageUtil.get(request, portletCategory.getName()) %>"
+		displayTitle="<%= HtmlUtil.escape(Validator.isNotNull(externalPortletCategory) ? externalPortletCategory : LanguageUtil.get(request, portletCategory.getName())) %>"
 		expanded="<%= true %>"
 	>
 		<div class="panel-body">
