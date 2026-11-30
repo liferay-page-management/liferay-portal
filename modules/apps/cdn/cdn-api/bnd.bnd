@@ -5,4 +5,5 @@ Export-Package:\
 	com.liferay.cdn.cache.tag,\
 	com.liferay.cdn.configuration,\
 	com.liferay.cdn.constants,\
+	com.liferay.cdn.purge,\
 	com.liferay.cdn.template
