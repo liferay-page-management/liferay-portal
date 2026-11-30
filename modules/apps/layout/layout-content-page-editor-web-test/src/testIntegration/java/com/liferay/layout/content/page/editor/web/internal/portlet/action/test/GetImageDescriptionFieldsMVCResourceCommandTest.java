@@ -185,7 +185,10 @@ public class GetImageDescriptionFieldsMVCResourceCommandTest {
 
 		Set<String> collectionKeysSet = new HashSet<>(collectionKeys);
 
-		Assert.assertEquals(collectionKeys.size(), collectionKeysSet.size());
+		Assert.assertEquals(
+			collectionKeysSet.toString(), collectionKeys.size(),
+			collectionKeysSet.size());
+
 		Assert.assertTrue(collectionKeys.contains("DDMStructure_text"));
 
 		DepotEntry depotEntry = _depotEntryLocalService.addDepotEntry(
