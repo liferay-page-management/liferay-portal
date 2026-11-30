@@ -19,7 +19,11 @@ import com.liferay.fragment.constants.FragmentConstants;
 import com.liferay.fragment.model.FragmentEntry;
 import com.liferay.fragment.service.FragmentEntryLocalService;
 import com.liferay.journal.constants.JournalContentPortletKeys;
+import com.liferay.journal.model.JournalArticle;
 import com.liferay.launch.set.publisher.LaunchSetPublisher;
+import com.liferay.layout.page.template.constants.LayoutPageTemplateEntryTypeConstants;
+import com.liferay.layout.page.template.model.LayoutPageTemplateEntry;
+import com.liferay.layout.page.template.service.LayoutPageTemplateEntryLocalService;
 import com.liferay.layout.test.util.ContentLayoutTestUtil;
 import com.liferay.layout.test.util.LayoutTestUtil;
 import com.liferay.object.model.ObjectDefinition;
@@ -60,6 +64,7 @@ import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.HashMapDictionaryBuilder;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.MapUtil;
+import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.util.SetUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.TimeZoneUtil;
@@ -496,6 +501,44 @@ public class CDNModelListenerTest {
 
 	@FeatureFlag("LPD-107638")
 	@Test
+	public void testLayoutPageTemplateEntryModelListener() throws Exception {
+		LayoutPageTemplateEntry layoutPageTemplateEntry1 =
+			_addLayoutPageTemplateEntry();
+		LayoutPageTemplateEntry layoutPageTemplateEntry2 =
+			_addLayoutPageTemplateEntry();
+
+		try (CompanyConfigurationTemporarySwapper
+				cdnCompanyConfigurationTemporarySwapper =
+					_getCDNCompanyConfigurationTemporarySwapper()) {
+
+			Layout layout = _layoutLocalService.getLayout(
+				layoutPageTemplateEntry1.getPlid());
+
+			layout.setTitle(RandomTestUtil.randomString());
+
+			_layoutLocalService.updateLayout(layout);
+
+			_assertPurge("lfr-p" + layoutPageTemplateEntry1.getPlid());
+
+			_layoutPageTemplateEntryLocalService.updateLayoutPageTemplateEntry(
+				layoutPageTemplateEntry1.getLayoutPageTemplateEntryId(), true);
+
+			_assertNoPurge();
+
+			_layoutPageTemplateEntryLocalService.updateLayoutPageTemplateEntry(
+				layoutPageTemplateEntry2.getLayoutPageTemplateEntryId(), true);
+
+			_assertPurge("lfr-p" + layoutPageTemplateEntry1.getPlid());
+
+			_layoutPageTemplateEntryLocalService.deleteLayoutPageTemplateEntry(
+				layoutPageTemplateEntry2.getLayoutPageTemplateEntryId());
+
+			_assertPurge("lfr-p" + layoutPageTemplateEntry2.getPlid());
+		}
+	}
+
+	@FeatureFlag("LPD-107638")
+	@Test
 	public void testLayoutSetModelListener() throws Exception {
 		try (CompanyConfigurationTemporarySwapper
 				cdnCompanyConfigurationTemporarySwapper =
@@ -682,6 +725,17 @@ public class CDNModelListenerTest {
 			FragmentConstants.TYPE_COMPONENT);
 	}
 
+	private LayoutPageTemplateEntry _addLayoutPageTemplateEntry()
+		throws Exception {
+
+		return _layoutPageTemplateEntryLocalService.addLayoutPageTemplateEntry(
+			null, TestPropsValues.getUserId(), _group.getGroupId(), 0, null,
+			_portal.getClassNameId(JournalArticle.class.getName()),
+			"BASIC-WEB-CONTENT", RandomTestUtil.randomString(),
+			LayoutPageTemplateEntryTypeConstants.DISPLAY_PAGE, 0,
+			WorkflowConstants.STATUS_APPROVED, _serviceContext);
+	}
+
 	private ObjectEntry _addObjectEntry(
 			String objectDefinitionName, Map<String, Serializable> values)
 		throws Exception {
@@ -821,6 +875,10 @@ public class CDNModelListenerTest {
 	private LayoutLocalService _layoutLocalService;
 
 	@Inject
+	private LayoutPageTemplateEntryLocalService
+		_layoutPageTemplateEntryLocalService;
+
+	@Inject
 	private LayoutSetLocalService _layoutSetLocalService;
 
 	@Inject
@@ -831,6 +889,9 @@ public class CDNModelListenerTest {
 
 	@DeleteAfterTestRun
 	private Group _otherGroup;
+
+	@Inject
+	private Portal _portal;
 
 	@Inject
 	private SegmentsExperienceLocalService _segmentsExperienceLocalService;
