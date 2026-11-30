@@ -234,11 +234,13 @@ public class ImageEditableElementParser extends BaseEditableElementParser {
 		}
 
 		String altFieldId = configJSONObject.getString("altFieldId");
-
 		String altFieldValue = null;
 
 		if (Validator.isNotNull(altFieldId) && (fileEntryId > 0)) {
-			altFieldValue = _getAltFieldValue(altFieldId, fileEntryId);
+			altFieldValue = _getInfoFieldValue(
+				altFieldId,
+				_fragmentEntryProcessorHelper.getImageFieldsInfoItemReference(
+					fileEntryId));
 		}
 
 		if (altFieldValue != null) {
@@ -296,13 +298,6 @@ public class ImageEditableElementParser extends BaseEditableElementParser {
 		}
 
 		super.validate(element);
-	}
-
-	private String _getAltFieldValue(String altFieldId, long fileEntryId) {
-		return _getInfoFieldValue(
-			altFieldId,
-			_fragmentEntryProcessorHelper.getImageFieldsInfoItemReference(
-				fileEntryId));
 	}
 
 	private String _getImagePreviewURL(long fileEntryId) {

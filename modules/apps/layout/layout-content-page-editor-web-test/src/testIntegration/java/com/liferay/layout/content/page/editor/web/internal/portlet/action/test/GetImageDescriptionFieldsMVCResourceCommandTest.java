@@ -134,14 +134,14 @@ public class GetImageDescriptionFieldsMVCResourceCommandTest {
 		Assert.assertTrue(fileEntryTypeKeys.containsAll(keys));
 		Assert.assertTrue(fileEntryTypeKeys.contains("DDMStructure_text"));
 
-		FileEntry fileEntry4 = _addFileEntry(serviceContext);
-
 		AssetListEntry assetListEntry =
 			_assetListEntryLocalService.addAssetListEntry(
 				null, TestPropsValues.getUserId(), _group.getGroupId(),
 				RandomTestUtil.randomString(),
 				AssetListEntryTypeConstants.TYPE_MANUAL, null,
 				ServiceContextTestUtil.getServiceContext(_group.getGroupId()));
+
+		FileEntry fileEntry4 = _addFileEntry(serviceContext);
 
 		AssetEntry assetEntry3 = _assetEntryLocalService.fetchEntry(
 			DLFileEntry.class.getName(), fileEntry3.getFileEntryId());
@@ -228,8 +228,8 @@ public class GetImageDescriptionFieldsMVCResourceCommandTest {
 			_getImageDescriptionFieldsJSONArray(
 				SetUtil.fromArray(GetterUtil.getLong(values.get("file")))));
 
-		Assert.assertTrue(cmsKeys.contains("ObjectField_title"));
 		Assert.assertFalse(cmsKeys.contains("FileEntry_title"));
+		Assert.assertTrue(cmsKeys.contains("ObjectField_title"));
 	}
 
 	@Test

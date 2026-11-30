@@ -339,22 +339,25 @@ public class FragmentEntryProcessorHelperImpl
 		DLFileEntry dlFileEntry = _dlFileEntryLocalService.fetchDLFileEntry(
 			fileEntryId);
 
-		if ((dlFileEntry != null) &&
-			Validator.isNotNull(dlFileEntry.getClassName()) &&
-			(dlFileEntry.getClassPK() > 0)) {
+		if ((dlFileEntry == null) ||
+			Validator.isNull(dlFileEntry.getClassName()) ||
+			(dlFileEntry.getClassPK() <= 0)) {
 
-			InfoItemFieldValuesProvider<Object> infoItemFieldValuesProvider =
-				_infoItemServiceRegistry.getFirstInfoItemService(
-					InfoItemFieldValuesProvider.class,
-					dlFileEntry.getClassName());
-
-			if (infoItemFieldValuesProvider != null) {
-				return new InfoItemReference(
-					dlFileEntry.getClassName(), dlFileEntry.getClassPK());
-			}
+			return new InfoItemReference(
+				FileEntry.class.getName(), fileEntryId);
 		}
 
-		return new InfoItemReference(FileEntry.class.getName(), fileEntryId);
+		InfoItemFieldValuesProvider<Object> infoItemFieldValuesProvider =
+			_infoItemServiceRegistry.getFirstInfoItemService(
+				InfoItemFieldValuesProvider.class, dlFileEntry.getClassName());
+
+		if (infoItemFieldValuesProvider == null) {
+			return new InfoItemReference(
+				FileEntry.class.getName(), fileEntryId);
+		}
+
+		return new InfoItemReference(
+			dlFileEntry.getClassName(), dlFileEntry.getClassPK());
 	}
 
 	@Override
