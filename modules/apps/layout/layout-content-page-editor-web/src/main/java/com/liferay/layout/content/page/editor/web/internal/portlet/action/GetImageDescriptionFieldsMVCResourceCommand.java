@@ -111,14 +111,14 @@ public class GetImageDescriptionFieldsMVCResourceCommand
 	}
 
 	private Set<Long> _getCollectionFileEntryIds(
-			String collectionFieldId, String layoutObjectReference,
+			String collectionFieldId, String layoutObjectReferenceJSON,
 			int numberOfItems, ThemeDisplay themeDisplay)
 		throws Exception {
 
 		Set<Long> fileEntryIds = new LinkedHashSet<>();
 
 		JSONObject layoutObjectReferenceJSONObject =
-			_jsonFactory.createJSONObject(layoutObjectReference);
+			_jsonFactory.createJSONObject(layoutObjectReferenceJSON);
 
 		String type = layoutObjectReferenceJSONObject.getString("type");
 
@@ -207,13 +207,13 @@ public class GetImageDescriptionFieldsMVCResourceCommand
 			ResourceRequest resourceRequest, ThemeDisplay themeDisplay)
 		throws Exception {
 
-		String layoutObjectReference = ParamUtil.getString(
+		String layoutObjectReferenceJSON = ParamUtil.getString(
 			resourceRequest, "layoutObjectReference");
 
-		if (Validator.isNotNull(layoutObjectReference)) {
+		if (Validator.isNotNull(layoutObjectReferenceJSON)) {
 			return _getCollectionFileEntryIds(
 				ParamUtil.getString(resourceRequest, "collectionFieldId"),
-				layoutObjectReference,
+				layoutObjectReferenceJSON,
 				ParamUtil.getInteger(resourceRequest, "numberOfItems", 20),
 				themeDisplay);
 		}
