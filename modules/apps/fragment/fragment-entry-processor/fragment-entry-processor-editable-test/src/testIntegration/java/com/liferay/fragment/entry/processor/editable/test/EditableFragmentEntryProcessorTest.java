@@ -2211,8 +2211,7 @@ public class EditableFragmentEntryProcessorTest {
 					RandomTestUtil.randomString(),
 					ServiceContextTestUtil.getServiceContext(
 						_group.getGroupId()))),
-			alt,
-			LocaleUtil.US);
+			alt, LocaleUtil.US);
 
 		DepotEntry depotEntry = _depotEntryLocalService.addDepotEntry(
 			LocalizedMapUtil.getLocalizedMap(RandomTestUtil.randomString()),
