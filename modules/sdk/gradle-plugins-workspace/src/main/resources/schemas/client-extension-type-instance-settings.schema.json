@@ -739,6 +739,12 @@
 		},
 		{
 			"properties": {
+				"cacheTagNamespace": {
+					"default": "lfr-",
+					"description": "Set the prefix of every cache tag, so the cache tags added by the portal never match the cache tags added by the CDN or by another environment that shares the CDN service.",
+					"title": "Cache Tag Namespace",
+					"type": "string"
+				},
 				"enabled": {
 					"default": false,
 					"title": "Enabled",
@@ -5471,6 +5477,7 @@
 				"com.liferay.batch.engine.configuration.BatchEngineTaskCompanyConfiguration",
 				"com.liferay.captcha.configuration.CaptchaConfiguration",
 				"com.liferay.captcha.internal.configuration.FunctionCaptchaImplConfiguration",
+				"com.liferay.cdn.configuration.CDNConfiguration",
 				"com.liferay.change.tracking.configuration.CTCollectionEmailConfiguration",
 				"com.liferay.change.tracking.configuration.CTSettingsConfiguration",
 				"com.liferay.change.tracking.web.internal.configuration.CTConfiguration",
