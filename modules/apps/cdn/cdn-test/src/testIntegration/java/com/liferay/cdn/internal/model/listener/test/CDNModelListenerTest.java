@@ -6,6 +6,7 @@
 package com.liferay.cdn.internal.model.listener.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.counter.kernel.service.CounterLocalService;
 import com.liferay.fragment.constants.FragmentConstants;
 import com.liferay.fragment.model.FragmentEntry;
 import com.liferay.fragment.service.FragmentEntryLocalService;
@@ -20,9 +21,12 @@ import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Layout;
+import com.liferay.portal.kernel.model.VirtualHost;
 import com.liferay.portal.kernel.service.LayoutLocalService;
+import com.liferay.portal.kernel.service.LayoutSetLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.ServiceContextThreadLocal;
+import com.liferay.portal.kernel.service.VirtualHostLocalService;
 import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
@@ -36,12 +40,19 @@ import com.liferay.portal.kernel.transaction.TransactionInvokerUtil;
 import com.liferay.portal.kernel.util.HashMapDictionaryBuilder;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.SetUtil;
+import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
 import com.liferay.portal.test.rule.FeatureFlag;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
 import com.liferay.segments.service.SegmentsExperienceLocalService;
+import com.liferay.site.navigation.constants.SiteNavigationConstants;
+import com.liferay.site.navigation.model.SiteNavigationMenu;
+import com.liferay.site.navigation.service.SiteNavigationMenuItemLocalService;
+import com.liferay.site.navigation.service.SiteNavigationMenuLocalService;
+import com.liferay.style.book.model.StyleBookEntry;
+import com.liferay.style.book.service.StyleBookEntryLocalService;
 
 import com.sun.net.httpserver.HttpServer;
 
@@ -49,6 +60,7 @@ import java.io.InputStream;
 
 import java.net.InetSocketAddress;
 
+import java.util.TreeMap;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -272,6 +284,154 @@ public class CDNModelListenerTest {
 		}
 	}
 
+	@FeatureFlag("LPD-107638")
+	@Test
+	@TestInfo("LPD-115753")
+	public void testLayoutSetModelListener() throws Exception {
+		try (CompanyConfigurationTemporarySwapper
+				cdnCompanyConfigurationTemporarySwapper =
+					_getCDNCompanyConfigurationTemporarySwapper()) {
+
+			_layoutSetLocalService.updateSettings(
+				_group.getGroupId(), true, _getSettings());
+
+			_assertNoPurge();
+
+			String settings = _getSettings();
+
+			_layoutSetLocalService.updateSettings(
+				_group.getGroupId(), false, settings);
+
+			_assertPurge("lfr-s" + _group.getGroupId());
+
+			_layoutSetLocalService.updateSettings(
+				_group.getGroupId(), false, settings);
+
+			_assertNoPurge();
+		}
+	}
+
+	@FeatureFlag("LPD-107638")
+	@Test
+	@TestInfo("LPD-115753")
+	public void testSiteNavigationMenuItemModelListener() throws Exception {
+		SiteNavigationMenu siteNavigationMenu =
+			_siteNavigationMenuLocalService.addSiteNavigationMenu(
+				null, TestPropsValues.getUserId(), _group.getGroupId(),
+				RandomTestUtil.randomString(),
+				SiteNavigationConstants.TYPE_DEFAULT, _serviceContext);
+
+		try (CompanyConfigurationTemporarySwapper
+				cdnCompanyConfigurationTemporarySwapper =
+					_getCDNCompanyConfigurationTemporarySwapper()) {
+
+			_siteNavigationMenuItemLocalService.addSiteNavigationMenuItem(
+				null, TestPropsValues.getUserId(), _group.getGroupId(),
+				siteNavigationMenu.getSiteNavigationMenuId(), 0, "url",
+				"url=https://" + RandomTestUtil.randomString() + ".com",
+				_serviceContext);
+
+			_assertPurge("lfr-s" + _group.getGroupId());
+
+			_siteNavigationMenuLocalService.deleteSiteNavigationMenu(
+				siteNavigationMenu);
+
+			_assertPurge("lfr-s" + _group.getGroupId());
+		}
+	}
+
+	@FeatureFlag("LPD-107638")
+	@Test
+	@TestInfo("LPD-115753")
+	public void testStyleBookEntryModelListener() throws Exception {
+		StyleBookEntry styleBookEntry =
+			_styleBookEntryLocalService.addStyleBookEntry(
+				null, TestPropsValues.getUserId(), _group.getGroupId(), false,
+				StringPool.BLANK, StringPool.BLANK,
+				RandomTestUtil.randomString(), StringPool.BLANK,
+				RandomTestUtil.randomString(), _serviceContext);
+
+		try (CompanyConfigurationTemporarySwapper
+				cdnCompanyConfigurationTemporarySwapper =
+					_getCDNCompanyConfigurationTemporarySwapper()) {
+
+			_styleBookEntryLocalService.deleteStyleBookEntry(styleBookEntry);
+
+			_assertPurge("lfr-s" + _group.getGroupId());
+		}
+	}
+
+	@FeatureFlag("LPD-107638")
+	@Test
+	@TestInfo("LPD-115753")
+	public void testVirtualHostModelListener() throws Throwable {
+		_otherGroup = GroupTestUtil.addGroup();
+
+		String hostname = StringUtil.toLowerCase(
+			RandomTestUtil.randomString() + ".com");
+
+		try (CompanyConfigurationTemporarySwapper
+				cdnCompanyConfigurationTemporarySwapper =
+					_getCDNCompanyConfigurationTemporarySwapper()) {
+
+			_updateVirtualHosts(_group, hostname, StringPool.BLANK, false);
+
+			_assertPurge("lfr-s" + _group.getGroupId());
+
+			_updateVirtualHosts(_group, hostname, StringPool.BLANK, false);
+
+			_assertNoPurge();
+
+			_updateVirtualHosts(
+				_group, hostname,
+				LocaleUtil.toLanguageId(LocaleUtil.getSiteDefault()), false);
+
+			_assertPurge("lfr-s" + _group.getGroupId());
+
+			TransactionInvokerUtil.invoke(
+				_transactionConfig,
+				() -> {
+					_updateVirtualHosts(_group, null, null, false);
+					_updateVirtualHosts(
+						_otherGroup, hostname, StringPool.BLANK, false);
+
+					return null;
+				});
+
+			_assertPurge(
+				"lfr-s" + _group.getGroupId(),
+				"lfr-s" + _otherGroup.getGroupId());
+
+			_updateVirtualHosts(_otherGroup, null, null, false);
+
+			_assertPurge("lfr-s" + _otherGroup.getGroupId());
+
+			_updateVirtualHosts(_group, hostname, StringPool.BLANK, true);
+
+			_assertNoPurge();
+
+			_updateVirtualHosts(_group, null, null, true);
+
+			_assertNoPurge();
+
+			VirtualHost virtualHost =
+				_virtualHostLocalService.createVirtualHost(
+					_counterLocalService.increment());
+
+			virtualHost.setCompanyId(TestPropsValues.getCompanyId());
+			virtualHost.setHostname(
+				StringUtil.toLowerCase(RandomTestUtil.randomString() + ".com"));
+
+			virtualHost = _virtualHostLocalService.addVirtualHost(virtualHost);
+
+			_assertPurge("lfr-c" + TestPropsValues.getCompanyId());
+
+			_virtualHostLocalService.deleteVirtualHost(virtualHost);
+
+			_assertPurge("lfr-c" + TestPropsValues.getCompanyId());
+		}
+	}
+
 	private void _assertNoPurge() throws Exception {
 		Assert.assertNull(_bodies.poll(2, TimeUnit.SECONDS));
 	}
@@ -313,11 +473,35 @@ public class CDNModelListenerTest {
 			).build());
 	}
 
+	private String _getSettings() {
+		return StringBundler.concat(
+			RandomTestUtil.randomString(), StringPool.EQUAL,
+			RandomTestUtil.randomString());
+	}
+
+	private void _updateVirtualHosts(
+			Group group, String hostname, String languageId,
+			boolean privateLayout)
+		throws Exception {
+
+		TreeMap<String, String> virtualHostnames = new TreeMap<>();
+
+		if (hostname != null) {
+			virtualHostnames.put(hostname, languageId);
+		}
+
+		_layoutSetLocalService.updateVirtualHosts(
+			group.getGroupId(), privateLayout, virtualHostnames);
+	}
+
 	private static final TransactionConfig _transactionConfig =
 		TransactionConfig.Factory.create(
 			Propagation.REQUIRED, new Class<?>[] {Exception.class});
 
 	private final BlockingQueue<String> _bodies = new LinkedBlockingQueue<>();
+
+	@Inject
+	private CounterLocalService _counterLocalService;
 
 	@Inject
 	private FragmentEntryLocalService _fragmentEntryLocalService;
@@ -331,8 +515,27 @@ public class CDNModelListenerTest {
 	private LayoutLocalService _layoutLocalService;
 
 	@Inject
+	private LayoutSetLocalService _layoutSetLocalService;
+
+	@DeleteAfterTestRun
+	private Group _otherGroup;
+
+	@Inject
 	private SegmentsExperienceLocalService _segmentsExperienceLocalService;
 
 	private ServiceContext _serviceContext;
+
+	@Inject
+	private SiteNavigationMenuItemLocalService
+		_siteNavigationMenuItemLocalService;
+
+	@Inject
+	private SiteNavigationMenuLocalService _siteNavigationMenuLocalService;
+
+	@Inject
+	private StyleBookEntryLocalService _styleBookEntryLocalService;
+
+	@Inject
+	private VirtualHostLocalService _virtualHostLocalService;
 
 }
