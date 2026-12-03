@@ -126,7 +126,11 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 				return;
 			}
 
-			_purge(cacheTags, companyId, groupId, false);
+			_purge(
+				cacheTags, companyId, groupId,
+				cdnPurgeCacheTagsContributor.isHardPurge(
+					originalBaseModel, baseModel),
+				false);
 		}
 		catch (PortalException portalException) {
 			_log.error(
@@ -140,7 +144,7 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 
 	@Override
 	public void purgeAll(long companyId) {
-		_purge(Collections.emptySet(), companyId, 0, true);
+		_purge(Collections.emptySet(), companyId, 0, false, true);
 	}
 
 	@Override
@@ -149,7 +153,7 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 			return;
 		}
 
-		_purge(new LinkedHashSet<>(cacheTags), companyId, 0, false);
+		_purge(new LinkedHashSet<>(cacheTags), companyId, 0, false, false);
 	}
 
 	@Activate
@@ -177,7 +181,7 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 
 	private synchronized void _add(
 		Set<String> cacheTags, long coalesceWindowMs, long companyId,
-		long groupId, boolean purgeAll) {
+		long groupId, boolean hardPurge, boolean purgeAll) {
 
 		long changeCount = _changeCounts.merge(companyId, 1L, Long::sum);
 
@@ -195,6 +199,11 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 				() -> _flush(changeCount, coalesceWindowMs, companyId));
 		}
 
+		if (hardPurge) {
+			cacheTagsMap = _hardPurgeCacheTagsMaps.computeIfAbsent(
+				companyId, key -> new LinkedHashMap<>());
+		}
+
 		Set<String> pendingCacheTags = cacheTagsMap.computeIfAbsent(
 			groupId, key -> new LinkedHashSet<>());
 
@@ -210,6 +219,7 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 		throws ConfigurationException {
 
 		Map<Long, Set<String>> cacheTagsMap = null;
+		Map<Long, Set<String>> hardPurgeCacheTagsMap = null;
 		boolean purgeAll = false;
 
 		synchronized (this) {
@@ -231,6 +241,7 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 			cacheTagsMap = _cacheTagsMaps.remove(companyId);
 			_changeCounts.remove(companyId);
 			_coalesceStartTimes.remove(companyId);
+			hardPurgeCacheTagsMap = _hardPurgeCacheTagsMaps.remove(companyId);
 			purgeAll = _purgeAllCompanyIds.remove(companyId);
 		}
 
@@ -243,23 +254,31 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 
 		if (purgeAll) {
 			_send(
-				0, Collections.emptyList(), companyId, true,
-				cdnProvider.getKey());
+				0, Collections.emptyList(), companyId, cdnProvider.getKey(),
+				true, false);
 
 			return;
 		}
 
 		int maxCacheTagsPerRequest = cdnProvider.getMaxCacheTagsPerRequest();
 
-		List<String> cacheTagsList = _getCacheTags(
+		List<String> hardPurgeCacheTags = _getCacheTags(
+			hardPurgeCacheTagsMap, companyId, maxCacheTagsPerRequest);
+
+		_send(
+			hardPurgeCacheTags, companyId, maxCacheTagsPerRequest,
+			cdnProvider.getKey(), false);
+
+		List<String> cacheTags = _getCacheTags(
 			cacheTagsMap, companyId, maxCacheTagsPerRequest);
 
-		for (int i = 0; i < cacheTagsList.size(); i += maxCacheTagsPerRequest) {
-			_send(
-				0,
-				ListUtil.subList(cacheTagsList, i, i + maxCacheTagsPerRequest),
-				companyId, false, cdnProvider.getKey());
-		}
+		cacheTags.removeAll(hardPurgeCacheTags);
+
+		CDNConfiguration cdnConfiguration = _getCDNConfiguration(companyId);
+
+		_send(
+			cacheTags, companyId, maxCacheTagsPerRequest, cdnProvider.getKey(),
+			cdnConfiguration.softPurge());
 	}
 
 	private CDNConfiguration _getCDNConfiguration(long companyId)
@@ -273,6 +292,10 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 			Map<Long, Set<String>> cacheTagsMap, long companyId,
 			int maxCacheTagsPerRequest)
 		throws ConfigurationException {
+
+		if (cacheTagsMap == null) {
+			return new ArrayList<>();
+		}
 
 		Set<String> cacheTags = new LinkedHashSet<>();
 
@@ -327,7 +350,8 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 	}
 
 	private void _purge(
-		Set<String> cacheTags, long companyId, long groupId, boolean purgeAll) {
+		Set<String> cacheTags, long companyId, long groupId, boolean hardPurge,
+		boolean purgeAll) {
 
 		if (_cdnProviderRegistry.fetchCDNProvider(companyId) == null) {
 			return;
@@ -340,7 +364,7 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 				() -> {
 					_add(
 						cacheTags, cdnConfiguration.coalesceWindowMs(),
-						companyId, groupId, purgeAll);
+						companyId, groupId, hardPurge, purgeAll);
 
 					return null;
 				});
@@ -373,7 +397,7 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 
 	private void _send(
 			int attempt, List<String> cacheTags, long companyId,
-			boolean purgeAll, String providerKey)
+			String providerKey, boolean purgeAll, boolean softPurge)
 		throws ConfigurationException {
 
 		CDNConfiguration cdnConfiguration = _getCDNConfiguration(companyId);
@@ -408,8 +432,7 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 			}
 			else {
 				status = cdnProvider.purgeByCacheTags(
-					cacheTags, cdnConfiguration, credential,
-					cdnConfiguration.softPurge());
+					cacheTags, cdnConfiguration, credential, softPurge);
 			}
 
 			if ((status >= HttpServletResponse.SC_OK) &&
@@ -452,7 +475,20 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 		_schedule(
 			delay,
 			() -> _send(
-				attempt + 1, cacheTags, companyId, purgeAll, providerKey));
+				attempt + 1, cacheTags, companyId, providerKey, purgeAll,
+				softPurge));
+	}
+
+	private void _send(
+			List<String> cacheTags, long companyId, int maxCacheTagsPerRequest,
+			String providerKey, boolean softPurge)
+		throws ConfigurationException {
+
+		for (int i = 0; i < cacheTags.size(); i += maxCacheTagsPerRequest) {
+			_send(
+				0, ListUtil.subList(cacheTags, i, i + maxCacheTagsPerRequest),
+				companyId, providerKey, false, softPurge);
+		}
 	}
 
 	private static final int _COALESCE_WINDOW_COUNT_MAX = 5;
@@ -480,6 +516,9 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 
 	@Reference
 	private GroupLocalService _groupLocalService;
+
+	private final Map<Long, Map<Long, Set<String>>> _hardPurgeCacheTagsMaps =
+		new HashMap<>();
 
 	@Reference
 	private InfoItemServiceRegistry _infoItemServiceRegistry;
