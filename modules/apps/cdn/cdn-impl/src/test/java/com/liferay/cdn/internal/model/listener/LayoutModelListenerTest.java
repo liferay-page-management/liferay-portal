@@ -124,6 +124,9 @@ public class LayoutModelListenerTest {
 
 		Assert.assertEquals(
 			Collections.emptySet(), _contribute(privateLayout, null));
+		Assert.assertEquals(
+			SetUtil.fromArray(layoutCacheTag, groupCacheTag),
+			_contribute(layout, privateLayout));
 	}
 
 	@Test
@@ -178,6 +181,30 @@ public class LayoutModelListenerTest {
 		Assert.assertEquals(
 			Collections.singleton(_NAMESPACE + "layout" + _PLID),
 			_contribute(layout, layout));
+	}
+
+	@Test
+	@TestInfo("LPD-115753")
+	public void testIsHardPurge() {
+		Layout layout = _mockLayout();
+
+		Assert.assertFalse(_layoutModelListener.isHardPurge(null, layout));
+		Assert.assertFalse(
+			_layoutModelListener.isHardPurge(layout, _mockLayout()));
+		Assert.assertTrue(_layoutModelListener.isHardPurge(layout, null));
+
+		Layout privateLayout = _mockLayout();
+
+		Mockito.when(
+			privateLayout.isPrivateLayout()
+		).thenReturn(
+			true
+		);
+
+		Assert.assertTrue(
+			_layoutModelListener.isHardPurge(layout, privateLayout));
+		Assert.assertFalse(
+			_layoutModelListener.isHardPurge(privateLayout, layout));
 	}
 
 	private Set<String> _contribute(Layout originalLayout, Layout layout) {

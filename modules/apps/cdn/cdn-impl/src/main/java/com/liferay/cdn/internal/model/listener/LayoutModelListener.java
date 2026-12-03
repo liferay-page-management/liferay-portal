@@ -37,6 +37,7 @@ public class LayoutModelListener extends BaseCDNModelListener<Layout> {
 			_addCacheTags(cdnCacheTagBuilder, originalLayout);
 		}
 		else if (originalLayout != null) {
+			_addCacheTags(cdnCacheTagBuilder, originalLayout);
 			_addCacheTags(cdnCacheTagBuilder, layout);
 		}
 
@@ -44,6 +45,18 @@ public class LayoutModelListener extends BaseCDNModelListener<Layout> {
 			cdnCacheTagBuilder.add(
 				Group.class.getName(), _getGroupId(originalLayout, layout));
 		}
+	}
+
+	@Override
+	public boolean isHardPurge(Layout originalLayout, Layout layout) {
+		if ((originalLayout != null) &&
+			((layout == null) ||
+			 (!originalLayout.isPrivateLayout() && layout.isPrivateLayout()))) {
+
+			return true;
+		}
+
+		return false;
 	}
 
 	private void _addCacheTags(
