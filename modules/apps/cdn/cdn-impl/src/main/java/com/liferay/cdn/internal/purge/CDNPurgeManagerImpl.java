@@ -179,6 +179,8 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 		Set<String> cacheTags, long coalesceWindowMs, long companyId,
 		long groupId, boolean purgeAll) {
 
+		long changeCount = _changeCounts.merge(companyId, 1L, Long::sum);
+
 		Map<Long, Set<String>> cacheTagsMap = _cacheTagsMaps.get(companyId);
 
 		if (cacheTagsMap == null) {
@@ -186,7 +188,11 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 
 			_cacheTagsMaps.put(companyId, cacheTagsMap);
 
-			_schedule(coalesceWindowMs, () -> _flush(companyId));
+			_coalesceStartTimes.put(companyId, System.currentTimeMillis());
+
+			_schedule(
+				coalesceWindowMs,
+				() -> _flush(changeCount, coalesceWindowMs, companyId));
 		}
 
 		Set<String> pendingCacheTags = cacheTagsMap.computeIfAbsent(
@@ -199,12 +205,32 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 		}
 	}
 
-	private void _flush(long companyId) throws ConfigurationException {
+	private void _flush(
+			long scheduledChangeCount, long coalesceWindowMs, long companyId)
+		throws ConfigurationException {
+
 		Map<Long, Set<String>> cacheTagsMap = null;
 		boolean purgeAll = false;
 
 		synchronized (this) {
+			long changeCount = _changeCounts.get(companyId);
+			long coalesceTime =
+				System.currentTimeMillis() - _coalesceStartTimes.get(companyId);
+
+			if ((changeCount != scheduledChangeCount) &&
+				(coalesceTime <
+					(coalesceWindowMs * _COALESCE_WINDOW_COUNT_MAX))) {
+
+				_schedule(
+					coalesceWindowMs,
+					() -> _flush(changeCount, coalesceWindowMs, companyId));
+
+				return;
+			}
+
 			cacheTagsMap = _cacheTagsMaps.remove(companyId);
+			_changeCounts.remove(companyId);
+			_coalesceStartTimes.remove(companyId);
 			purgeAll = _purgeAllCompanyIds.remove(companyId);
 		}
 
@@ -429,6 +455,8 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 				attempt + 1, cacheTags, companyId, purgeAll, providerKey));
 	}
 
+	private static final int _COALESCE_WINDOW_COUNT_MAX = 5;
+
 	private static final int _RETRY_COUNT_MAX = 3;
 
 	private static final long _RETRY_DELAY_MS = 1000;
@@ -443,6 +471,9 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 
 	@Reference
 	private CDNProviderRegistry _cdnProviderRegistry;
+
+	private final Map<Long, Long> _changeCounts = new HashMap<>();
+	private final Map<Long, Long> _coalesceStartTimes = new HashMap<>();
 
 	@Reference
 	private ConfigurationProvider _configurationProvider;
