@@ -5,6 +5,7 @@
 
 import {fireEvent, render, screen, waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import {openToast} from 'frontend-js-components-web';
 import fetch from 'jest-fetch-mock';
 import React from 'react';
 
@@ -13,6 +14,55 @@ import '@testing-library/jest-dom';
 import PageTreePickerModal from '../../../src/main/resources/META-INF/resources/js/components/page_tree_picker/PageTreePickerModal';
 import {SitePage} from '../../../src/main/resources/META-INF/resources/js/components/page_tree_picker/createSitePageDataSource';
 import checkAccessibility from '../../__lib__/checkAccessibility';
+
+jest.mock('frontend-js-components-web', () => ({
+	...(jest.requireActual('frontend-js-components-web') as object),
+	openToast: jest.fn(),
+}));
+
+const DATE_MODIFIED_RANGE = {startDate: '2026-11-01T00:00:00.000Z'};
+
+function toExternalReferenceCode(name: string): string {
+	return `${name.toLowerCase().replace(/ /g, '-')}-erc`;
+}
+
+const DATES_MODIFIED = {
+	after: '2026-12-20T00:00:00Z',
+	before: '2026-01-01T00:00:00Z',
+	in: '2026-11-10T00:00:00Z',
+};
+
+function createDatedSitePage(
+	name: string,
+	{
+		modified = 'in',
+		parentName,
+	}: {modified?: keyof typeof DATES_MODIFIED; parentName?: string} = {}
+): SitePage {
+	const sitePage: SitePage = {
+		dateModified: DATES_MODIFIED[modified],
+		externalReferenceCode: toExternalReferenceCode(name),
+		name_i18n: {'en-US': name},
+	};
+
+	if (parentName) {
+		sitePage.parentSitePageExternalReferenceCode =
+			toExternalReferenceCode(parentName);
+	}
+
+	return sitePage;
+}
+
+const DATED_SITE_PAGES: SitePage[] = [
+	createDatedSitePage('Home', {modified: 'before'}),
+	createDatedSitePage('News'),
+	createDatedSitePage('Products', {modified: 'before'}),
+	createDatedSitePage('Laptops', {
+		modified: 'before',
+		parentName: 'Products',
+	}),
+	createDatedSitePage('Phones', {parentName: 'Products'}),
+];
 
 const MIXED_CASE_SITE_PAGES: SitePage[] = [
 	{
@@ -87,6 +137,7 @@ function mockSitePagesRoutes(sitePages: SitePage[] = SITE_PAGES) {
 		}
 
 		const fields = url.searchParams.get('fields')?.split(',');
+		const filter = url.searchParams.get('filter');
 		const flatten = url.searchParams.get('flatten') === 'true';
 		const page = Number(url.searchParams.get('page') ?? 1);
 		const pageSize = Number(url.searchParams.get('pageSize') ?? 20);
@@ -94,6 +145,7 @@ function mockSitePagesRoutes(sitePages: SitePage[] = SITE_PAGES) {
 		const toSitePage = (sitePage: SitePage): Partial<SitePage> =>
 			Object.fromEntries(
 				Object.entries({
+					dateModified: sitePage.dateModified,
 					externalReferenceCode: sitePage.externalReferenceCode,
 					name_i18n: sitePage.name_i18n,
 					parentSitePageExternalReferenceCode:
@@ -101,6 +153,17 @@ function mockSitePagesRoutes(sitePages: SitePage[] = SITE_PAGES) {
 					type: sitePage.type,
 				}).filter(([name]) => !fields || fields.includes(name))
 			);
+
+		const matchesFilter = (sitePage: SitePage) =>
+			Array.from(
+				(filter ?? '').matchAll(/dateModified (ge|le) (\S+)/g)
+			).every(([, operator, date]) => {
+				const dateModified = Date.parse(sitePage.dateModified ?? '');
+
+				return operator === 'ge'
+					? dateModified >= Date.parse(date)
+					: dateModified <= Date.parse(date);
+			});
 
 		const toPage = (items: SitePage[]) =>
 			JSON.stringify({
@@ -124,7 +187,9 @@ function mockSitePagesRoutes(sitePages: SitePage[] = SITE_PAGES) {
 			return {
 				body: toPage(
 					flatten
-						? getDescendants(externalReferenceCode)
+						? getDescendants(externalReferenceCode).filter(
+								matchesFilter
+							)
 						: getChildren(externalReferenceCode)
 				),
 			};
@@ -159,7 +224,13 @@ function mockSitePagesRoutes(sitePages: SitePage[] = SITE_PAGES) {
 				};
 			}
 
-			return {body: toPage(flatten ? sitePages : getChildren(null))};
+			return {
+				body: toPage(
+					flatten
+						? sitePages.filter(matchesFilter)
+						: getChildren(null)
+				),
+			};
 		}
 
 		return {body: JSON.stringify({}), status: 404};
@@ -184,6 +255,21 @@ async function renderPageTreePickerModal(
 	await screen.findByText('Home');
 
 	return result;
+}
+
+function renderDateFilteredPageTreePickerModal(
+	props: Partial<React.ComponentProps<typeof PageTreePickerModal>> = {}
+) {
+	render(
+		<PageTreePickerModal
+			dateModifiedRange={DATE_MODIFIED_RANGE}
+			onClose={() => {}}
+			onSubmit={() => {}}
+			privateLayout={false}
+			siteExternalReferenceCode="site-erc"
+			{...props}
+		/>
+	);
 }
 
 function expandTreeItem(nameOrElement: HTMLElement | string) {
@@ -476,6 +562,227 @@ describe('PageTreePickerModal', () => {
 		});
 
 		expect(await screen.findByText('2 items-selected')).toBeInTheDocument();
+	});
+
+	it('counts only the pages modified in the date range when the root is shift selected', async () => {
+		mockSitePagesRoutes(DATED_SITE_PAGES);
+
+		renderDateFilteredPageTreePickerModal();
+
+		await screen.findByText('News');
+
+		fireEvent.click(screen.getByRole('checkbox', {name: 'public-pages'}), {
+			shiftKey: true,
+		});
+
+		expect(await screen.findByText('2 items-selected')).toBeInTheDocument();
+	});
+
+	it('counts only the pages modified in the date range when a page is shift selected', async () => {
+		mockSitePagesRoutes([
+			...DATED_SITE_PAGES,
+			createDatedSitePage('Archive'),
+			createDatedSitePage('Old Archived', {
+				modified: 'before',
+				parentName: 'Archive',
+			}),
+			createDatedSitePage('New Archived', {parentName: 'Archive'}),
+		]);
+
+		renderDateFilteredPageTreePickerModal();
+
+		fireEvent.click(
+			await screen.findByRole('checkbox', {name: 'Archive'}),
+			{shiftKey: true}
+		);
+
+		expect(await screen.findByText('2 items-selected')).toBeInTheDocument();
+	});
+
+	it('fills each page of children with the pages to show in the date range', async () => {
+		mockSitePagesRoutes([
+			createDatedSitePage('Archive'),
+			createDatedSitePage('Old Archived 0', {
+				modified: 'before',
+				parentName: 'Archive',
+			}),
+			createDatedSitePage('Old Archived 1', {
+				modified: 'before',
+				parentName: 'Archive',
+			}),
+			createDatedSitePage('Old Archived 2', {
+				modified: 'before',
+				parentName: 'Archive',
+			}),
+			createDatedSitePage('New Archived 0', {parentName: 'Archive'}),
+			createDatedSitePage('New Archived 1', {parentName: 'Archive'}),
+			createDatedSitePage('New Archived 2', {parentName: 'Archive'}),
+		]);
+
+		renderDateFilteredPageTreePickerModal({pageSize: 2});
+
+		expandTreeItem(await screen.findByText('Archive'));
+
+		expect(
+			await screen.findByRole('checkbox', {name: 'New Archived 1'})
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole('checkbox', {name: 'New Archived 0'})
+		).toBeInTheDocument();
+		expect(screen.queryByText(/Old Archived/)).not.toBeInTheDocument();
+
+		await userEvent.click(
+			screen.getByRole('button', {name: 'load-more-results'})
+		);
+
+		expect(
+			await screen.findByRole('checkbox', {name: 'New Archived 2'})
+		).toBeInTheDocument();
+		expect(
+			screen.queryByRole('button', {name: 'load-more-results'})
+		).not.toBeInTheDocument();
+		expect(screen.queryByText(/Old Archived/)).not.toBeInTheDocument();
+	});
+
+	it('shows the pages not modified in the date range disabled only when pages modified in the date range are below them', async () => {
+		mockSitePagesRoutes(DATED_SITE_PAGES);
+
+		renderDateFilteredPageTreePickerModal();
+
+		await screen.findByText('News');
+
+		expect(
+			screen.getByText(
+				'only-pages-modified-in-the-selected-date-range-can-be-selected'
+			)
+		).toBeInTheDocument();
+		expect(
+			screen
+				.getAllByRole('treeitem', {
+					description:
+						'this-page-was-not-modified-in-the-selected-date-range',
+				})
+				.map((element) => element.textContent)
+		).toEqual(['Products']);
+		expect(
+			screen.getByRole('treeitem', {name: 'Products'})
+		).not.toHaveAttribute('aria-disabled');
+		expect(
+			screen.getByRole('treeitem', {name: 'News'})
+		).not.toHaveAttribute('aria-disabled');
+		expect(
+			screen.getByRole('checkbox', {name: 'News'})
+		).toBeInTheDocument();
+		expect(screen.queryByText('Home')).not.toBeInTheDocument();
+		expect(screen.getByRole('checkbox', {name: 'Products'})).toBeDisabled();
+
+		expandTreeItem('Products');
+
+		expect(
+			await screen.findByRole('checkbox', {name: 'Phones'})
+		).toBeInTheDocument();
+		expect(screen.queryByText('Laptops')).not.toBeInTheDocument();
+	});
+
+	it('limits the page picker to the pages modified before the end date', async () => {
+		mockSitePagesRoutes([
+			createDatedSitePage('News'),
+			createDatedSitePage('Events', {modified: 'after'}),
+			createDatedSitePage('Products', {modified: 'after'}),
+			createDatedSitePage('Phones', {parentName: 'Products'}),
+			createDatedSitePage('Archive', {modified: 'after'}),
+			createDatedSitePage('Archived', {
+				modified: 'after',
+				parentName: 'Archive',
+			}),
+		]);
+
+		renderDateFilteredPageTreePickerModal({
+			dateModifiedRange: {
+				...DATE_MODIFIED_RANGE,
+				endDate: '2026-11-30T00:00:00.000Z',
+			},
+		});
+
+		await screen.findByText('News');
+
+		expect(screen.queryByText('Events')).not.toBeInTheDocument();
+		expect(screen.queryByText('Archive')).not.toBeInTheDocument();
+		expect(screen.getByRole('checkbox', {name: 'Products'})).toBeDisabled();
+
+		expandTreeItem('Products');
+
+		expect(
+			await screen.findByRole('checkbox', {name: 'Phones'})
+		).toBeInTheDocument();
+	});
+
+	it('drops the initial pages not modified in the date range from the selection', async () => {
+		mockSitePagesRoutes(DATED_SITE_PAGES);
+
+		const onSubmit = jest.fn();
+
+		renderDateFilteredPageTreePickerModal({
+			initialSelection: {
+				items: ['home-erc', 'news-erc', 'products-erc'],
+				privateLayout: false,
+			},
+			onSubmit,
+		});
+
+		expect(
+			await screen.findByRole('checkbox', {name: 'News'})
+		).toBeChecked();
+		expect(screen.getByRole('checkbox', {name: 'Products'})).toBeDisabled();
+		expect(screen.queryByText('Home')).not.toBeInTheDocument();
+		expect(await screen.findByText('1 item-selected')).toBeInTheDocument();
+
+		await userEvent.click(screen.getByRole('button', {name: 'select'}));
+
+		expect(onSubmit).toHaveBeenCalledWith({
+			items: ['news-erc'],
+			privateLayout: false,
+		});
+	});
+
+	it('drops the excluded pages not modified in the date range from the selection', async () => {
+		mockSitePagesRoutes(DATED_SITE_PAGES);
+
+		const onSubmit = jest.fn();
+
+		renderDateFilteredPageTreePickerModal({
+			initialSelection: {
+				all: true,
+				excludedItems: ['laptops-erc'],
+				privateLayout: false,
+			},
+			onSubmit,
+		});
+
+		expect(await screen.findByText('2 items-selected')).toBeInTheDocument();
+
+		await userEvent.click(screen.getByRole('button', {name: 'select'}));
+
+		expect(onSubmit).toHaveBeenCalledWith({
+			all: true,
+			privateLayout: false,
+		});
+	});
+
+	it('does not count the subtree page not modified in the date range', async () => {
+		mockSitePagesRoutes(DATED_SITE_PAGES);
+
+		renderDateFilteredPageTreePickerModal({
+			initialSelection: {
+				privateLayout: false,
+				subtrees: ['products-erc'],
+			},
+		});
+
+		expect(
+			await screen.findByRole('checkbox', {name: 'Products'})
+		).toBeDisabled();
+		expect(await screen.findByText('1 item-selected')).toBeInTheDocument();
 	});
 
 	it('subtracts a deselected page from the exact count', async () => {
@@ -995,11 +1302,100 @@ describe('PageTreePickerModal', () => {
 
 		expect(await screen.findByText('public-pages')).toBeInTheDocument();
 
+		await waitFor(() =>
+			expect(openToast).toHaveBeenCalledWith(
+				expect.objectContaining({
+					message: 'an-unexpected-error-occurred',
+					type: 'danger',
+				})
+			)
+		);
+
 		expect(onClose).not.toHaveBeenCalled();
 
 		await userEvent.click(screen.getByRole('button', {name: 'cancel'}));
 
 		expect(onClose).toHaveBeenCalled();
+	});
+
+	it('shows the error title returned by a failed request', async () => {
+		fetch.mockResponse(async () => ({
+			body: JSON.stringify({
+				status: 'BAD_REQUEST',
+				title: 'Feature flag LPD-38869 is disabled for company 20097',
+			}),
+			status: 400,
+		}));
+
+		render(
+			<PageTreePickerModal
+				onClose={jest.fn()}
+				onSubmit={() => {}}
+				privateLayout
+				siteExternalReferenceCode="site-erc"
+			/>
+		);
+
+		await waitFor(() =>
+			expect(openToast).toHaveBeenCalledWith(
+				expect.objectContaining({
+					message:
+						'Feature flag LPD-38869 is disabled for company 20097',
+					type: 'danger',
+				})
+			)
+		);
+	});
+
+	it('shows the error message returned by a failed request without a title', async () => {
+		fetch.mockResponse(async () => ({
+			body: JSON.stringify({message: 'The site is not available'}),
+			status: 500,
+		}));
+
+		render(
+			<PageTreePickerModal
+				onClose={jest.fn()}
+				onSubmit={() => {}}
+				privateLayout
+				siteExternalReferenceCode="site-erc"
+			/>
+		);
+
+		await waitFor(() =>
+			expect(openToast).toHaveBeenCalledWith(
+				expect.objectContaining({
+					message: 'The site is not available',
+					type: 'danger',
+				})
+			)
+		);
+	});
+
+	it('escapes the error returned by a failed request', async () => {
+		fetch.mockResponse(async () => ({
+			body: JSON.stringify({title: '<b>Private pages are disabled</b>'}),
+			status: 400,
+		}));
+
+		render(
+			<PageTreePickerModal
+				onClose={jest.fn()}
+				onSubmit={() => {}}
+				privateLayout
+				siteExternalReferenceCode="site-erc"
+			/>
+		);
+
+		await waitFor(() =>
+			expect(openToast).toHaveBeenCalledWith(
+				expect.objectContaining({
+					message:
+						'&lt;b&gt;Private pages are disabled&lt;&#047;b&gt;',
+					type: 'danger',
+				})
+			)
+		);
 	});
 
 	it('has no accessibility violations', async () => {

@@ -12,22 +12,27 @@ import React from 'react';
 import '@testing-library/jest-dom';
 
 import LayoutSetControl from '../../../../../../src/main/resources/META-INF/resources/revamp/js/components/forms/content_selector/LayoutSetControl';
+import {DateFilter} from '../../../../../../src/main/resources/META-INF/resources/revamp/js/types/exportImportProcess';
 import {
 	LayoutSetVisibility,
 	PortletDataHandlerSelection,
 } from '../../../../../../src/main/resources/META-INF/resources/revamp/js/utils/contentSelection';
 
+const mockPageTreePickerModal = jest.fn((_props: unknown) => null);
+
 jest.mock('@liferay/layout-js-components-web', () => ({
-	PageTreePickerModal: () => null,
+	PageTreePickerModal: (props: unknown) => mockPageTreePickerModal(props),
 }));
 
 function renderLayoutSetControl(
 	{
 		availableLayoutSetVisibilities = ['public'],
+		dateFilter,
 		onChange = jest.fn(),
 		portletDataHandlerSelection,
 	}: {
 		availableLayoutSetVisibilities?: LayoutSetVisibility[];
+		dateFilter?: DateFilter;
 		onChange?: jest.Mock;
 		portletDataHandlerSelection?: PortletDataHandlerSelection;
 	} = {portletDataHandlerSelection: {all: true, privateLayout: false}}
@@ -38,6 +43,7 @@ function renderLayoutSetControl(
 			label="Pages"
 			onChange={onChange}
 			pageTreeModalConfiguration={{
+				dateFilter,
 				groupId: 20121,
 				pageSize: 20,
 				siteExternalReferenceCode: 'site',
@@ -141,6 +147,30 @@ describe('LayoutSetControl', () => {
 		expect(
 			screen.getByRole('button', {name: 'select-x'})
 		).toBeInTheDocument();
+	});
+
+	it('limits the page picker to the pages modified in the date filter', async () => {
+		renderLayoutSetControl({
+			dateFilter: {
+				endDate: '2026-11-10T00:00:00.000Z',
+				startDate: '2026-11-01T00:00:00.000Z',
+				type: 'DateRange',
+			},
+			portletDataHandlerSelection: {all: true, privateLayout: false},
+		});
+
+		await userEvent.click(
+			screen.getByRole('button', {name: 'select-layouts'})
+		);
+
+		expect(mockPageTreePickerModal).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				dateModifiedRange: {
+					endDate: '2026-11-10T00:00:00.000Z',
+					startDate: '2026-11-01T00:00:00.000Z',
+				},
+			})
+		);
 	});
 
 	it('has no accessibility violations', async () => {
