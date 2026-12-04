@@ -62,6 +62,10 @@ export function MappingPanel({item}) {
 			};
 		}
 
+		if (type === EDITABLE_TYPES.image) {
+			delete nextEditableConfig.altFieldId;
+		}
+
 		const nextEditableValues = {
 			...fragmentEntryLink.editableValues,
 			[processoryKey]: {
