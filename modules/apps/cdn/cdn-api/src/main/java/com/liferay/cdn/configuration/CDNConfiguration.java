@@ -22,6 +22,24 @@ import com.liferay.portal.configuration.metatype.annotations.ExtendedObjectClass
 )
 public interface CDNConfiguration {
 
+	@Meta.AD(
+		deflt = "2000", description = "cdn-coalesce-window-ms-help",
+		name = "coalesce-window-ms", required = false
+	)
+	public long coalesceWindowMs();
+
+	@Meta.AD(
+		description = "cdn-credential-help", name = "credential",
+		required = false, type = Meta.Type.Password
+	)
+	public String credential();
+
+	@Meta.AD(
+		deflt = "false", description = "cdn-emit-cache-tags-help",
+		name = "emit-cache-tags", required = false
+	)
+	public boolean emitCacheTags();
+
 	@Meta.AD(deflt = "false", name = "enabled", required = false)
 	public boolean enabled();
 
@@ -47,5 +65,11 @@ public interface CDNConfiguration {
 		required = false
 	)
 	public String serviceId();
+
+	@Meta.AD(
+		deflt = "true", description = "cdn-soft-purge-help",
+		name = "soft-purge", required = false
+	)
+	public boolean softPurge();
 
 }
