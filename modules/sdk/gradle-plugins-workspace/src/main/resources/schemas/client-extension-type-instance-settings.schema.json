@@ -35,6 +35,12 @@
 				"pid": {
 					"const": "com.liferay.account.configuration.AccountEntryEmailConfiguration",
 					"title": "Account Email"
+				},
+				"softPurge": {
+					"default": true,
+					"description": "Mark purged content as stale instead of removing it, where the CDN supports it. The CDN stale window must be short, or the old content stays visible after the purge.",
+					"title": "Soft Purge",
+					"type": "boolean"
 				}
 			},
 			"required": [
@@ -739,6 +745,23 @@
 		},
 		{
 			"properties": {
+				"coalesceWindowMs": {
+					"default": 2000,
+					"description": "Purges requested within this many milliseconds are sent to the CDN together.",
+					"title": "Coalesce Window (ms)",
+					"type": "number"
+				},
+				"credential": {
+					"description": "Set the API token used to authenticate against the CDN API.",
+					"title": "Credential",
+					"type": "string"
+				},
+				"emitCacheTags": {
+					"default": false,
+					"description": "Add cache tags to the guest page responses, so the CDN can purge the pages by cache tag.",
+					"title": "Emit Cache Tags",
+					"type": "boolean"
+				},
 				"enabled": {
 					"default": false,
 					"title": "Enabled",
