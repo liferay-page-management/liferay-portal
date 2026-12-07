@@ -214,6 +214,7 @@ import jakarta.portlet.ActionRequest;
 import jakarta.portlet.ActionResponse;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.Serializable;
 
@@ -717,6 +718,64 @@ public class RenderLayoutStructureTagTest {
 		content = _getRenderLayoutHTML(layout);
 
 		Assert.assertTrue(content, content.contains(url));
+	}
+
+	@Test
+	@TestInfo("LPD-119561")
+	public void testEscapeCollectionItemId() throws Exception {
+		AssetListEntry assetListEntry =
+			_assetListEntryLocalService.addAssetListEntry(
+				null, TestPropsValues.getUserId(), _group.getGroupId(),
+				RandomTestUtil.randomString(),
+				AssetListEntryTypeConstants.TYPE_MANUAL, _serviceContext);
+
+		Layout layout = LayoutTestUtil.addTypeContentLayout(_group);
+
+		Layout draftLayout = layout.fetchDraftLayout();
+
+		long segmentsExperienceId =
+			_segmentsExperienceLocalService.fetchDefaultSegmentsExperienceId(
+				draftLayout.getPlid());
+
+		String itemId = _addCollectionStyledLayoutStructureItem(
+			assetListEntry, layout, _COUNT_INFO_LIST_ITEMS, "simple",
+			segmentsExperienceId,
+			_addFragmentEntryLinks(
+				_COUNT_FRAGMENT_ENTRY_LINKS,
+				JSONUtil.put("collectionFieldId", "JournalArticle_title"),
+				draftLayout, segmentsExperienceId));
+
+		_addAssetEntries(assetListEntry);
+
+		long publishedSegmentsExperienceId =
+			_segmentsExperienceLocalService.fetchDefaultSegmentsExperienceId(
+				layout.getPlid());
+
+		LayoutStructure layoutStructure =
+			_layoutStructureProvider.getLayoutStructure(
+				layout.getPlid(), publishedSegmentsExperienceId);
+
+		String value = "<b>" + RandomTestUtil.randomString() + "</b>";
+
+		_layoutPageTemplateStructureLocalService.
+			updateLayoutPageTemplateStructureData(
+				TestPropsValues.getUserId(), layout.getGroupId(),
+				layout.getPlid(), publishedSegmentsExperienceId,
+				StringUtil.replace(layoutStructure.toString(), itemId, value));
+
+		MockHttpServletResponse mockHttpServletResponse = _renderLayout(
+			layout, _getMockHttpServletRequest(layout));
+
+		String content = mockHttpServletResponse.getContentAsString();
+
+		Assert.assertTrue(
+			content.contains(
+				"id=\"paginationButtons_" + HtmlUtil.escapeAttribute(value) +
+					"\""));
+		Assert.assertFalse(content.contains(value));
+
+		Assert.assertEquals(
+			HttpServletResponse.SC_OK, mockHttpServletResponse.getStatus());
 	}
 
 	@Test
