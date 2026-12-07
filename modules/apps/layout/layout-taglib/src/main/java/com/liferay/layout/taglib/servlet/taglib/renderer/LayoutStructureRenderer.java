@@ -318,11 +318,14 @@ public class LayoutStructureRenderer {
 
 		jspWriter.write("<div class=\"");
 		jspWriter.write(
-			collectionStyledLayoutStructureItem.getUniqueCssClass());
+			HtmlUtil.escapeAttribute(
+				collectionStyledLayoutStructureItem.getUniqueCssClass()));
 		jspWriter.write(StringPool.SPACE);
 		jspWriter.write(collectionStyledLayoutStructureItem.getCssClass());
 		jspWriter.write("\" data-layout-structure-item-id=\"");
-		jspWriter.write(collectionStyledLayoutStructureItem.getItemId());
+		jspWriter.write(
+			HtmlUtil.escapeAttribute(
+				collectionStyledLayoutStructureItem.getItemId()));
 		jspWriter.write("\"");
 
 		ListObjectReference listObjectReference =
@@ -336,7 +339,9 @@ public class LayoutStructureRenderer {
 		}
 
 		jspWriter.write(" id=\"analytics-targetable-collection-");
-		jspWriter.write(collectionStyledLayoutStructureItem.getItemId());
+		jspWriter.write(
+			HtmlUtil.escapeAttribute(
+				collectionStyledLayoutStructureItem.getItemId()));
 
 		String style = _renderLayoutStructureDisplayContext.getStyle(
 			collectionStyledLayoutStructureItem);
@@ -467,8 +472,13 @@ public class LayoutStructureRenderer {
 			jspWriter.write("<div class=\"d-flex flex-grow-1 h-100 ");
 			jspWriter.write("justify-content-center py-3\" ");
 			jspWriter.write("id=\"paginationButtons_");
-			jspWriter.write(collectionStyledLayoutStructureItem.getItemId());
+			jspWriter.write(
+				HtmlUtil.escapeAttribute(
+					collectionStyledLayoutStructureItem.getItemId()));
 			jspWriter.write("\">");
+
+			String escapedItemId = HtmlUtil.escapeAttribute(
+				collectionStyledLayoutStructureItem.getItemId());
 
 			ButtonTag previousButtonTag = new ButtonTag();
 
@@ -482,8 +492,7 @@ public class LayoutStructureRenderer {
 						getActivePage(),
 					1));
 			previousButtonTag.setId(
-				"paginationPreviousButton_" +
-					collectionStyledLayoutStructureItem.getItemId());
+				"paginationPreviousButton_" + escapedItemId);
 			previousButtonTag.setLabel(
 				LanguageUtil.get(_httpServletRequest, "previous"));
 
@@ -501,9 +510,7 @@ public class LayoutStructureRenderer {
 						getActivePage(),
 					renderCollectionLayoutStructureItemDisplayContext.
 						getNumberOfPages()));
-			nextButtonTag.setId(
-				"paginationNextButton_" +
-					collectionStyledLayoutStructureItem.getItemId());
+			nextButtonTag.setId("paginationNextButton_" + escapedItemId);
 			nextButtonTag.setLabel(
 				LanguageUtil.get(_httpServletRequest, "next"));
 
