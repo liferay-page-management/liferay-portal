@@ -23,10 +23,13 @@ public class SiteNavigationMenuCDNCacheTagsContributor
 
 	@Override
 	public void contribute(
-		CDNCacheTagBuilder cdnCacheTagBuilder, SiteNavigationMenu siteNavigationMenu,
+		CDNCacheTagBuilder cdnCacheTagBuilder,
+		SiteNavigationMenu siteNavigationMenu,
 		SiteNavigationMenu originalSiteNavigationMenu) {
 
-		SiteNavigationMenu currentSiteNavigationMenu = (siteNavigationMenu != null) ? siteNavigationMenu : originalSiteNavigationMenu;
+		SiteNavigationMenu currentSiteNavigationMenu =
+			(siteNavigationMenu != null) ? siteNavigationMenu :
+				originalSiteNavigationMenu;
 
 		cdnCacheTagBuilder.add(
 			Group.class.getName(), currentSiteNavigationMenu.getGroupId());
@@ -34,13 +37,15 @@ public class SiteNavigationMenuCDNCacheTagsContributor
 
 	@Override
 	public CDNPurgeMode getCDNPurgeMode(
-		SiteNavigationMenu siteNavigationMenu, SiteNavigationMenu originalSiteNavigationMenu) {
+		SiteNavigationMenu siteNavigationMenu,
+		SiteNavigationMenu originalSiteNavigationMenu) {
 
-		if ((originalSiteNavigationMenu == null)) {
+		if (originalSiteNavigationMenu == null) {
 			return CDNPurgeMode.SKIP;
 		}
 
-		return super.getCDNPurgeMode(siteNavigationMenu, originalSiteNavigationMenu);
+		return super.getCDNPurgeMode(
+			siteNavigationMenu, originalSiteNavigationMenu);
 	}
 
 	@Override

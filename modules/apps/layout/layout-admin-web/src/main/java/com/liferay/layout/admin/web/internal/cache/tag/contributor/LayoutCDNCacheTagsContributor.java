@@ -98,7 +98,9 @@ public class LayoutCDNCacheTagsContributor
 		return Layout.class;
 	}
 
-	private CDNPurgeMode _getCDNPurgeMode(Layout layout, Layout originalLayout) {
+	private CDNPurgeMode _getCDNPurgeMode(
+		Layout layout, Layout originalLayout) {
+
 		if (layout == null) {
 			return CDNPurgeMode.HARD;
 		}

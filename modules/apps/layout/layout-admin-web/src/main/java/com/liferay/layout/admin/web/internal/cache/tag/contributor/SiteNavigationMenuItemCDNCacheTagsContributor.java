@@ -22,10 +22,13 @@ public class SiteNavigationMenuItemCDNCacheTagsContributor
 
 	@Override
 	public void contribute(
-		CDNCacheTagBuilder cdnCacheTagBuilder, SiteNavigationMenuItem siteNavigationMenuItem,
+		CDNCacheTagBuilder cdnCacheTagBuilder,
+		SiteNavigationMenuItem siteNavigationMenuItem,
 		SiteNavigationMenuItem originalSiteNavigationMenuItem) {
 
-		SiteNavigationMenuItem currentSiteNavigationMenuItem = (siteNavigationMenuItem != null) ? siteNavigationMenuItem : originalSiteNavigationMenuItem;
+		SiteNavigationMenuItem currentSiteNavigationMenuItem =
+			(siteNavigationMenuItem != null) ? siteNavigationMenuItem :
+				originalSiteNavigationMenuItem;
 
 		cdnCacheTagBuilder.add(
 			Group.class.getName(), currentSiteNavigationMenuItem.getGroupId());

@@ -26,7 +26,8 @@ public class StyleBookEntryCDNCacheTagsContributor
 		CDNCacheTagBuilder cdnCacheTagBuilder, StyleBookEntry styleBookEntry,
 		StyleBookEntry originalStyleBookEntry) {
 
-		StyleBookEntry currentStyleBookEntry = (styleBookEntry != null) ? styleBookEntry : originalStyleBookEntry;
+		StyleBookEntry currentStyleBookEntry =
+			(styleBookEntry != null) ? styleBookEntry : originalStyleBookEntry;
 
 		cdnCacheTagBuilder.add(
 			Group.class.getName(), currentStyleBookEntry.getGroupId());
@@ -36,7 +37,9 @@ public class StyleBookEntryCDNCacheTagsContributor
 	public CDNPurgeMode getCDNPurgeMode(
 		StyleBookEntry styleBookEntry, StyleBookEntry originalStyleBookEntry) {
 
-		if ((originalStyleBookEntry == null) || !originalStyleBookEntry.isHead()) {
+		if ((originalStyleBookEntry == null) ||
+			!originalStyleBookEntry.isHead()) {
+
 			return CDNPurgeMode.SKIP;
 		}
 

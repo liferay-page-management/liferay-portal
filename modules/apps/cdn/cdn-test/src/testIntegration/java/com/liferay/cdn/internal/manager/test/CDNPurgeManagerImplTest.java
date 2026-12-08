@@ -6,29 +6,11 @@
 package com.liferay.cdn.internal.manager.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.cdn.manager.CDNPurgeManager;
 import com.liferay.counter.kernel.service.CounterLocalService;
 import com.liferay.fragment.constants.FragmentConstants;
 import com.liferay.fragment.model.FragmentEntry;
 import com.liferay.fragment.service.FragmentEntryLocalService;
-import com.liferay.petra.string.StringPool;
-import com.liferay.portal.kernel.json.JSONUtil;
-import com.liferay.portal.kernel.model.VirtualHost;
-import com.liferay.portal.kernel.service.LayoutSetLocalService;
-import com.liferay.portal.kernel.service.ServiceContext;
-import com.liferay.portal.kernel.service.VirtualHostLocalService;
-import com.liferay.portal.kernel.util.SetUtil;
-import com.liferay.portal.kernel.util.StringUtil;
-import com.liferay.segments.service.SegmentsExperienceLocalService;
-import com.liferay.site.navigation.constants.SiteNavigationConstants;
-import com.liferay.site.navigation.model.SiteNavigationMenu;
-import com.liferay.site.navigation.service.SiteNavigationMenuItemLocalService;
-import com.liferay.site.navigation.service.SiteNavigationMenuLocalService;
-import com.liferay.style.book.model.StyleBookEntry;
-import com.liferay.style.book.service.StyleBookEntryLocalService;
-import java.util.HashSet;
-import java.util.Set;
-import java.util.TreeMap;
-import com.liferay.cdn.manager.CDNPurgeManager;
 import com.liferay.layout.page.template.constants.LayoutPageTemplateEntryTypeConstants;
 import com.liferay.layout.page.template.model.LayoutPageTemplateEntry;
 import com.liferay.layout.page.template.test.util.LayoutPageTemplateTestUtil;
@@ -39,13 +21,19 @@ import com.liferay.layout.utility.page.model.LayoutUtilityPageEntry;
 import com.liferay.layout.utility.page.service.LayoutUtilityPageEntryLocalService;
 import com.liferay.petra.io.StreamUtil;
 import com.liferay.petra.string.StringBundler;
+import com.liferay.petra.string.StringPool;
 import com.liferay.portal.configuration.test.util.CompanyConfigurationTemporarySwapper;
 import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
 import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Layout;
+import com.liferay.portal.kernel.model.VirtualHost;
 import com.liferay.portal.kernel.service.LayoutLocalService;
+import com.liferay.portal.kernel.service.LayoutSetLocalService;
+import com.liferay.portal.kernel.service.ServiceContext;
+import com.liferay.portal.kernel.service.VirtualHostLocalService;
 import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
@@ -57,11 +45,20 @@ import com.liferay.portal.kernel.transaction.TransactionConfig;
 import com.liferay.portal.kernel.transaction.TransactionInvokerUtil;
 import com.liferay.portal.kernel.util.HashMapDictionaryBuilder;
 import com.liferay.portal.kernel.util.LocaleUtil;
+import com.liferay.portal.kernel.util.SetUtil;
+import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
 import com.liferay.portal.test.rule.FeatureFlag;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
+import com.liferay.segments.service.SegmentsExperienceLocalService;
+import com.liferay.site.navigation.constants.SiteNavigationConstants;
+import com.liferay.site.navigation.model.SiteNavigationMenu;
+import com.liferay.site.navigation.service.SiteNavigationMenuItemLocalService;
+import com.liferay.site.navigation.service.SiteNavigationMenuLocalService;
+import com.liferay.style.book.model.StyleBookEntry;
+import com.liferay.style.book.service.StyleBookEntryLocalService;
 
 import com.sun.net.httpserver.HttpServer;
 
@@ -70,6 +67,9 @@ import java.io.InputStream;
 import java.net.InetSocketAddress;
 
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -192,99 +192,9 @@ public class CDNPurgeManagerImplTest {
 
 	@FeatureFlag("LPD-107638")
 	@Test
-	@TestInfo("LPD-118900")
-	public void testPurgeOnLayoutUpdate() throws Exception {
-		Group group = GroupTestUtil.addGroup();
-
-		Layout contentLayout = LayoutTestUtil.addTypeContentLayout(group);
-
-		_testPurgeOnLayoutUpdate(contentLayout, false);
-
-		ContentLayoutTestUtil.publishLayout(
-			contentLayout.fetchDraftLayout(), contentLayout);
-
-		_testPurgeOnLayoutUpdate(contentLayout, true);
-
-		Layout privateContentLayout = LayoutTestUtil.addTypeContentLayout(
-			group, true, false);
-
-		_testPurgeOnLayoutUpdate(privateContentLayout, false);
-
-		ContentLayoutTestUtil.publishLayout(
-			privateContentLayout.fetchDraftLayout(), privateContentLayout);
-
-		_testPurgeOnLayoutUpdate(privateContentLayout, false);
-
-		_testPurgeOnLayoutUpdate(
-			LayoutTestUtil.addTypePortletLayout(group), true);
-		_testPurgeOnLayoutUpdate(
-			LayoutTestUtil.addTypePortletLayout(group, true), false);
-
-		LayoutPageTemplateEntry basicLayoutPageTemplateEntry =
-			LayoutPageTemplateTestUtil.addLayoutPageTemplateEntry(
-				group.getGroupId(), LayoutPageTemplateEntryTypeConstants.BASIC,
-				WorkflowConstants.STATUS_APPROVED);
-
-		_testPurgeOnLayoutUpdate(
-			_layoutLocalService.getLayout(
-				basicLayoutPageTemplateEntry.getPlid()),
-			false);
-
-		LayoutPageTemplateEntry displayPageLayoutPageTemplateEntry =
-			LayoutPageTemplateTestUtil.addLayoutPageTemplateEntry(
-				group.getGroupId(),
-				LayoutPageTemplateEntryTypeConstants.DISPLAY_PAGE,
-				WorkflowConstants.STATUS_APPROVED);
-
-		_testPurgeOnLayoutUpdate(
-			_layoutLocalService.getLayout(
-				displayPageLayoutPageTemplateEntry.getPlid()),
-			true);
-
-		LayoutPageTemplateEntry masterLayoutPageTemplateEntry =
-			LayoutPageTemplateTestUtil.addLayoutPageTemplateEntry(
-				group.getGroupId(),
-				LayoutPageTemplateEntryTypeConstants.MASTER_LAYOUT,
-				WorkflowConstants.STATUS_APPROVED);
-
-		_testPurgeOnLayoutUpdate(
-			_layoutLocalService.getLayout(
-				masterLayoutPageTemplateEntry.getPlid()),
-			true);
-
-		LayoutPageTemplateEntry widgetPageLayoutPageTemplateEntry =
-			LayoutPageTemplateTestUtil.addLayoutPageTemplateEntry(
-				group.getGroupId(),
-				LayoutPageTemplateEntryTypeConstants.WIDGET_PAGE,
-				WorkflowConstants.STATUS_APPROVED);
-
-		_testPurgeOnLayoutUpdate(
-			_layoutLocalService.getLayout(
-				widgetPageLayoutPageTemplateEntry.getPlid()),
-			true);
-
-		LayoutUtilityPageEntry layoutUtilityPageEntry =
-			_layoutUtilityPageEntryLocalService.addLayoutUtilityPageEntry(
-				null, TestPropsValues.getUserId(), group.getGroupId(), 0, 0,
-				true, RandomTestUtil.randomString(),
-				LayoutUtilityPageEntryConstants.TYPE_SC_INTERNAL_SERVER_ERROR,
-				null, ServiceContextTestUtil.getServiceContext());
-
-		_testPurgeOnLayoutUpdate(
-			_layoutLocalService.getLayout(layoutUtilityPageEntry.getPlid()),
-			true);
-	}
-
-
-	@FeatureFlag("LPD-107638")
-	@Test
 	@TestInfo("LPD-115753")
 	public void testPurgeOnFragmentEntryLinkUpdate() throws Exception {
 		Group group = GroupTestUtil.addGroup();
-
-		ServiceContext serviceContext =
-			ServiceContextTestUtil.getServiceContext(
-				group.getGroupId(), TestPropsValues.getUserId());
 
 		FragmentEntry fragmentEntry =
 			_fragmentEntryLocalService.addFragmentEntry(
@@ -294,7 +204,9 @@ public class CDNPurgeManagerImplTest {
 				"<div>" + RandomTestUtil.randomString() + "</div>",
 				StringPool.BLANK, false, "{fieldSets: []}", null, 0, false,
 				false, FragmentConstants.TYPE_COMPONENT, null,
-				WorkflowConstants.STATUS_APPROVED, serviceContext);
+				WorkflowConstants.STATUS_APPROVED,
+				ServiceContextTestUtil.getServiceContext(
+					group.getGroupId(), TestPropsValues.getUserId()));
 
 		Layout layout = LayoutTestUtil.addTypeContentPublishedLayout(
 			group, RandomTestUtil.randomString(),
@@ -447,6 +359,91 @@ public class CDNPurgeManagerImplTest {
 
 	@FeatureFlag("LPD-107638")
 	@Test
+	@TestInfo("LPD-118900")
+	public void testPurgeOnLayoutUpdate() throws Exception {
+		Group group = GroupTestUtil.addGroup();
+
+		Layout contentLayout = LayoutTestUtil.addTypeContentLayout(group);
+
+		_testPurgeOnLayoutUpdate(contentLayout, false);
+
+		ContentLayoutTestUtil.publishLayout(
+			contentLayout.fetchDraftLayout(), contentLayout);
+
+		_testPurgeOnLayoutUpdate(contentLayout, true);
+
+		Layout privateContentLayout = LayoutTestUtil.addTypeContentLayout(
+			group, true, false);
+
+		_testPurgeOnLayoutUpdate(privateContentLayout, false);
+
+		ContentLayoutTestUtil.publishLayout(
+			privateContentLayout.fetchDraftLayout(), privateContentLayout);
+
+		_testPurgeOnLayoutUpdate(privateContentLayout, false);
+
+		_testPurgeOnLayoutUpdate(
+			LayoutTestUtil.addTypePortletLayout(group), true);
+		_testPurgeOnLayoutUpdate(
+			LayoutTestUtil.addTypePortletLayout(group, true), false);
+
+		LayoutPageTemplateEntry basicLayoutPageTemplateEntry =
+			LayoutPageTemplateTestUtil.addLayoutPageTemplateEntry(
+				group.getGroupId(), LayoutPageTemplateEntryTypeConstants.BASIC,
+				WorkflowConstants.STATUS_APPROVED);
+
+		_testPurgeOnLayoutUpdate(
+			_layoutLocalService.getLayout(
+				basicLayoutPageTemplateEntry.getPlid()),
+			false);
+
+		LayoutPageTemplateEntry displayPageLayoutPageTemplateEntry =
+			LayoutPageTemplateTestUtil.addLayoutPageTemplateEntry(
+				group.getGroupId(),
+				LayoutPageTemplateEntryTypeConstants.DISPLAY_PAGE,
+				WorkflowConstants.STATUS_APPROVED);
+
+		_testPurgeOnLayoutUpdate(
+			_layoutLocalService.getLayout(
+				displayPageLayoutPageTemplateEntry.getPlid()),
+			true);
+
+		LayoutPageTemplateEntry masterLayoutPageTemplateEntry =
+			LayoutPageTemplateTestUtil.addLayoutPageTemplateEntry(
+				group.getGroupId(),
+				LayoutPageTemplateEntryTypeConstants.MASTER_LAYOUT,
+				WorkflowConstants.STATUS_APPROVED);
+
+		_testPurgeOnLayoutUpdate(
+			_layoutLocalService.getLayout(
+				masterLayoutPageTemplateEntry.getPlid()),
+			true);
+
+		LayoutPageTemplateEntry widgetPageLayoutPageTemplateEntry =
+			LayoutPageTemplateTestUtil.addLayoutPageTemplateEntry(
+				group.getGroupId(),
+				LayoutPageTemplateEntryTypeConstants.WIDGET_PAGE,
+				WorkflowConstants.STATUS_APPROVED);
+
+		_testPurgeOnLayoutUpdate(
+			_layoutLocalService.getLayout(
+				widgetPageLayoutPageTemplateEntry.getPlid()),
+			true);
+
+		LayoutUtilityPageEntry layoutUtilityPageEntry =
+			_layoutUtilityPageEntryLocalService.addLayoutUtilityPageEntry(
+				null, TestPropsValues.getUserId(), group.getGroupId(), 0, 0,
+				true, RandomTestUtil.randomString(),
+				LayoutUtilityPageEntryConstants.TYPE_SC_INTERNAL_SERVER_ERROR,
+				null, ServiceContextTestUtil.getServiceContext());
+
+		_testPurgeOnLayoutUpdate(
+			_layoutLocalService.getLayout(layoutUtilityPageEntry.getPlid()),
+			true);
+	}
+
+	@FeatureFlag("LPD-107638")
+	@Test
 	@TestInfo("LPD-115753")
 	public void testPurgeOnSiteNavigationMenuUpdate() throws Exception {
 		Group group = GroupTestUtil.addGroup();
@@ -529,15 +526,13 @@ public class CDNPurgeManagerImplTest {
 			_transactionConfig,
 			() -> {
 				_updateVirtualHosts(group1, null, null, false);
-				_updateVirtualHosts(
-					group2, hostname, StringPool.BLANK, false);
+				_updateVirtualHosts(group2, hostname, StringPool.BLANK, false);
 
 				return null;
 			});
 
 		_assertPurge(
-			true, "group" + group1.getGroupId(),
-			"group" + group2.getGroupId());
+			true, "group" + group1.getGroupId(), "group" + group2.getGroupId());
 
 		_updateVirtualHosts(group2, null, null, false);
 
@@ -652,8 +647,7 @@ public class CDNPurgeManagerImplTest {
 		}
 
 		Assert.assertEquals(
-			_NAMESPACE + "group" + layout.getGroupId(),
-			jsonArray.getString(1));
+			_NAMESPACE + "group" + layout.getGroupId(), jsonArray.getString(1));
 		Assert.assertEquals(2, jsonArray.length());
 	}
 
