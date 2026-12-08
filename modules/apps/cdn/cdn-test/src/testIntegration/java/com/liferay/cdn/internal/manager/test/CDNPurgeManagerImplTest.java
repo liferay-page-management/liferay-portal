@@ -259,22 +259,6 @@ public class CDNPurgeManagerImplTest {
 
 		Layout layout = LayoutTestUtil.addTypePortletLayout(group);
 
-		_assertPurge(
-			true, "layout" + layout.getPlid(), "group" + group.getGroupId());
-
-		layout.setPrivateLayout(true);
-
-		layout = _layoutLocalService.updateLayout(layout);
-
-		_assertPurge(
-			false, "layout" + layout.getPlid(), "group" + group.getGroupId());
-
-		_layoutLocalService.deleteLayout(layout);
-
-		Assert.assertNull(_bodies.poll(2, TimeUnit.SECONDS));
-
-		layout = LayoutTestUtil.addTypePortletLayout(group);
-
 		_pollBodies();
 
 		_layoutLocalService.deleteLayout(layout);

@@ -75,10 +75,6 @@ public class LayoutCDNCacheTagsContributor
 		if ((layoutPageTemplateEntry == null) &&
 			currentLayout.isPrivateLayout()) {
 
-			if (!originalLayout.isPrivateLayout()) {
-				return CDNPurgeMode.HARD;
-			}
-
 			return CDNPurgeMode.SKIP;
 		}
 
