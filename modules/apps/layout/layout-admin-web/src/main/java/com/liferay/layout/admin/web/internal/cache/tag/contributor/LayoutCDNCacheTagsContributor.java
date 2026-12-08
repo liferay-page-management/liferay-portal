@@ -42,7 +42,7 @@ public class LayoutCDNCacheTagsContributor
 		if (currentLayout.isTypeAssetDisplay() ||
 			currentLayout.isTypeUtility()) {
 
-			return super.getCDNPurgeMode(layout, originalLayout);
+			return _getCDNPurgeMode(layout, originalLayout);
 		}
 
 		LayoutPageTemplateEntry layoutPageTemplateEntry =
@@ -51,6 +51,10 @@ public class LayoutCDNCacheTagsContributor
 
 		if ((layoutPageTemplateEntry == null) &&
 			currentLayout.isPrivateLayout()) {
+
+			if (!originalLayout.isPrivateLayout()) {
+				return CDNPurgeMode.HARD;
+			}
 
 			return CDNPurgeMode.SKIP;
 		}
@@ -63,12 +67,20 @@ public class LayoutCDNCacheTagsContributor
 			return CDNPurgeMode.SKIP;
 		}
 
-		return super.getCDNPurgeMode(layout, originalLayout);
+		return _getCDNPurgeMode(layout, originalLayout);
 	}
 
 	@Override
 	public Class<Layout> getModelClass() {
 		return Layout.class;
+	}
+
+	private CDNPurgeMode _getCDNPurgeMode(Layout layout, Layout originalLayout) {
+		if (layout == null) {
+			return CDNPurgeMode.HARD;
+		}
+
+		return super.getCDNPurgeMode(layout, originalLayout);
 	}
 
 	private boolean _isPublishedLayout(Layout layout) {
@@ -81,6 +93,10 @@ public class LayoutCDNCacheTagsContributor
 		}
 
 		Layout draftLayout = layout.fetchDraftLayout();
+
+		if (draftLayout == null) {
+			return true;
+		}
 
 		return GetterUtil.getBoolean(
 			draftLayout.getTypeSettingsProperty(
