@@ -461,23 +461,50 @@ public class CDNPurgeManagerImplTest {
 	@FeatureFlag("LPD-107638")
 	@Test
 	@TestInfo("LPD-115753")
-	public void testPurgeOnStyleBookEntryDelete() throws Exception {
+	public void testPurgeOnStyleBookEntryUpdate() throws Exception {
 		Group group = GroupTestUtil.addGroup();
 
-		StyleBookEntry styleBookEntry =
-			_styleBookEntryLocalService.addStyleBookEntry(
-				null, TestPropsValues.getUserId(), group.getGroupId(), false,
-				StringPool.BLANK, StringPool.BLANK,
-				RandomTestUtil.randomString(), StringPool.BLANK,
-				RandomTestUtil.randomString(),
-				ServiceContextTestUtil.getServiceContext(
-					group.getGroupId(), TestPropsValues.getUserId()));
+		StyleBookEntry styleBookEntry1 = _addStyleBookEntry(
+			group, RandomTestUtil.randomString());
 
 		Assert.assertNull(_bodies.poll(2, TimeUnit.SECONDS));
 
-		_styleBookEntryLocalService.deleteStyleBookEntry(styleBookEntry);
+		_styleBookEntryLocalService.updateDefaultStyleBookEntry(
+			styleBookEntry1.getStyleBookEntryId(), true);
 
-		_assertPurge(true, "group" + group.getGroupId());
+		Assert.assertNull(_bodies.poll(2, TimeUnit.SECONDS));
+
+		StyleBookEntry styleBookEntry2 = _addStyleBookEntry(
+			group, StringPool.BLANK);
+
+		Layout layout = LayoutTestUtil.addTypeContentPublishedLayout(
+			group, RandomTestUtil.randomString(),
+			WorkflowConstants.STATUS_APPROVED);
+
+		layout.setStyleBookEntryERC(styleBookEntry2.getExternalReferenceCode());
+
+		layout = _layoutLocalService.updateLayout(layout);
+
+		_pollBodies();
+
+		_styleBookEntryLocalService.updateDefaultStyleBookEntry(
+			styleBookEntry2.getStyleBookEntryId(), true);
+
+		_assertPurge(
+			true, "group" + group.getGroupId(), "layout" + layout.getPlid());
+
+		StyleBookEntry styleBookEntry3 = _addStyleBookEntry(
+			group, StringPool.BLANK);
+
+		layout.setStyleBookEntryERC(styleBookEntry3.getExternalReferenceCode());
+
+		layout = _layoutLocalService.updateLayout(layout);
+
+		_pollBodies();
+
+		_styleBookEntryLocalService.deleteStyleBookEntry(styleBookEntry3);
+
+		_assertPurge(true, "layout" + layout.getPlid());
 	}
 
 	@FeatureFlag("LPD-107638")
@@ -540,6 +567,17 @@ public class CDNPurgeManagerImplTest {
 		_virtualHostLocalService.deleteVirtualHost(virtualHost);
 
 		_assertPurge(true, "company" + TestPropsValues.getCompanyId());
+	}
+
+	private StyleBookEntry _addStyleBookEntry(Group group, String themeId)
+		throws Exception {
+
+		return _styleBookEntryLocalService.addStyleBookEntry(
+			null, TestPropsValues.getUserId(), group.getGroupId(), false,
+			StringPool.BLANK, StringPool.BLANK, RandomTestUtil.randomString(),
+			StringPool.BLANK, themeId,
+			ServiceContextTestUtil.getServiceContext(
+				group.getGroupId(), TestPropsValues.getUserId()));
 	}
 
 	private void _assertPurge(boolean soft, String... cacheTags)
