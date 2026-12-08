@@ -11,11 +11,13 @@ import com.liferay.change.tracking.service.CTCollectionLocalService;
 import com.liferay.fragment.constants.FragmentConstants;
 import com.liferay.fragment.entry.processor.constants.FragmentEntryProcessorConstants;
 import com.liferay.layout.constants.LayoutTypeSettingsConstants;
+import com.liferay.layout.markdown.configuration.LayoutMarkdownGroupConfiguration;
 import com.liferay.layout.test.util.ContentLayoutTestUtil;
 import com.liferay.layout.test.util.LayoutTestUtil;
 import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
+import com.liferay.portal.configuration.test.util.GroupConfigurationTemporarySwapper;
 import com.liferay.portal.kernel.change.tracking.CTCollectionThreadLocal;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.Group;
@@ -35,6 +37,7 @@ import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
+import com.liferay.portal.kernel.util.HashMapDictionaryBuilder;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.UnicodeProperties;
 import com.liferay.portal.kernel.util.WebKeys;
@@ -86,6 +89,8 @@ public class LayoutMarkdownFilterTest {
 	public void testDoFilter() throws Exception {
 		_testDoFilter();
 		_testDoFilterWithCTCollection();
+		_testDoFilterWithCache();
+		_testDoFilterWithDisabledCache();
 		_testDoFilterWithDisabledMarkdown();
 		_testDoFilterWithInvalidPathPrefix();
 		_testDoFilterWithLocalizedFriendlyURL();
@@ -236,6 +241,62 @@ public class LayoutMarkdownFilterTest {
 
 		Assert.assertFalse(markdown.contains(ctCollectionText));
 		Assert.assertTrue(markdown.contains(text));
+	}
+
+	private void _testDoFilterWithCache() throws Exception {
+		String text = RandomTestUtil.randomString();
+
+		Layout layout = _addLayout("<p>" + text + "</p>", true);
+
+		try (GroupConfigurationTemporarySwapper
+				groupConfigurationTemporarySwapper =
+					new GroupConfigurationTemporarySwapper(
+						_group.getGroupId(),
+						LayoutMarkdownGroupConfiguration.class.getName(),
+						HashMapDictionaryBuilder.<String, Object>put(
+							"markdownCacheExpirationTime", 5
+						).build())) {
+
+			String markdown = _getFilteredContent(_getRequestURI(layout));
+
+			Assert.assertTrue(markdown.contains(text));
+
+			String republishedText = RandomTestUtil.randomString();
+
+			_addFragmentEntryLinkToLayout(
+				StringPool.BLANK, "<p>" + republishedText + "</p>", layout);
+
+			String cachedMarkdown = _getFilteredContent(_getRequestURI(layout));
+
+			Assert.assertFalse(cachedMarkdown.contains(republishedText));
+			Assert.assertEquals(markdown, cachedMarkdown);
+		}
+	}
+
+	private void _testDoFilterWithDisabledCache() throws Exception {
+		Layout layout = _addLayout(
+			"<p>" + RandomTestUtil.randomString() + "</p>", true);
+
+		try (GroupConfigurationTemporarySwapper
+				groupConfigurationTemporarySwapper =
+					new GroupConfigurationTemporarySwapper(
+						_group.getGroupId(),
+						LayoutMarkdownGroupConfiguration.class.getName(),
+						HashMapDictionaryBuilder.<String, Object>put(
+							"markdownCacheExpirationTime", 0
+						).build())) {
+
+			_getFilteredContent(_getRequestURI(layout));
+
+			String republishedText = RandomTestUtil.randomString();
+
+			_addFragmentEntryLinkToLayout(
+				StringPool.BLANK, "<p>" + republishedText + "</p>", layout);
+
+			String markdown = _getFilteredContent(_getRequestURI(layout));
+
+			Assert.assertTrue(markdown.contains(republishedText));
+		}
 	}
 
 	private void _testDoFilterWithDisabledMarkdown() throws Exception {
