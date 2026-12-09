@@ -10,11 +10,15 @@ import com.liferay.depot.constants.DepotConstants;
 import com.liferay.depot.model.DepotEntry;
 import com.liferay.depot.service.DepotEntryLocalService;
 import com.liferay.document.library.kernel.model.DLFolderConstants;
+import com.liferay.document.library.kernel.model.DLVersionNumberIncrease;
 import com.liferay.document.library.kernel.service.DLAppLocalService;
+import com.liferay.document.library.test.util.DLAppTestUtil;
 import com.liferay.document.library.test.util.DLTestUtil;
 import com.liferay.fragment.cache.FragmentEntryLinkCache;
 import com.liferay.fragment.entry.processor.constants.FragmentEntryProcessorConstants;
 import com.liferay.fragment.model.FragmentEntryLink;
+import com.liferay.journal.model.JournalArticle;
+import com.liferay.journal.test.util.JournalTestUtil;
 import com.liferay.layout.test.util.ContentLayoutTestUtil;
 import com.liferay.layout.test.util.LayoutTestUtil;
 import com.liferay.object.constants.ObjectEntryFolderConstants;
@@ -22,10 +26,12 @@ import com.liferay.object.model.ObjectDefinition;
 import com.liferay.object.model.ObjectEntry;
 import com.liferay.object.service.ObjectDefinitionLocalService;
 import com.liferay.object.service.ObjectEntryLocalService;
+import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.repository.model.FileEntry;
+import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
@@ -54,10 +60,10 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 /**
- * @author Alvaro Fernandez Gonzalez
+ * @author Lourdes Fernández Besada
  */
 @RunWith(Arquillian.class)
-public class ObjectEntryModelListenerTest {
+public class AssetEntryModelListenerTest {
 
 	@ClassRule
 	@Rule
@@ -72,10 +78,104 @@ public class ObjectEntryModelListenerTest {
 	}
 
 	@Test
+	@TestInfo("LPD-119617")
 	public void testOnAfterUpdate() throws Exception {
+		_testOnAfterUpdateDLFileEntry();
+		_testOnAfterUpdateJournalArticle();
+		_testOnAfterUpdateObjectEntry();
+	}
+
+	private void _testOnAfterUpdateDLFileEntry() throws Exception {
+		FileEntry fileEntry = DLAppTestUtil.addFileEntry(_group.getGroupId());
+
+		Layout layout = LayoutTestUtil.addTypeContentLayout(_group);
+
+		FragmentEntryLink fragmentEntryLink =
+			ContentLayoutTestUtil.addFragmentEntryLinkToLayout(
+				JSONUtil.put(
+					FragmentEntryProcessorConstants.
+						KEY_EDITABLE_FRAGMENT_ENTRY_PROCESSOR,
+					JSONUtil.put(
+						RandomTestUtil.randomString(),
+						JSONUtil.put(
+							"en_US",
+							JSONUtil.put(
+								"classNameId",
+								_portal.getClassNameId(FileEntry.class)
+							).put(
+								"classPK", fileEntry.getFileEntryId()
+							)))
+				).toString(),
+				layout,
+				_segmentsExperienceLocalService.
+					fetchDefaultSegmentsExperienceId(layout.getPlid()));
+
 		String content = RandomTestUtil.randomString();
 
-		_depotEntry = _depotEntryLocalService.addDepotEntry(
+		_fragmentEntryLinkCache.putFragmentEntryLinkContent(
+			content, fragmentEntryLink, LocaleUtil.getSiteDefault());
+
+		Assert.assertEquals(
+			content,
+			_fragmentEntryLinkCache.getFragmentEntryLinkContent(
+				fragmentEntryLink, LocaleUtil.getSiteDefault()));
+
+		_dlAppLocalService.updateFileEntry(
+			TestPropsValues.getUserId(), fileEntry.getFileEntryId(),
+			fileEntry.getFileName(), fileEntry.getMimeType(),
+			fileEntry.getTitle(), StringPool.BLANK,
+			RandomTestUtil.randomString(), StringPool.BLANK,
+			DLVersionNumberIncrease.MINOR, (byte[])null, null, null, null,
+			ServiceContextTestUtil.getServiceContext(_group.getGroupId()));
+
+		Assert.assertNull(
+			_fragmentEntryLinkCache.getFragmentEntryLinkContent(
+				fragmentEntryLink, LocaleUtil.getSiteDefault()));
+	}
+
+	private void _testOnAfterUpdateJournalArticle() throws Exception {
+		JournalArticle journalArticle = JournalTestUtil.addArticle(
+			_group.getGroupId(), 0);
+
+		Layout layout = LayoutTestUtil.addTypeContentLayout(_group);
+
+		FragmentEntryLink fragmentEntryLink =
+			ContentLayoutTestUtil.addFragmentEntryLinkToLayout(
+				JSONUtil.put(
+					FragmentEntryProcessorConstants.
+						KEY_EDITABLE_FRAGMENT_ENTRY_PROCESSOR,
+					JSONUtil.put(
+						RandomTestUtil.randomString(),
+						JSONUtil.put(
+							"classNameId",
+							_portal.getClassNameId(JournalArticle.class)
+						).put(
+							"classPK", journalArticle.getResourcePrimKey()
+						))
+				).toString(),
+				layout,
+				_segmentsExperienceLocalService.
+					fetchDefaultSegmentsExperienceId(layout.getPlid()));
+
+		String content = RandomTestUtil.randomString();
+
+		_fragmentEntryLinkCache.putFragmentEntryLinkContent(
+			content, fragmentEntryLink, LocaleUtil.getSiteDefault());
+
+		Assert.assertEquals(
+			content,
+			_fragmentEntryLinkCache.getFragmentEntryLinkContent(
+				fragmentEntryLink, LocaleUtil.getSiteDefault()));
+
+		JournalTestUtil.updateArticle(journalArticle);
+
+		Assert.assertNull(
+			_fragmentEntryLinkCache.getFragmentEntryLinkContent(
+				fragmentEntryLink, LocaleUtil.getSiteDefault()));
+	}
+
+	private void _testOnAfterUpdateObjectEntry() throws Exception {
+		DepotEntry depotEntry = _depotEntryLocalService.addDepotEntry(
 			RandomTestUtil.randomLocaleStringMap(),
 			RandomTestUtil.randomLocaleStringMap(), DepotConstants.TYPE_SPACE,
 			ServiceContextTestUtil.getServiceContext());
@@ -87,13 +187,14 @@ public class ObjectEntryModelListenerTest {
 				RandomTestUtil.randomString() + ".jpg"),
 			ContentTypes.IMAGE_JPEG, DLTestUtil.getImageBytes("jpg"), null,
 			null, null, ServiceContextTestUtil.getServiceContext());
+
 		ObjectDefinition objectDefinition =
 			_objectDefinitionLocalService.
 				getObjectDefinitionByExternalReferenceCode(
 					"L_CMS_BASIC_DOCUMENT", TestPropsValues.getCompanyId());
 
 		ObjectEntry objectEntry = _objectEntryLocalService.addObjectEntry(
-			_depotEntry.getGroupId(), TestPropsValues.getUserId(),
+			depotEntry.getGroupId(), TestPropsValues.getUserId(),
 			objectDefinition.getObjectDefinitionId(),
 			ObjectEntryFolderConstants.PARENT_OBJECT_ENTRY_FOLDER_ID_DEFAULT,
 			null,
@@ -130,6 +231,8 @@ public class ObjectEntryModelListenerTest {
 				_segmentsExperienceLocalService.
 					fetchDefaultSegmentsExperienceId(layout.getPlid()));
 
+		String content = RandomTestUtil.randomString();
+
 		_fragmentEntryLinkCache.putFragmentEntryLinkContent(
 			content, fragmentEntryLink, LocaleUtil.getSiteDefault());
 
@@ -160,9 +263,6 @@ public class ObjectEntryModelListenerTest {
 			_fragmentEntryLinkCache.getFragmentEntryLinkContent(
 				fragmentEntryLink, LocaleUtil.getSiteDefault()));
 	}
-
-	@DeleteAfterTestRun
-	private DepotEntry _depotEntry;
 
 	@Inject
 	private DepotEntryLocalService _depotEntryLocalService;
