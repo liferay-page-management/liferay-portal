@@ -63,11 +63,13 @@ public interface FragmentCompositionService extends BaseService {
 
 	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
 	public FragmentComposition fetchFragmentComposition(
-		long fragmentCompositionId);
+			long fragmentCompositionId)
+		throws PortalException;
 
 	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
 	public FragmentComposition fetchFragmentComposition(
-		long groupId, String fragmentCompositionKey);
+			long groupId, String fragmentCompositionKey)
+		throws PortalException;
 
 	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
 	public FragmentComposition getFragmentCompositionByExternalReferenceCode(

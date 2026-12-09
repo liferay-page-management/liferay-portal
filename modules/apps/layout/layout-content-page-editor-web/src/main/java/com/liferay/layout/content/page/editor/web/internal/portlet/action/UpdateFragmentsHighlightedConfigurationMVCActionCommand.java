@@ -79,7 +79,9 @@ public class UpdateFragmentsHighlightedConfigurationMVCActionCommand
 			_updateFragmentsHighlightedConfiguration(actionRequest));
 	}
 
-	private String _getFragmentEntryKey(ActionRequest actionRequest) {
+	private String _getFragmentEntryKey(ActionRequest actionRequest)
+		throws Exception {
+
 		String fragmentEntryKey = ParamUtil.getString(
 			actionRequest, "fragmentEntryKey");
 
@@ -153,8 +155,9 @@ public class UpdateFragmentsHighlightedConfigurationMVCActionCommand
 	}
 
 	private JSONArray _getHighlightedFragmentsJSONArray(
-		Set<String> highlightedFragmentEntryKeys,
-		HttpServletRequest httpServletRequest) {
+			Set<String> highlightedFragmentEntryKeys,
+			HttpServletRequest httpServletRequest)
+		throws Exception {
 
 		ThemeDisplay themeDisplay =
 			(ThemeDisplay)httpServletRequest.getAttribute(

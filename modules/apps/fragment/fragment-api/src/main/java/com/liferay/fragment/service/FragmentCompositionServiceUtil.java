@@ -61,13 +61,15 @@ public class FragmentCompositionServiceUtil {
 	}
 
 	public static FragmentComposition fetchFragmentComposition(
-		long fragmentCompositionId) {
+			long fragmentCompositionId)
+		throws com.liferay.portal.kernel.exception.PortalException {
 
 		return getService().fetchFragmentComposition(fragmentCompositionId);
 	}
 
 	public static FragmentComposition fetchFragmentComposition(
-		long groupId, String fragmentCompositionKey) {
+			long groupId, String fragmentCompositionKey)
+		throws com.liferay.portal.kernel.exception.PortalException {
 
 		return getService().fetchFragmentComposition(
 			groupId, fragmentCompositionKey);

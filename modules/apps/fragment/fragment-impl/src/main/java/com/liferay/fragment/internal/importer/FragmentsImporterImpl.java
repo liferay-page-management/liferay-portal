@@ -1333,7 +1333,8 @@ public class FragmentsImporterImpl implements FragmentsImporter {
 	}
 
 	private boolean _validateFragmentCompositions(
-		long groupId, Map<String, String> fragmentCompositions) {
+			long groupId, Map<String, String> fragmentCompositions)
+		throws PortalException {
 
 		for (Map.Entry<String, String> orphanFragmentComposition :
 				fragmentCompositions.entrySet()) {

@@ -93,20 +93,40 @@ public class FragmentCompositionServiceImpl
 
 	@Override
 	public FragmentComposition fetchFragmentComposition(
-		long fragmentCompositionId) {
+			long fragmentCompositionId)
+		throws PortalException {
 
-		return fragmentCompositionPersistence.fetchByPrimaryKey(
-			fragmentCompositionId);
+		FragmentComposition fragmentComposition =
+			fragmentCompositionPersistence.fetchByPrimaryKey(
+				fragmentCompositionId);
+
+		if (fragmentComposition != null) {
+			_portletResourcePermission.check(
+				getPermissionChecker(), fragmentComposition.getGroupId(),
+				FragmentActionKeys.MANAGE_FRAGMENT_ENTRIES);
+		}
+
+		return fragmentComposition;
 	}
 
 	@Override
 	public FragmentComposition fetchFragmentComposition(
-		long groupId, String fragmentCompositionKey) {
+			long groupId, String fragmentCompositionKey)
+		throws PortalException {
 
-		return fragmentCompositionPersistence.fetchByG_FCK(
-			groupId,
-			FragmentCompositionKeyUtil.getFragmentCompositionKey(
-				fragmentCompositionKey));
+		FragmentComposition fragmentComposition =
+			fragmentCompositionPersistence.fetchByG_FCK(
+				groupId,
+				FragmentCompositionKeyUtil.getFragmentCompositionKey(
+					fragmentCompositionKey));
+
+		if (fragmentComposition != null) {
+			_portletResourcePermission.check(
+				getPermissionChecker(), fragmentComposition.getGroupId(),
+				FragmentActionKeys.MANAGE_FRAGMENT_ENTRIES);
+		}
+
+		return fragmentComposition;
 	}
 
 	@Override

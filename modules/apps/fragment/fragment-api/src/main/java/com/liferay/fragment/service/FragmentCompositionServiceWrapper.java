@@ -64,7 +64,8 @@ public class FragmentCompositionServiceWrapper
 
 	@Override
 	public FragmentComposition fetchFragmentComposition(
-		long fragmentCompositionId) {
+			long fragmentCompositionId)
+		throws com.liferay.portal.kernel.exception.PortalException {
 
 		return _fragmentCompositionService.fetchFragmentComposition(
 			fragmentCompositionId);
@@ -72,7 +73,8 @@ public class FragmentCompositionServiceWrapper
 
 	@Override
 	public FragmentComposition fetchFragmentComposition(
-		long groupId, String fragmentCompositionKey) {
+			long groupId, String fragmentCompositionKey)
+		throws com.liferay.portal.kernel.exception.PortalException {
 
 		return _fragmentCompositionService.fetchFragmentComposition(
 			groupId, fragmentCompositionKey);
