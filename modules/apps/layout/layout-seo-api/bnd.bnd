@@ -3,6 +3,7 @@ Bundle-SymbolicName: com.liferay.layout.seo.api
 Bundle-Version: 14.0.0
 Export-Package:\
 	com.liferay.layout.seo.canonical.url,\
+	com.liferay.layout.seo.constants,\
 	com.liferay.layout.seo.contributor,\
 	com.liferay.layout.seo.exception,\
 	com.liferay.layout.seo.model,\
