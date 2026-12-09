@@ -6,6 +6,7 @@
 package com.liferay.fragment.service.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.fragment.constants.FragmentActionKeys;
 import com.liferay.fragment.constants.FragmentPortletKeys;
 import com.liferay.fragment.exception.FragmentCompositionPreviewFileEntryIdException;
 import com.liferay.fragment.model.FragmentCollection;
@@ -168,6 +169,31 @@ public class FragmentCompositionServiceTest {
 	}
 
 	@Test
+	public void testFetchFragmentComposition() throws Exception {
+		FragmentComposition fragmentComposition =
+			_fragmentCompositionService.addFragmentComposition(
+				RandomTestUtil.randomString(), _group.getGroupId(),
+				_fragmentCollection.getFragmentCollectionId(),
+				StringUtil.randomId(), RandomTestUtil.randomString(),
+				StringPool.BLANK, StringPool.BLANK, 0,
+				WorkflowConstants.STATUS_APPROVED,
+				ServiceContextTestUtil.getServiceContext(
+					_group.getGroupId(), TestPropsValues.getUserId()));
+
+		try {
+			UserTestUtil.setUser(
+				UserTestUtil.addGroupUser(_group, RoleConstants.SITE_MEMBER));
+
+			_testFetchFragmentCompositionByFragmentCompositionId(
+				fragmentComposition);
+			_testFetchFragmentCompositionByGroupIdAndKey(fragmentComposition);
+		}
+		finally {
+			UserTestUtil.setUser(TestPropsValues.getUser());
+		}
+	}
+
+	@Test
 	public void testGetFragmentCompositionByExternalReferenceCode()
 		throws Exception {
 
@@ -318,6 +344,35 @@ public class FragmentCompositionServiceTest {
 			FragmentPortletKeys.FRAGMENT, repository.getDlFolderId(),
 			new byte[0], RandomTestUtil.randomString() + ".png",
 			ContentTypes.IMAGE_PNG, false);
+	}
+
+	private void _testFetchFragmentCompositionByFragmentCompositionId(
+		FragmentComposition fragmentComposition) {
+
+		PrincipalException.MustHavePermission mustHavePermissionException =
+			Assert.assertThrows(
+				PrincipalException.MustHavePermission.class,
+				() -> _fragmentCompositionService.fetchFragmentComposition(
+					fragmentComposition.getFragmentCompositionId()));
+
+		Assert.assertArrayEquals(
+			new String[] {FragmentActionKeys.MANAGE_FRAGMENT_ENTRIES},
+			mustHavePermissionException.actionId);
+	}
+
+	private void _testFetchFragmentCompositionByGroupIdAndKey(
+		FragmentComposition fragmentComposition) {
+
+		PrincipalException.MustHavePermission mustHavePermissionException =
+			Assert.assertThrows(
+				PrincipalException.MustHavePermission.class,
+				() -> _fragmentCompositionService.fetchFragmentComposition(
+					fragmentComposition.getGroupId(),
+					fragmentComposition.getFragmentCompositionKey()));
+
+		Assert.assertArrayEquals(
+			new String[] {FragmentActionKeys.MANAGE_FRAGMENT_ENTRIES},
+			mustHavePermissionException.actionId);
 	}
 
 	private FragmentCollection _fragmentCollection;
