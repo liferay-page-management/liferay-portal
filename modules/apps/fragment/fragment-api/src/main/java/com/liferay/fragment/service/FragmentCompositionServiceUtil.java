@@ -62,14 +62,14 @@ public class FragmentCompositionServiceUtil {
 
 	public static FragmentComposition fetchFragmentComposition(
 			long fragmentCompositionId)
-		throws com.liferay.portal.kernel.exception.PortalException {
+		throws PortalException {
 
 		return getService().fetchFragmentComposition(fragmentCompositionId);
 	}
 
 	public static FragmentComposition fetchFragmentComposition(
 			long groupId, String fragmentCompositionKey)
-		throws com.liferay.portal.kernel.exception.PortalException {
+		throws PortalException {
 
 		return getService().fetchFragmentComposition(
 			groupId, fragmentCompositionKey);
@@ -195,4 +195,4 @@ public class FragmentCompositionServiceUtil {
 			FragmentCompositionService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:720490518
+// LIFERAY-SERVICE-BUILDER-HASH:-1367122318

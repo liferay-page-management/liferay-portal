@@ -223,4 +223,4 @@ public class FragmentCompositionServiceWrapper
 	private FragmentCompositionService _fragmentCompositionService;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1701210746
+// LIFERAY-SERVICE-BUILDER-HASH:-30976478
