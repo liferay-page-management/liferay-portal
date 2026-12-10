@@ -9,6 +9,7 @@ import com.liferay.layout.admin.constants.LayoutAdminPortletKeys;
 import com.liferay.layout.admin.web.internal.handler.LayoutExceptionRequestHandlerUtil;
 import com.liferay.layout.page.template.constants.LayoutPageTemplateEntryTypeConstants;
 import com.liferay.layout.page.template.model.LayoutPageTemplateEntry;
+import com.liferay.layout.page.template.service.LayoutPageTemplateEntryLocalService;
 import com.liferay.layout.page.template.service.LayoutPageTemplateEntryService;
 import com.liferay.layout.set.prototype.helper.LayoutSetPrototypeHelper;
 import com.liferay.portal.kernel.json.JSONUtil;
@@ -79,15 +80,12 @@ public class AddSimpleLayoutMVCActionCommand
 			ParamUtil.getString(actionRequest, "name")
 		).build();
 		String type = ParamUtil.getString(actionRequest, "type");
-		UnicodeProperties typeSettingsUnicodeProperties =
-			PropertiesParamUtil.getProperties(
-				actionRequest, "TypeSettingsProperties--");
 
 		LayoutPageTemplateEntry masterLayoutPageTemplateEntry = null;
 
 		if (!Objects.equals(type, LayoutConstants.TYPE_CONTENT)) {
 			masterLayoutPageTemplateEntry =
-				_layoutPageTemplateEntryService.
+				_layoutPageTemplateEntryLocalService.
 					fetchDefaultLayoutPageTemplateEntry(
 						groupId,
 						LayoutPageTemplateEntryTypeConstants.MASTER_LAYOUT,
@@ -106,6 +104,9 @@ public class AddSimpleLayoutMVCActionCommand
 
 		ServiceContext serviceContext = ServiceContextFactory.getInstance(
 			Layout.class.getName(), actionRequest);
+		UnicodeProperties typeSettingsUnicodeProperties =
+			PropertiesParamUtil.getProperties(
+				actionRequest, "TypeSettingsProperties--");
 
 		try {
 			String masterLayoutPageTemplateEntryERC = null;
@@ -177,6 +178,10 @@ public class AddSimpleLayoutMVCActionCommand
 
 	@Reference
 	private LayoutLocalService _layoutLocalService;
+
+	@Reference
+	private LayoutPageTemplateEntryLocalService
+		_layoutPageTemplateEntryLocalService;
 
 	@Reference
 	private LayoutPageTemplateEntryService _layoutPageTemplateEntryService;

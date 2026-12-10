@@ -24,7 +24,7 @@ import com.liferay.layout.page.template.admin.web.internal.constants.LayoutPageT
 import com.liferay.layout.page.template.admin.web.internal.security.permission.resource.LayoutPageTemplateEntryPermission;
 import com.liferay.layout.page.template.item.selector.LayoutPageTemplateCollectionTreeNodeItemSelectorCriterion;
 import com.liferay.layout.page.template.model.LayoutPageTemplateEntry;
-import com.liferay.layout.page.template.service.LayoutPageTemplateEntryServiceUtil;
+import com.liferay.layout.page.template.service.LayoutPageTemplateEntryLocalServiceUtil;
 import com.liferay.layout.page.template.util.LayoutPageTemplateEntryUtil;
 import com.liferay.petra.function.UnsafeConsumer;
 import com.liferay.petra.string.StringBundler;
@@ -558,13 +558,17 @@ public class DisplayPageActionDropdownItemsProvider {
 			String message = StringPool.BLANK;
 
 			LayoutPageTemplateEntry defaultLayoutPageTemplateEntry =
-				LayoutPageTemplateEntryServiceUtil.
+				LayoutPageTemplateEntryLocalServiceUtil.
 					fetchDefaultLayoutPageTemplateEntry(
 						_layoutPageTemplateEntry.getGroupId(),
 						_layoutPageTemplateEntry.getClassNameId(),
 						_classTypeId);
 
-			if (defaultLayoutPageTemplateEntry != null) {
+			if ((defaultLayoutPageTemplateEntry != null) &&
+				LayoutPageTemplateEntryPermission.contains(
+					_themeDisplay.getPermissionChecker(),
+					defaultLayoutPageTemplateEntry, ActionKeys.VIEW)) {
+
 				long defaultLayoutPageTemplateEntryId =
 					defaultLayoutPageTemplateEntry.
 						getLayoutPageTemplateEntryId();

@@ -18,7 +18,7 @@ import com.liferay.layout.page.template.admin.web.internal.constants.LayoutPageT
 import com.liferay.layout.page.template.admin.web.internal.security.permission.resource.LayoutPageTemplateEntryPermission;
 import com.liferay.layout.page.template.constants.LayoutPageTemplateEntryTypeConstants;
 import com.liferay.layout.page.template.model.LayoutPageTemplateEntry;
-import com.liferay.layout.page.template.service.LayoutPageTemplateEntryServiceUtil;
+import com.liferay.layout.page.template.service.LayoutPageTemplateEntryLocalServiceUtil;
 import com.liferay.petra.function.UnsafeConsumer;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.language.LanguageUtil;
@@ -75,7 +75,7 @@ public class MasterLayoutActionDropdownItemsProvider {
 
 	public List<DropdownItem> getActionDropdownItems() throws Exception {
 		LayoutPageTemplateEntry defaultLayoutPageTemplateEntry =
-			LayoutPageTemplateEntryServiceUtil.
+			LayoutPageTemplateEntryLocalServiceUtil.
 				fetchDefaultLayoutPageTemplateEntry(
 					_themeDisplay.getScopeGroupId(),
 					LayoutPageTemplateEntryTypeConstants.MASTER_LAYOUT,
@@ -473,13 +473,17 @@ public class MasterLayoutActionDropdownItemsProvider {
 			String name = "Blank";
 
 			LayoutPageTemplateEntry defaultLayoutPageTemplateEntry =
-				LayoutPageTemplateEntryServiceUtil.
+				LayoutPageTemplateEntryLocalServiceUtil.
 					fetchDefaultLayoutPageTemplateEntry(
 						_layoutPageTemplateEntry.getGroupId(),
 						LayoutPageTemplateEntryTypeConstants.MASTER_LAYOUT,
 						WorkflowConstants.STATUS_APPROVED);
 
-			if (defaultLayoutPageTemplateEntry != null) {
+			if ((defaultLayoutPageTemplateEntry != null) &&
+				LayoutPageTemplateEntryPermission.contains(
+					_themeDisplay.getPermissionChecker(),
+					defaultLayoutPageTemplateEntry, ActionKeys.VIEW)) {
+
 				name = defaultLayoutPageTemplateEntry.getName();
 			}
 

@@ -16,13 +16,16 @@ import com.liferay.frontend.data.set.provider.FDSDataProvider;
 import com.liferay.frontend.data.set.provider.search.FDSKeywords;
 import com.liferay.frontend.data.set.provider.search.FDSPagination;
 import com.liferay.layout.page.template.model.LayoutPageTemplateEntry;
-import com.liferay.layout.page.template.service.LayoutPageTemplateEntryService;
+import com.liferay.layout.page.template.service.LayoutPageTemplateEntryLocalService;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.language.Language;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.search.BaseModelSearchResult;
 import com.liferay.portal.kernel.search.Sort;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
+import com.liferay.portal.kernel.security.permission.PermissionChecker;
+import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.ParamUtil;
 import com.liferay.portal.kernel.util.Validator;
@@ -81,7 +84,8 @@ public class CommerceProductDisplayPageFDSDataProvider
 				new ProductDisplayPage(
 					_getName(
 						commerceChannel, cpDisplayLayout,
-						themeDisplay.getLanguageId()),
+						themeDisplay.getLanguageId(),
+						themeDisplay.getPermissionChecker()),
 					cpDisplayLayout.getCPDisplayLayoutId(),
 					_getProductName(
 						cpDisplayLayout, themeDisplay.getLanguageId()),
@@ -114,8 +118,9 @@ public class CommerceProductDisplayPageFDSDataProvider
 	}
 
 	private String _getName(
-		CommerceChannel commerceChannel, CPDisplayLayout cpDisplayLayout,
-		String languageId) {
+			CommerceChannel commerceChannel, CPDisplayLayout cpDisplayLayout,
+			String languageId, PermissionChecker permissionChecker)
+		throws PortalException {
 
 		if (Validator.isNotNull(cpDisplayLayout.getLayoutUuid())) {
 			Layout layout = cpDisplayLayout.fetchLayout();
@@ -130,12 +135,16 @@ public class CommerceProductDisplayPageFDSDataProvider
 					cpDisplayLayout.getLayoutPageTemplateEntryUuid())) {
 
 			LayoutPageTemplateEntry layoutPageTemplateEntry =
-				_layoutPageTemplateEntryService.
+				_layoutPageTemplateEntryLocalService.
 					fetchLayoutPageTemplateEntryByUuidAndGroupId(
 						cpDisplayLayout.getLayoutPageTemplateEntryUuid(),
 						commerceChannel.getSiteGroupId());
 
-			if (layoutPageTemplateEntry == null) {
+			if ((layoutPageTemplateEntry == null) ||
+				!_layoutPageTemplateEntryModelResourcePermission.contains(
+					permissionChecker, layoutPageTemplateEntry,
+					ActionKeys.VIEW)) {
+
 				return StringPool.BLANK;
 			}
 
@@ -180,6 +189,13 @@ public class CommerceProductDisplayPageFDSDataProvider
 	private Language _language;
 
 	@Reference
-	private LayoutPageTemplateEntryService _layoutPageTemplateEntryService;
+	private LayoutPageTemplateEntryLocalService
+		_layoutPageTemplateEntryLocalService;
+
+	@Reference(
+		target = "(model.class.name=com.liferay.layout.page.template.model.LayoutPageTemplateEntry)"
+	)
+	private ModelResourcePermission<LayoutPageTemplateEntry>
+		_layoutPageTemplateEntryModelResourcePermission;
 
 }

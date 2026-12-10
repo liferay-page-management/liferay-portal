@@ -151,7 +151,7 @@ public class MasterLayoutPageTemplateEntryItemSelectorViewDescriptor
 			LanguageUtil.get(_httpServletRequest, "blank"));
 
 		LayoutPageTemplateEntry defaultLayoutPageTemplateEntry =
-			LayoutPageTemplateEntryServiceUtil.
+			LayoutPageTemplateEntryLocalServiceUtil.
 				fetchDefaultLayoutPageTemplateEntry(
 					_groupId,
 					LayoutPageTemplateEntryTypeConstants.MASTER_LAYOUT,

@@ -15,7 +15,7 @@ import com.liferay.layout.page.template.admin.web.internal.security.permission.r
 import com.liferay.layout.page.template.admin.web.internal.servlet.taglib.util.MasterLayoutActionDropdownItemsProvider;
 import com.liferay.layout.page.template.constants.LayoutPageTemplateEntryTypeConstants;
 import com.liferay.layout.page.template.model.LayoutPageTemplateEntry;
-import com.liferay.layout.page.template.service.LayoutPageTemplateEntryServiceUtil;
+import com.liferay.layout.page.template.service.LayoutPageTemplateEntryLocalServiceUtil;
 import com.liferay.portal.kernel.dao.search.RowChecker;
 import com.liferay.portal.kernel.language.LanguageUtil;
 import com.liferay.portal.kernel.log.Log;
@@ -171,7 +171,7 @@ public class MasterLayoutVerticalCard
 	public String getStickerIcon() {
 		if (_layoutPageTemplateEntry.getLayoutPageTemplateEntryId() <= 0) {
 			LayoutPageTemplateEntry defaultLayoutPageTemplateEntry =
-				LayoutPageTemplateEntryServiceUtil.
+				LayoutPageTemplateEntryLocalServiceUtil.
 					fetchDefaultLayoutPageTemplateEntry(
 						_themeDisplay.getScopeGroupId(),
 						LayoutPageTemplateEntryTypeConstants.MASTER_LAYOUT,
