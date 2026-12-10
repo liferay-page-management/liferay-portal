@@ -10,13 +10,14 @@ import {isNullOrUndefined} from '@liferay/layout-js-components-web';
 import classNames from 'classnames';
 import {debounce, loadModule} from 'frontend-js-web';
 import PropTypes from 'prop-types';
-import React, {useEffect, useMemo, useState} from 'react';
+import React, {useContext, useEffect, useMemo, useState} from 'react';
 
 import {FRAGMENT_CONFIGURATION_FIELDS} from '../../../../../../app/components/fragment_configuration_fields/index';
 import {CONTAINER_WIDTH_TYPES} from '../../../../../../app/config/constants/containerWidthTypes';
 import {FRAGMENT_ENTRY_TYPES} from '../../../../../../app/config/constants/fragmentEntryTypes';
 import {LAYOUT_DATA_ITEM_TYPES} from '../../../../../../app/config/constants/layoutDataItemTypes';
 import {VIEWPORT_SIZES} from '../../../../../../app/config/constants/viewportSizes';
+import {CollectionItemContext} from '../../../../../../app/contexts/CollectionItemContext';
 import {getEditableLocalizedValue} from '../../../../../../app/utils/getEditableLocalizedValue';
 import CurrentLanguageFlag from '../../../../../../common/components/CurrentLanguageFlag';
 import {ConfigurationFieldPropTypes} from '../../../../../../prop_types/index';
@@ -275,6 +276,7 @@ function ConfigurationCustomComponentRenderer({
 	onValueSelect,
 	values,
 }) {
+	const {collectionItem} = useContext(CollectionItemContext);
 	const [Component, setComponent] = useState(null);
 	const [error, setError] = useState(false);
 	const isMounted = useIsMounted();
@@ -314,7 +316,13 @@ function ConfigurationCustomComponentRenderer({
 		return null;
 	}
 
-	return <Component onValueSelect={debouncedOnValueSelect} values={values} />;
+	return (
+		<Component
+			collectionItem={collectionItem}
+			onValueSelect={debouncedOnValueSelect}
+			values={values}
+		/>
+	);
 }
 
 FieldSet.propTypes = {

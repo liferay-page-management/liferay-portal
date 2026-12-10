@@ -6,6 +6,13 @@
 export default interface ConfigurationCustomComponentProps<
 	T extends Record<string, unknown> = Record<string, unknown>,
 > {
+	collectionItem?: {
+		className: string;
+		classNameId: number;
+		classPK?: number;
+		externalReferenceCode?: string;
+		title?: string;
+	} | null;
 	onValueSelect: <K extends keyof T & string>(name: K, value: T[K]) => void;
 	values: T;
 }
