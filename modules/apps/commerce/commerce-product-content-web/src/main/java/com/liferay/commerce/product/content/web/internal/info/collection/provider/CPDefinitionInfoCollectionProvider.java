@@ -20,14 +20,10 @@ import com.liferay.portal.kernel.search.BaseModelSearchResult;
 import com.liferay.portal.kernel.search.Sort;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.ServiceContextThreadLocal;
-import com.liferay.portal.kernel.theme.PortletDisplay;
-import com.liferay.portal.kernel.theme.ThemeDisplay;
-import com.liferay.portal.kernel.util.PortletKeys;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
 
 import java.util.Collections;
 import java.util.Locale;
-import java.util.Objects;
 
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
@@ -107,19 +103,6 @@ public class CPDefinitionInfoCollectionProvider
 	@Override
 	public String getLabel(Locale locale) {
 		return _language.get(locale, "products");
-	}
-
-	@Override
-	public boolean isAvailable() {
-		ServiceContext serviceContext =
-			ServiceContextThreadLocal.getServiceContext();
-
-		ThemeDisplay themeDisplay = serviceContext.getThemeDisplay();
-
-		PortletDisplay portletDisplay = themeDisplay.getPortletDisplay();
-
-		return !Objects.equals(
-			portletDisplay.getPortletName(), PortletKeys.ITEM_SELECTOR);
 	}
 
 	private static final Log _log = LogFactoryUtil.getLog(
