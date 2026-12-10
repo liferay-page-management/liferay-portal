@@ -421,4 +421,4 @@ public interface LayoutPageTemplateEntryService extends BaseService {
 		throws PortalException;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1343167466
+// LIFERAY-SERVICE-BUILDER-HASH:-933507138

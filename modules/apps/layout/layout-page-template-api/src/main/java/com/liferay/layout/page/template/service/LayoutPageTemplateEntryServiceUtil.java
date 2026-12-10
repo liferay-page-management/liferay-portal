@@ -174,8 +174,8 @@ public class LayoutPageTemplateEntryServiceUtil {
 	}
 
 	public static LayoutPageTemplateEntry
-		fetchLayoutPageTemplateEntryByUuidAndGroupId(
-			String uuid, long groupId)
+			fetchLayoutPageTemplateEntryByUuidAndGroupId(
+				String uuid, long groupId)
 		throws PortalException {
 
 		return getService().fetchLayoutPageTemplateEntryByUuidAndGroupId(
@@ -684,4 +684,4 @@ public class LayoutPageTemplateEntryServiceUtil {
 			LayoutPageTemplateEntryService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-261490988
+// LIFERAY-SERVICE-BUILDER-HASH:-1677165942

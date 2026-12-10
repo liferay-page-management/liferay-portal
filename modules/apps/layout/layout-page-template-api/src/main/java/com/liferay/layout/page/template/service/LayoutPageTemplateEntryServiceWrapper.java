@@ -800,4 +800,4 @@ public class LayoutPageTemplateEntryServiceWrapper
 	private LayoutPageTemplateEntryService _layoutPageTemplateEntryService;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-230182208
+// LIFERAY-SERVICE-BUILDER-HASH:862028662
