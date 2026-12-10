@@ -65,6 +65,7 @@ import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.transaction.Propagation;
 import com.liferay.portal.kernel.util.ContentTypes;
 import com.liferay.portal.kernel.util.LocaleUtil;
+import com.liferay.portal.kernel.util.SetUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.UnicodeProperties;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
@@ -76,6 +77,7 @@ import com.liferay.portal.test.rule.TransactionalTestRule;
 import com.liferay.segments.service.SegmentsExperienceLocalService;
 import com.liferay.sites.kernel.util.Sites;
 
+import java.util.HashSet;
 import java.util.List;
 
 import org.junit.Assert;
@@ -202,6 +204,58 @@ public class LayoutPageTemplateEntryServiceTest {
 	}
 
 	@Test
+	public void testFetchDefaultLayoutPageTemplateEntry() throws Exception {
+		_testFetchDefaultLayoutPageTemplateEntryWithClassNameIdWithoutPermissions();
+		_testFetchDefaultLayoutPageTemplateEntryWithoutPermissions();
+	}
+
+	@Test
+	public void testFetchLayoutPageTemplateEntryByUuidAndGroupIdWithoutPermissions()
+		throws Exception {
+
+		LayoutPageTemplateEntry layoutPageTemplateEntry =
+			LayoutPageTemplateTestUtil.addLayoutPageTemplateEntry(
+				_layoutPageTemplateCollection.
+					getLayoutPageTemplateCollectionId(),
+				RandomTestUtil.randomString(),
+				LayoutPageTemplateEntryTypeConstants.WIDGET_PAGE,
+				WorkflowConstants.STATUS_APPROVED);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				UserTestUtil.addUser())) {
+
+			Assert.assertNotNull(
+				_layoutPageTemplateEntryService.
+					fetchLayoutPageTemplateEntryByUuidAndGroupId(
+						layoutPageTemplateEntry.getUuid(),
+						layoutPageTemplateEntry.getGroupId()));
+		}
+
+		RoleTestUtil.removeResourcePermission(
+			RoleConstants.GUEST, LayoutPageTemplateEntry.class.getName(),
+			ResourceConstants.SCOPE_INDIVIDUAL,
+			String.valueOf(
+				layoutPageTemplateEntry.getLayoutPageTemplateEntryId()),
+			ActionKeys.VIEW);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				UserTestUtil.addUser())) {
+
+			PrincipalException.MustHavePermission principalException =
+				Assert.assertThrows(
+					PrincipalException.MustHavePermission.class,
+					() ->
+						_layoutPageTemplateEntryService.
+							fetchLayoutPageTemplateEntryByUuidAndGroupId(
+								layoutPageTemplateEntry.getUuid(),
+								layoutPageTemplateEntry.getGroupId()));
+
+			Assert.assertArrayEquals(
+				new String[] {ActionKeys.VIEW}, principalException.actionId);
+		}
+	}
+
+	@Test
 	public void testGetLayoutPageCollectionsAndLayoutPageTemplateEntries()
 		throws Exception {
 
@@ -209,6 +263,7 @@ public class LayoutPageTemplateEntryServiceTest {
 		_testGetLayoutPageCollectionsAndLayoutPageTemplateEntriesWithKeywordsAndApprovedStatus();
 		_testGetLayoutPageCollectionsAndLayoutPageTemplateEntriesWithKeywordsAndParentLayoutPageCollection();
 		_testGetLayoutPageCollectionsAndLayoutPageTemplateEntriesWithKeywordsAndParentLayoutPageCollectionDefault();
+		_testGetLayoutPageCollectionsAndLayoutPageTemplateEntriesWithoutPermissions();
 	}
 
 	@Test
@@ -282,6 +337,45 @@ public class LayoutPageTemplateEntryServiceTest {
 			LayoutPageTemplateActionKeys.ADD_LAYOUT_PAGE_TEMPLATE_ENTRY);
 
 		return user;
+	}
+
+	private void _assertLayoutPageCollectionsAndLayoutPageTemplateEntries(
+		LayoutPageTemplateEntry... expectedLayoutPageTemplateEntries) {
+
+		long groupId = _layoutPageTemplateCollection.getGroupId();
+		long layoutPageTemplateCollectionId =
+			_layoutPageTemplateCollection.getLayoutPageTemplateCollectionId();
+
+		Assert.assertEquals(
+			SetUtil.fromArray(expectedLayoutPageTemplateEntries),
+			new HashSet<>(
+				_layoutPageTemplateEntryService.
+					getLayoutPageCollectionsAndLayoutPageTemplateEntries(
+						groupId, layoutPageTemplateCollectionId,
+						LayoutPageTemplateEntryTypeConstants.WIDGET_PAGE,
+						QueryUtil.ALL_POS, QueryUtil.ALL_POS, null)));
+		Assert.assertEquals(
+			SetUtil.fromArray(expectedLayoutPageTemplateEntries),
+			new HashSet<>(
+				_layoutPageTemplateEntryService.
+					getLayoutPageCollectionsAndLayoutPageTemplateEntries(
+						groupId, layoutPageTemplateCollectionId, 0, 0, null,
+						LayoutPageTemplateEntryTypeConstants.WIDGET_PAGE,
+						WorkflowConstants.STATUS_APPROVED, QueryUtil.ALL_POS,
+						QueryUtil.ALL_POS, null)));
+		Assert.assertEquals(
+			expectedLayoutPageTemplateEntries.length,
+			_layoutPageTemplateEntryService.
+				getLayoutPageCollectionsAndLayoutPageTemplateEntriesCount(
+					groupId, layoutPageTemplateCollectionId,
+					LayoutPageTemplateEntryTypeConstants.WIDGET_PAGE));
+		Assert.assertEquals(
+			expectedLayoutPageTemplateEntries.length,
+			_layoutPageTemplateEntryService.
+				getLayoutPageCollectionsAndLayoutPageTemplateEntriesCount(
+					groupId, layoutPageTemplateCollectionId, 0, 0, null,
+					LayoutPageTemplateEntryTypeConstants.WIDGET_PAGE,
+					WorkflowConstants.STATUS_APPROVED));
 	}
 
 	private void _testAddLayoutPageTemplateEntry() throws Exception {
@@ -950,6 +1044,106 @@ public class LayoutPageTemplateEntryServiceTest {
 				layoutPageTemplateEntry.getLayoutPrototypeId()));
 	}
 
+	private void _testFetchDefaultLayoutPageTemplateEntryWithClassNameIdWithoutPermissions()
+		throws Exception {
+
+		LayoutPageTemplateEntry layoutPageTemplateEntry =
+			LayoutPageTemplateTestUtil.addLayoutPageTemplateEntry(
+				_layoutPageTemplateCollection.
+					getLayoutPageTemplateCollectionId(),
+				RandomTestUtil.randomString(),
+				LayoutPageTemplateEntryTypeConstants.WIDGET_PAGE,
+				WorkflowConstants.STATUS_APPROVED);
+
+		_layoutPageTemplateEntryService.updateLayoutPageTemplateEntry(
+			layoutPageTemplateEntry.getLayoutPageTemplateEntryId(), true);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				UserTestUtil.addUser())) {
+
+			Assert.assertNotNull(
+				_layoutPageTemplateEntryService.
+					fetchDefaultLayoutPageTemplateEntry(
+						layoutPageTemplateEntry.getGroupId(),
+						layoutPageTemplateEntry.getClassNameId(),
+						layoutPageTemplateEntry.getClassTypeId()));
+		}
+
+		RoleTestUtil.removeResourcePermission(
+			RoleConstants.GUEST, LayoutPageTemplateEntry.class.getName(),
+			ResourceConstants.SCOPE_INDIVIDUAL,
+			String.valueOf(
+				layoutPageTemplateEntry.getLayoutPageTemplateEntryId()),
+			ActionKeys.VIEW);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				UserTestUtil.addUser())) {
+
+			PrincipalException.MustHavePermission principalException =
+				Assert.assertThrows(
+					PrincipalException.MustHavePermission.class,
+					() ->
+						_layoutPageTemplateEntryService.
+							fetchDefaultLayoutPageTemplateEntry(
+								layoutPageTemplateEntry.getGroupId(),
+								layoutPageTemplateEntry.getClassNameId(),
+								layoutPageTemplateEntry.getClassTypeId()));
+
+			Assert.assertArrayEquals(
+				new String[] {ActionKeys.VIEW}, principalException.actionId);
+		}
+	}
+
+	private void _testFetchDefaultLayoutPageTemplateEntryWithoutPermissions()
+		throws Exception {
+
+		LayoutPageTemplateEntry layoutPageTemplateEntry =
+			LayoutPageTemplateTestUtil.addLayoutPageTemplateEntry(
+				_layoutPageTemplateCollection.
+					getLayoutPageTemplateCollectionId(),
+				RandomTestUtil.randomString(),
+				LayoutPageTemplateEntryTypeConstants.WIDGET_PAGE,
+				WorkflowConstants.STATUS_APPROVED);
+
+		_layoutPageTemplateEntryService.updateLayoutPageTemplateEntry(
+			layoutPageTemplateEntry.getLayoutPageTemplateEntryId(), true);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				UserTestUtil.addUser())) {
+
+			Assert.assertNotNull(
+				_layoutPageTemplateEntryService.
+					fetchDefaultLayoutPageTemplateEntry(
+						layoutPageTemplateEntry.getGroupId(),
+						layoutPageTemplateEntry.getType(),
+						layoutPageTemplateEntry.getStatus()));
+		}
+
+		RoleTestUtil.removeResourcePermission(
+			RoleConstants.GUEST, LayoutPageTemplateEntry.class.getName(),
+			ResourceConstants.SCOPE_INDIVIDUAL,
+			String.valueOf(
+				layoutPageTemplateEntry.getLayoutPageTemplateEntryId()),
+			ActionKeys.VIEW);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				UserTestUtil.addUser())) {
+
+			PrincipalException.MustHavePermission principalException =
+				Assert.assertThrows(
+					PrincipalException.MustHavePermission.class,
+					() ->
+						_layoutPageTemplateEntryService.
+							fetchDefaultLayoutPageTemplateEntry(
+								layoutPageTemplateEntry.getGroupId(),
+								layoutPageTemplateEntry.getType(),
+								layoutPageTemplateEntry.getStatus()));
+
+			Assert.assertArrayEquals(
+				new String[] {ActionKeys.VIEW}, principalException.actionId);
+		}
+	}
+
 	private void _testGetLayoutPageCollectionsAndLayoutPageTemplateEntries()
 		throws Exception {
 
@@ -1417,6 +1611,47 @@ public class LayoutPageTemplateEntryServiceTest {
 					group.getGroupId(), -1, 0, 0, "Entry",
 					LayoutPageTemplateEntryTypeConstants.DISPLAY_PAGE,
 					WorkflowConstants.STATUS_ANY));
+	}
+
+	private void _testGetLayoutPageCollectionsAndLayoutPageTemplateEntriesWithoutPermissions()
+		throws Exception {
+
+		LayoutPageTemplateEntry layoutPageTemplateEntry1 =
+			LayoutPageTemplateTestUtil.addLayoutPageTemplateEntry(
+				_layoutPageTemplateCollection.
+					getLayoutPageTemplateCollectionId(),
+				RandomTestUtil.randomString(),
+				LayoutPageTemplateEntryTypeConstants.WIDGET_PAGE,
+				WorkflowConstants.STATUS_APPROVED);
+
+		LayoutPageTemplateEntry layoutPageTemplateEntry2 =
+			LayoutPageTemplateTestUtil.addLayoutPageTemplateEntry(
+				_layoutPageTemplateCollection.
+					getLayoutPageTemplateCollectionId(),
+				RandomTestUtil.randomString(),
+				LayoutPageTemplateEntryTypeConstants.WIDGET_PAGE,
+				WorkflowConstants.STATUS_APPROVED);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				UserTestUtil.addUser())) {
+
+			_assertLayoutPageCollectionsAndLayoutPageTemplateEntries(
+				layoutPageTemplateEntry1, layoutPageTemplateEntry2);
+		}
+
+		RoleTestUtil.removeResourcePermission(
+			RoleConstants.GUEST, LayoutPageTemplateEntry.class.getName(),
+			ResourceConstants.SCOPE_INDIVIDUAL,
+			String.valueOf(
+				layoutPageTemplateEntry2.getLayoutPageTemplateEntryId()),
+			ActionKeys.VIEW);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				UserTestUtil.addUser())) {
+
+			_assertLayoutPageCollectionsAndLayoutPageTemplateEntries(
+				layoutPageTemplateEntry1);
+		}
 	}
 
 	private void _testGetLayoutPageTemplateEntryByExternalReferenceCode()
