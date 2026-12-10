@@ -326,6 +326,14 @@ public class LayoutPageTemplateEntryLocalServiceWrapper
 
 	@Override
 	public LayoutPageTemplateEntry fetchDefaultLayoutPageTemplateEntry(
+		long groupId, int type, int status) {
+
+		return _layoutPageTemplateEntryLocalService.
+			fetchDefaultLayoutPageTemplateEntry(groupId, type, status);
+	}
+
+	@Override
+	public LayoutPageTemplateEntry fetchDefaultLayoutPageTemplateEntry(
 		long groupId, long classNameId, long classTypeId) {
 
 		return _layoutPageTemplateEntryLocalService.
@@ -762,4 +770,4 @@ public class LayoutPageTemplateEntryLocalServiceWrapper
 		_layoutPageTemplateEntryLocalService;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:428593949
+// LIFERAY-SERVICE-BUILDER-HASH:2089162242

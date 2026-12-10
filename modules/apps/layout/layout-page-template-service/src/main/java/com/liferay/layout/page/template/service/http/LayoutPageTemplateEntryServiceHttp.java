@@ -3337,4 +3337,4 @@ public class LayoutPageTemplateEntryServiceHttp {
 		new Class[] {long.class, int.class};
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1702545670
+// LIFERAY-SERVICE-BUILDER-HASH:1028299752

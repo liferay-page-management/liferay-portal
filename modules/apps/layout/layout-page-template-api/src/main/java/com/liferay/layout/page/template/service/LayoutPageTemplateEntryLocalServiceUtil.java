@@ -290,6 +290,13 @@ public class LayoutPageTemplateEntryLocalServiceUtil {
 	}
 
 	public static LayoutPageTemplateEntry fetchDefaultLayoutPageTemplateEntry(
+		long groupId, int type, int status) {
+
+		return getService().fetchDefaultLayoutPageTemplateEntry(
+			groupId, type, status);
+	}
+
+	public static LayoutPageTemplateEntry fetchDefaultLayoutPageTemplateEntry(
 		long groupId, long classNameId, long classTypeId) {
 
 		return getService().fetchDefaultLayoutPageTemplateEntry(
@@ -637,4 +644,4 @@ public class LayoutPageTemplateEntryLocalServiceUtil {
 			LayoutPageTemplateEntryLocalService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:448823208
+// LIFERAY-SERVICE-BUILDER-HASH:-1964255918
