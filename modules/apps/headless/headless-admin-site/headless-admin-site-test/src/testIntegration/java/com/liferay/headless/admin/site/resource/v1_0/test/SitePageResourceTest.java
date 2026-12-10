@@ -14,6 +14,7 @@ import com.liferay.asset.kernel.model.AssetVocabulary;
 import com.liferay.asset.kernel.service.AssetCategoryLocalService;
 import com.liferay.asset.kernel.service.AssetVocabularyLocalService;
 import com.liferay.asset.publisher.constants.AssetPublisherPortletKeys;
+import com.liferay.batch.engine.thread.local.BatchEngineThreadLocal;
 import com.liferay.document.library.kernel.model.DLFileEntry;
 import com.liferay.document.library.kernel.model.DLFolder;
 import com.liferay.document.library.test.util.DLTestUtil;
@@ -514,7 +515,7 @@ public class SitePageResourceTest extends BaseSitePageResourceTestCase {
 			"LPD-77576", "LPD-77852", "LPD-78667", "LPD-79415", "LPD-80061",
 			"LPD-81793", "LPD-83094", "LPD-97454", "LPD-97551", "LPD-101044",
 			"LPD-101791", "LPD-103694", "LPD-110626", "LPD-113027",
-			"LPD-114784", "LPD-116351", "LPD-119896"
+			"LPD-114784", "LPD-116351", "LPD-119896", "LPD-120634"
 		}
 	)
 	public void testPutSiteSitePage() throws Exception {
@@ -2487,12 +2488,11 @@ public class SitePageResourceTest extends BaseSitePageResourceTestCase {
 		return draftFragmentOrWidgetInstanceExternalReferenceCodes;
 	}
 
-	private <T> SafeCloseable _setExportImportThreadLocalWithSafeCloseable(
-		String fieldName, T value) {
+	private <T> SafeCloseable _setCentralizedThreadLocalWithSafeCloseable(
+		Class<?> clazz, String fieldName, T value) {
 
 		CentralizedThreadLocal<T> centralizedThreadLocal =
-			ReflectionTestUtil.getFieldValue(
-				ExportImportThreadLocal.class, fieldName);
+			ReflectionTestUtil.getFieldValue(clazz, fieldName);
 
 		T originalValue = centralizedThreadLocal.get();
 
@@ -2507,6 +2507,13 @@ public class SitePageResourceTest extends BaseSitePageResourceTestCase {
 			ReflectionTestUtil.setFieldValue(
 				centralizedThreadLocal, "_supplier", originalSupplier);
 		};
+	}
+
+	private <T> SafeCloseable _setExportImportThreadLocalWithSafeCloseable(
+		String fieldName, T value) {
+
+		return _setCentralizedThreadLocalWithSafeCloseable(
+			ExportImportThreadLocal.class, fieldName, value);
 	}
 
 	private void _setWidgetPageWidgetInstancesWidgetLookAndFeelConfig(
@@ -5789,6 +5796,7 @@ public class SitePageResourceTest extends BaseSitePageResourceTestCase {
 			SitePage.Type.PAGE_SET_PAGE);
 		_testPutSiteSitePageWithPageSpecificationsWithCustomFields();
 		_testPutSiteSitePageWithPageSpecificationsWithDraftExternalReferenceCodeMismatch();
+		_testPutSiteSitePageWithPageSpecificationsWithMissingDraftLayout();
 		_testPutSiteSitePageWithPageSpecificationsWithWidgetPageSpecification(
 			RandomTestUtil.randomString(), RandomTestUtil.randomString());
 		_testPutSiteSitePageWithPageSpecificationsWithWidgetPageSpecification(
@@ -6109,6 +6117,84 @@ public class SitePageResourceTest extends BaseSitePageResourceTestCase {
 		Assert.assertEquals(
 			defaultSegmentsExperienceExternalReferenceCode,
 			defaultSegmentsExperience.getExternalReferenceCode());
+	}
+
+	private void _testPutSiteSitePageWithPageSpecificationsWithMissingDraftLayout()
+		throws Exception {
+
+		SitePage sitePage = _getRandomSitePage(SitePage.Type.CONTENT_PAGE);
+
+		ContentPageSpecification draftContentPageSpecification =
+			PageSpecificationsTestUtil.getContentPageSpecification(
+				null, testGroup.getGroupId(),
+				PageSpecification.Status.APPROVED);
+
+		ContentPageSpecification publishedContentPageSpecification =
+			PageSpecificationsTestUtil.getContentPageSpecification(
+				draftContentPageSpecification.getExternalReferenceCode(),
+				testGroup.getGroupId(), PageSpecification.Status.APPROVED);
+
+		publishedContentPageSpecification.setExternalReferenceCode(
+			sitePage.getExternalReferenceCode());
+
+		sitePage.setPageSpecifications(
+			() -> new PageSpecification[] {
+				publishedContentPageSpecification, draftContentPageSpecification
+			});
+
+		sitePageResource.putSiteSitePage(
+			testGroup.getExternalReferenceCode(),
+			sitePage.getExternalReferenceCode(), false, sitePage);
+
+		Layout layout = _layoutLocalService.getLayoutByExternalReferenceCode(
+			sitePage.getExternalReferenceCode(), testGroup.getGroupId());
+
+		Layout draftLayout = layout.fetchDraftLayout();
+
+		SegmentsExperience defaultSegmentsExperience =
+			_segmentsExperienceLocalService.fetchDefaultSegmentsExperience(
+				draftLayout.getPlid());
+
+		String defaultSegmentsExperienceExternalReferenceCode =
+			defaultSegmentsExperience.getExternalReferenceCode();
+		String defaultSegmentsExperienceUuid =
+			defaultSegmentsExperience.getUuid();
+
+		_layoutLocalService.deleteLayout(draftLayout);
+
+		Assert.assertNull(layout.fetchDraftLayout());
+
+		_assertPutSiteSitePageProblemException(
+			"The page does not have a draft page", sitePage);
+
+		try (SafeCloseable safeCloseable1 =
+				_setCentralizedThreadLocalWithSafeCloseable(
+					BatchEngineThreadLocal.class, "_batchImportInProcess",
+					true);
+			SafeCloseable safeCloseable2 =
+				_setExportImportThreadLocalWithSafeCloseable(
+					"_layoutImportInProcess", true)) {
+
+			sitePageResource.putSiteSitePage(
+				testGroup.getExternalReferenceCode(),
+				sitePage.getExternalReferenceCode(), false, sitePage);
+		}
+
+		draftLayout = layout.fetchDraftLayout();
+
+		Assert.assertEquals(
+			draftContentPageSpecification.getExternalReferenceCode(),
+			draftLayout.getExternalReferenceCode());
+
+		defaultSegmentsExperience =
+			_segmentsExperienceLocalService.fetchDefaultSegmentsExperience(
+				draftLayout.getPlid());
+
+		Assert.assertEquals(
+			defaultSegmentsExperienceExternalReferenceCode,
+			defaultSegmentsExperience.getExternalReferenceCode());
+		Assert.assertEquals(
+			defaultSegmentsExperienceUuid, defaultSegmentsExperience.getUuid());
 	}
 
 	private void
