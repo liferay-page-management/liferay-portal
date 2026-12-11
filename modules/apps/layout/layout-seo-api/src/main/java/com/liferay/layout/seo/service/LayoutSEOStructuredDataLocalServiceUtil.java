@@ -53,6 +53,15 @@ public class LayoutSEOStructuredDataLocalServiceUtil {
 		return getService().addLayoutSEOStructuredData(layoutSEOStructuredData);
 	}
 
+	public static LayoutSEOStructuredData addOrUpdateLayoutSEOStructuredData(
+			long userId, long groupId, long classPK, String data, int type,
+			com.liferay.portal.kernel.service.ServiceContext serviceContext)
+		throws PortalException {
+
+		return getService().addOrUpdateLayoutSEOStructuredData(
+			userId, groupId, classPK, data, type, serviceContext);
+	}
+
 	/**
 	 * Creates a new layout seo structured data with the primary key. Does not add the layout seo structured data to the database.
 	 *
@@ -110,6 +119,13 @@ public class LayoutSEOStructuredDataLocalServiceUtil {
 
 		return getService().deleteLayoutSEOStructuredData(
 			layoutSEOStructuredDataId);
+	}
+
+	public static LayoutSEOStructuredData deleteLayoutSEOStructuredData(
+		long companyId, long classPK, int type) {
+
+		return getService().deleteLayoutSEOStructuredData(
+			companyId, classPK, type);
 	}
 
 	/**
@@ -214,6 +230,13 @@ public class LayoutSEOStructuredDataLocalServiceUtil {
 			layoutSEOStructuredDataId);
 	}
 
+	public static LayoutSEOStructuredData fetchLayoutSEOStructuredData(
+		long companyId, long classPK, int type) {
+
+		return getService().fetchLayoutSEOStructuredData(
+			companyId, classPK, type);
+	}
+
 	public static com.liferay.portal.kernel.dao.orm.ActionableDynamicQuery
 		getActionableDynamicQuery() {
 
@@ -313,4 +336,4 @@ public class LayoutSEOStructuredDataLocalServiceUtil {
 			LayoutSEOStructuredDataLocalService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:296660808
+// LIFERAY-SERVICE-BUILDER-HASH:-659931190

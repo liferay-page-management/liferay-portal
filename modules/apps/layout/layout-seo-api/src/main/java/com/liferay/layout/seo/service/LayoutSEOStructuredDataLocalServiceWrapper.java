@@ -52,6 +52,17 @@ public class LayoutSEOStructuredDataLocalServiceWrapper
 			layoutSEOStructuredData);
 	}
 
+	@Override
+	public LayoutSEOStructuredData addOrUpdateLayoutSEOStructuredData(
+			long userId, long groupId, long classPK, String data, int type,
+			com.liferay.portal.kernel.service.ServiceContext serviceContext)
+		throws com.liferay.portal.kernel.exception.PortalException {
+
+		return _layoutSEOStructuredDataLocalService.
+			addOrUpdateLayoutSEOStructuredData(
+				userId, groupId, classPK, data, type, serviceContext);
+	}
+
 	/**
 	 * Creates a new layout seo structured data with the primary key. Does not add the layout seo structured data to the database.
 	 *
@@ -114,6 +125,14 @@ public class LayoutSEOStructuredDataLocalServiceWrapper
 
 		return _layoutSEOStructuredDataLocalService.
 			deleteLayoutSEOStructuredData(layoutSEOStructuredDataId);
+	}
+
+	@Override
+	public LayoutSEOStructuredData deleteLayoutSEOStructuredData(
+		long companyId, long classPK, int type) {
+
+		return _layoutSEOStructuredDataLocalService.
+			deleteLayoutSEOStructuredData(companyId, classPK, type);
 	}
 
 	/**
@@ -238,6 +257,14 @@ public class LayoutSEOStructuredDataLocalServiceWrapper
 
 		return _layoutSEOStructuredDataLocalService.
 			fetchLayoutSEOStructuredData(layoutSEOStructuredDataId);
+	}
+
+	@Override
+	public LayoutSEOStructuredData fetchLayoutSEOStructuredData(
+		long companyId, long classPK, int type) {
+
+		return _layoutSEOStructuredDataLocalService.
+			fetchLayoutSEOStructuredData(companyId, classPK, type);
 	}
 
 	@Override
@@ -384,4 +411,4 @@ public class LayoutSEOStructuredDataLocalServiceWrapper
 		_layoutSEOStructuredDataLocalService;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:985885885
+// LIFERAY-SERVICE-BUILDER-HASH:1352207603

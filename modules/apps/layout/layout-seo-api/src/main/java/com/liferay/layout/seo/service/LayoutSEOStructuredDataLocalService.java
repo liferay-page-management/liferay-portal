@@ -20,6 +20,7 @@ import com.liferay.portal.kernel.search.Indexable;
 import com.liferay.portal.kernel.search.IndexableType;
 import com.liferay.portal.kernel.service.BaseLocalService;
 import com.liferay.portal.kernel.service.PersistedModelLocalService;
+import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.change.tracking.CTService;
 import com.liferay.portal.kernel.service.persistence.change.tracking.CTPersistence;
 import com.liferay.portal.kernel.transaction.Isolation;
@@ -73,6 +74,11 @@ public interface LayoutSEOStructuredDataLocalService
 	public LayoutSEOStructuredData addLayoutSEOStructuredData(
 		LayoutSEOStructuredData layoutSEOStructuredData);
 
+	public LayoutSEOStructuredData addOrUpdateLayoutSEOStructuredData(
+			long userId, long groupId, long classPK, String data, int type,
+			ServiceContext serviceContext)
+		throws PortalException;
+
 	/**
 	 * Creates a new layout seo structured data with the primary key. Does not add the layout seo structured data to the database.
 	 *
@@ -118,6 +124,9 @@ public interface LayoutSEOStructuredDataLocalService
 	public LayoutSEOStructuredData deleteLayoutSEOStructuredData(
 			long layoutSEOStructuredDataId)
 		throws PortalException;
+
+	public LayoutSEOStructuredData deleteLayoutSEOStructuredData(
+		long companyId, long classPK, int type);
 
 	/**
 	 * @throws PortalException
@@ -201,6 +210,10 @@ public interface LayoutSEOStructuredDataLocalService
 	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
 	public LayoutSEOStructuredData fetchLayoutSEOStructuredData(
 		long layoutSEOStructuredDataId);
+
+	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
+	public LayoutSEOStructuredData fetchLayoutSEOStructuredData(
+		long companyId, long classPK, int type);
 
 	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
 	public ActionableDynamicQuery getActionableDynamicQuery();
@@ -288,4 +301,4 @@ public interface LayoutSEOStructuredDataLocalService
 		throws E;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-2083222040
+// LIFERAY-SERVICE-BUILDER-HASH:989439790
