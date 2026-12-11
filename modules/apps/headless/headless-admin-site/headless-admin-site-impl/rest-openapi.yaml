@@ -4156,6 +4156,52 @@ components:
             description:
                 The definition of a submission result of type stay in page.
             type: object
+        StructuredData:
+            # @review
+            description:
+                The Schema.org structured data configuration.
+            properties:
+                structuredDataProperties:
+                    # @review
+                    description:
+                        A list of the Schema.org properties the structured data configures.
+                    items:
+                        $ref: "#/components/schemas/StructuredDataProperty"
+                    type: array
+                type:
+                    # @review
+                    description:
+                        The Schema.org type of the structured data.
+                    type: string
+            type: object
+        StructuredDataProperty:
+            # @review
+            description:
+                A Schema.org property of the structured data.
+            properties:
+                fieldKey:
+                    # @review
+                    description:
+                        The key of the field the property's value is mapped to.
+                    type: string
+                name:
+                    # @review
+                    description:
+                        The Schema.org name of the property.
+                    type: string
+                structuredDataProperties:
+                    # @review
+                    description:
+                        A list of the Schema.org properties this property has.
+                    items:
+                        $ref: "#/components/schemas/StructuredDataProperty"
+                    type: array
+                value:
+                    # @review
+                    description:
+                        The fixed value of the property.
+                    type: string
+            type: object
         StyleBook:
             # @review
             properties:
