@@ -20,6 +20,7 @@ import com.liferay.headless.admin.site.internal.resource.v1_0.util.PortletUtil;
 import com.liferay.layout.util.structure.FragmentStyledLayoutStructureItem;
 import com.liferay.layout.util.structure.LayoutStructure;
 import com.liferay.layout.util.structure.LayoutStructureItem;
+import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
 import com.liferay.portal.kernel.json.JSONObject;
@@ -29,6 +30,7 @@ import com.liferay.portal.kernel.model.Portlet;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.module.service.Snapshot;
 import com.liferay.portal.kernel.portlet.PortletIdCodec;
+import com.liferay.portal.kernel.service.LayoutLocalServiceUtil;
 import com.liferay.portal.kernel.service.PortletLocalServiceUtil;
 import com.liferay.portal.kernel.service.PortletPreferencesLocalServiceUtil;
 import com.liferay.portal.kernel.service.ResourcePermissionLocalServiceUtil;
@@ -38,9 +40,12 @@ import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.PortletKeys;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Validator;
+import com.liferay.segments.model.SegmentsExperience;
+import com.liferay.segments.service.SegmentsExperienceLocalServiceUtil;
 
 import java.util.Arrays;
 import java.util.LinkedHashSet;
+import java.util.Objects;
 
 /**
  * @author Mikel Lorza
@@ -245,6 +250,28 @@ public class WidgetInstanceLayoutStructureItemImporter
 		return namespace;
 	}
 
+	private long _getPublishedLayoutPlid(long plid) {
+		Layout layout = LayoutLocalServiceUtil.fetchLayout(plid);
+
+		if ((layout != null) && layout.isDraftLayout()) {
+			return layout.getClassPK();
+		}
+
+		return plid;
+	}
+
+	private String _getSegmentsExperienceKey(long segmentsExperienceId) {
+		SegmentsExperience segmentsExperience =
+			SegmentsExperienceLocalServiceUtil.fetchSegmentsExperience(
+				segmentsExperienceId);
+
+		if (segmentsExperience == null) {
+			return null;
+		}
+
+		return segmentsExperience.getSegmentsExperienceKey();
+	}
+
 	private FragmentEntryLink _updateFragmentEntryLink(
 			String draftWidgetInstanceExternalReferenceCode,
 			FragmentEntryLink fragmentEntryLink,
@@ -252,6 +279,24 @@ public class WidgetInstanceLayoutStructureItemImporter
 				layoutStructureItemImporterContext,
 			WidgetInstance widgetInstance)
 		throws Exception {
+
+		Layout layout = layoutStructureItemImporterContext.getLayout();
+
+		if ((_getPublishedLayoutPlid(fragmentEntryLink.getPlid()) !=
+				_getPublishedLayoutPlid(layout.getPlid())) ||
+			!Objects.equals(
+				_getSegmentsExperienceKey(
+					fragmentEntryLink.getSegmentsExperienceId()),
+				_getSegmentsExperienceKey(
+					layoutStructureItemImporterContext.
+						getSegmentsExperienceId()))) {
+
+			throw new IllegalArgumentException(
+				StringBundler.concat(
+					"The widget instance with the external reference code \"",
+					fragmentEntryLink.getExternalReferenceCode(),
+					"\" belongs to another page or page experience"));
+		}
 
 		JSONObject editableValuesJSONObject =
 			fragmentEntryLink.getEditableValuesJSONObject();
@@ -266,8 +311,6 @@ public class WidgetInstanceLayoutStructureItemImporter
 
 		if (!StringUtil.equals(
 				fragmentEntryLinkPortletId, widgetInstancePortletId)) {
-
-			Layout layout = layoutStructureItemImporterContext.getLayout();
 
 			PortletPreferencesLocalServiceUtil.deletePortletPreferences(
 				PortletKeys.PREFS_OWNER_ID_DEFAULT,

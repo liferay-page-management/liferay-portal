@@ -63,6 +63,7 @@ import com.liferay.headless.admin.site.client.dto.v1_0.SitePage;
 import com.liferay.headless.admin.site.client.dto.v1_0.SitePageNavigationSettings;
 import com.liferay.headless.admin.site.client.dto.v1_0.SitemapSettings;
 import com.liferay.headless.admin.site.client.dto.v1_0.TaxonomyCategoryBrief;
+import com.liferay.headless.admin.site.client.dto.v1_0.WidgetInstance;
 import com.liferay.headless.admin.site.client.dto.v1_0.WidgetInstancePageElementDefinition;
 import com.liferay.headless.admin.site.client.dto.v1_0.WidgetLookAndFeelConfig;
 import com.liferay.headless.admin.site.client.dto.v1_0.WidgetPageSection;
@@ -548,6 +549,7 @@ public class SitePageResourceTest extends BaseSitePageResourceTestCase {
 		_testPutSiteSitePageWithPriority();
 		_testPutSiteSitePageWithSiteTemplate();
 		_testPutSiteSitePageWithStagingImport(serviceContext);
+		_testPutSiteSitePageWithWidgetInstanceExternalReferenceCodeFromDifferentLayout();
 		_testPutSiteSitePageWithWidgetPageSettings();
 		_testPutSiteSitePageWithWidgetPageSettingsWithWidgetPageTemplate();
 		_testPutSiteSitePageWithWidgetPageTypeWithWidgetPageWidgetInstances();
@@ -6338,6 +6340,74 @@ public class SitePageResourceTest extends BaseSitePageResourceTestCase {
 				testGroup.getGroupId());
 
 		Assert.assertEquals(liveLayout.getPlid(), importedLiveLayout.getPlid());
+	}
+
+	private void _testPutSiteSitePageWithWidgetInstanceExternalReferenceCodeFromDifferentLayout()
+		throws Exception {
+
+		Layout layout = LayoutTestUtil.addTypeContentLayout(testGroup);
+
+		Layout draftLayout = layout.fetchDraftLayout();
+
+		ContentLayoutTestUtil.addPortletToLayout(
+			draftLayout, AssetPublisherPortletKeys.ASSET_PUBLISHER);
+
+		List<FragmentEntryLink> fragmentEntryLinks =
+			_fragmentEntryLinkLocalService.getFragmentEntryLinksByPlid(
+				testGroup.getGroupId(), draftLayout.getPlid());
+
+		Assert.assertEquals(
+			fragmentEntryLinks.toString(), 1, fragmentEntryLinks.size());
+
+		WidgetInstancePageElementDefinition
+			widgetInstancePageElementDefinition =
+				(WidgetInstancePageElementDefinition)
+					PageElementsTestUtil.getPageElementDefinition(
+						PageElementDefinition.Type.WIDGET,
+						testGroup.getGroupId());
+
+		FragmentEntryLink fragmentEntryLink = fragmentEntryLinks.get(0);
+
+		widgetInstancePageElementDefinition.
+			setWidgetInstanceExternalReferenceCode(
+				fragmentEntryLink.getExternalReferenceCode());
+
+		WidgetInstance widgetInstance =
+			widgetInstancePageElementDefinition.getWidgetInstance();
+
+		JSONObject editableValuesJSONObject =
+			fragmentEntryLink.getEditableValuesJSONObject();
+
+		widgetInstance.setWidgetInstanceId(
+			editableValuesJSONObject.getString("instanceId"));
+
+		PageElement pageElement = new PageElement();
+
+		pageElement.setExternalReferenceCode(RandomTestUtil.randomString());
+		pageElement.setPageElementDefinition(
+			widgetInstancePageElementDefinition);
+		pageElement.setPageElements(new PageElement[0]);
+		pageElement.setPosition(0);
+
+		_assertPutSiteSitePageProblemException(
+			StringBundler.concat(
+				"The widget instance with the external reference code \"",
+				fragmentEntryLink.getExternalReferenceCode(),
+				"\" belongs to another page or page experience"),
+			_getSitePageWithPageElements(new PageElement[] {pageElement}));
+
+		String editableValues = fragmentEntryLink.getEditableValues();
+		String originalFragmentEntryLinkERC =
+			fragmentEntryLink.getOriginalFragmentEntryLinkERC();
+
+		fragmentEntryLink = _fragmentEntryLinkLocalService.getFragmentEntryLink(
+			fragmentEntryLink.getFragmentEntryLinkId());
+
+		Assert.assertEquals(
+			editableValues, fragmentEntryLink.getEditableValues());
+		Assert.assertEquals(
+			originalFragmentEntryLinkERC,
+			fragmentEntryLink.getOriginalFragmentEntryLinkERC());
 	}
 
 	private void _testPutSiteSitePageWithWidgetPageSettings() throws Exception {
