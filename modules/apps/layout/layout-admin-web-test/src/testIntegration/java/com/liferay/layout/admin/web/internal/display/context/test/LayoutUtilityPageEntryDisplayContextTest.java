@@ -72,13 +72,14 @@ public class LayoutUtilityPageEntryDisplayContextTest {
 		_layoutUtilityPageEntryLocalService.addLayoutUtilityPageEntry(
 			null, TestPropsValues.getUserId(), _group.getGroupId(), 0, 0, false,
 			"custom 404", LayoutUtilityPageEntryConstants.TYPE_SC_NOT_FOUND,
-			null,
+			null, null,
 			ServiceContextTestUtil.getServiceContext(
 				_group.getGroupId(), TestPropsValues.getUserId()));
 		_layoutUtilityPageEntryLocalService.addLayoutUtilityPageEntry(
 			null, TestPropsValues.getUserId(), _group.getGroupId(), 0, 0, false,
 			"custom 500",
 			LayoutUtilityPageEntryConstants.TYPE_SC_INTERNAL_SERVER_ERROR, null,
+			null,
 			ServiceContextTestUtil.getServiceContext(
 				_group.getGroupId(), TestPropsValues.getUserId()));
 
@@ -105,10 +106,9 @@ public class LayoutUtilityPageEntryDisplayContextTest {
 			_layoutUtilityPageEntryLocalService.addLayoutUtilityPageEntry(
 				null, TestPropsValues.getUserId(), _group.getGroupId(), 0, 0,
 				false, "custom 404",
-				LayoutUtilityPageEntryConstants.TYPE_SC_NOT_FOUND, null,
+				LayoutUtilityPageEntryConstants.TYPE_SC_NOT_FOUND, null, null,
 				ServiceContextTestUtil.getServiceContext(
 					_group.getGroupId(), TestPropsValues.getUserId()));
-
 		Role guestRole = RoleLocalServiceUtil.getRole(
 			TestPropsValues.getCompanyId(), RoleConstants.GUEST);
 
@@ -125,7 +125,7 @@ public class LayoutUtilityPageEntryDisplayContextTest {
 				null, TestPropsValues.getUserId(), _group.getGroupId(), 0, 0,
 				false, "custom 500",
 				LayoutUtilityPageEntryConstants.TYPE_SC_INTERNAL_SERVER_ERROR,
-				null,
+				null, null,
 				ServiceContextTestUtil.getServiceContext(
 					_group.getGroupId(), TestPropsValues.getUserId()));
 

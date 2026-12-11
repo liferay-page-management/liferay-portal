@@ -180,7 +180,7 @@ public class LayoutServiceTest {
 					emptyLayout.getPlid(), emptyLayout.getNameMap(),
 					LayoutConstants.TYPE_CONTENT,
 					_portal.getClassNameId(Layout.class), layout.getPlid(),
-					null,
+					null, null,
 					ServiceContextTestUtil.getServiceContext(
 						group, user.getUserId())));
 		}
@@ -634,7 +634,7 @@ public class LayoutServiceTest {
 			_portal.getClassNameId(Layout.class), classPK,
 			RandomTestUtil.randomLocaleStringMap(), null, null, null, null,
 			LayoutConstants.TYPE_CONTENT, StringPool.BLANK, false, true, null,
-			null,
+			null, null,
 			ServiceContextTestUtil.getServiceContext(
 				groupId, TestPropsValues.getUserId()));
 	}
@@ -696,7 +696,7 @@ public class LayoutServiceTest {
 				_friendlyURLNormalizer.normalizeWithEncoding(
 					StringPool.SLASH + name)
 			).build(),
-			null,
+			null, null,
 			ServiceContextTestUtil.getServiceContext(
 				_group, TestPropsValues.getUserId()));
 	}
