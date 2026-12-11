@@ -7,6 +7,7 @@ package com.liferay.cdn.internal.manager.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.cdn.manager.CDNPurgeManager;
+import com.liferay.counter.kernel.service.CounterLocalService;
 import com.liferay.fragment.constants.FragmentConstants;
 import com.liferay.fragment.model.FragmentEntry;
 import com.liferay.fragment.service.FragmentEntryLocalService;
@@ -29,7 +30,10 @@ import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Layout;
+import com.liferay.portal.kernel.model.VirtualHost;
 import com.liferay.portal.kernel.service.LayoutLocalService;
+import com.liferay.portal.kernel.service.LayoutSetLocalService;
+import com.liferay.portal.kernel.service.VirtualHostLocalService;
 import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
@@ -42,6 +46,7 @@ import com.liferay.portal.kernel.transaction.TransactionInvokerUtil;
 import com.liferay.portal.kernel.util.HashMapDictionaryBuilder;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.SetUtil;
+import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
 import com.liferay.portal.test.rule.FeatureFlag;
 import com.liferay.portal.test.rule.Inject;
@@ -58,6 +63,7 @@ import java.net.InetSocketAddress;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -278,6 +284,31 @@ public class CDNPurgeManagerImplTest {
 	}
 
 	@Test
+	@TestInfo("LPD-115753")
+	public void testPurgeOnLayoutSetUpdate() throws Exception {
+		Group group = GroupTestUtil.addGroup();
+
+		_pollBodies();
+
+		_layoutSetLocalService.updateSettings(
+			group.getGroupId(), true, _getSettings());
+
+		Assert.assertNull(_bodies.poll(2, TimeUnit.SECONDS));
+
+		String settings = _getSettings();
+
+		_layoutSetLocalService.updateSettings(
+			group.getGroupId(), false, settings);
+
+		_assertPurge(true, "group" + group.getGroupId());
+
+		_layoutSetLocalService.updateSettings(
+			group.getGroupId(), false, settings);
+
+		Assert.assertNull(_bodies.poll(2, TimeUnit.SECONDS));
+	}
+
+	@Test
 	@TestInfo("LPD-118900")
 	public void testPurgeOnLayoutUpdate() throws Exception {
 		Group group = GroupTestUtil.addGroup();
@@ -363,6 +394,67 @@ public class CDNPurgeManagerImplTest {
 		_testPurgeOnLayoutUpdate(
 			_layoutLocalService.getLayout(layoutUtilityPageEntry.getPlid()),
 			true);
+	}
+
+	@Test
+	@TestInfo("LPD-115753")
+	public void testPurgeOnVirtualHostUpdate() throws Throwable {
+		Group group1 = GroupTestUtil.addGroup();
+		Group group2 = GroupTestUtil.addGroup();
+
+		_pollBodies();
+
+		String hostname = StringUtil.toLowerCase(
+			RandomTestUtil.randomString() + ".com");
+
+		_updateVirtualHosts(group1, hostname, StringPool.BLANK, false);
+
+		_assertPurge(true, "group" + group1.getGroupId());
+
+		_updateVirtualHosts(group1, hostname, StringPool.BLANK, false);
+
+		Assert.assertNull(_bodies.poll(2, TimeUnit.SECONDS));
+
+		_updateVirtualHosts(
+			group1, hostname,
+			LocaleUtil.toLanguageId(LocaleUtil.getSiteDefault()), false);
+
+		_assertPurge(true, "group" + group1.getGroupId());
+
+		TransactionInvokerUtil.invoke(
+			_transactionConfig,
+			() -> {
+				_updateVirtualHosts(group1, null, null, false);
+				_updateVirtualHosts(group2, hostname, StringPool.BLANK, false);
+
+				return null;
+			});
+
+		_assertPurge(
+			true, "group" + group1.getGroupId(), "group" + group2.getGroupId());
+
+		_updateVirtualHosts(group2, null, null, false);
+
+		_assertPurge(true, "group" + group2.getGroupId());
+
+		_updateVirtualHosts(group1, hostname, StringPool.BLANK, true);
+
+		Assert.assertNull(_bodies.poll(2, TimeUnit.SECONDS));
+
+		VirtualHost virtualHost = _virtualHostLocalService.createVirtualHost(
+			_counterLocalService.increment());
+
+		virtualHost.setCompanyId(TestPropsValues.getCompanyId());
+		virtualHost.setHostname(
+			StringUtil.toLowerCase(RandomTestUtil.randomString() + ".com"));
+
+		virtualHost = _virtualHostLocalService.addVirtualHost(virtualHost);
+
+		_assertPurge(true, "company" + TestPropsValues.getCompanyId());
+
+		_virtualHostLocalService.deleteVirtualHost(virtualHost);
+
+		_assertPurge(true, "company" + TestPropsValues.getCompanyId());
 	}
 
 	private void _addFragmentEntryLinkToLayout(
@@ -459,6 +551,12 @@ public class CDNPurgeManagerImplTest {
 			).build());
 	}
 
+	private String _getSettings() {
+		return StringBundler.concat(
+			RandomTestUtil.randomString(), StringPool.EQUAL,
+			RandomTestUtil.randomString());
+	}
+
 	private void _pollBodies() throws Exception {
 		while (_bodies.poll(500, TimeUnit.MILLISECONDS) != null);
 	}
@@ -514,6 +612,21 @@ public class CDNPurgeManagerImplTest {
 		_assertPurge(true, expectPurge, layout);
 	}
 
+	private void _updateVirtualHosts(
+			Group group, String hostname, String languageId,
+			boolean privateLayout)
+		throws Exception {
+
+		TreeMap<String, String> virtualHostnames = new TreeMap<>();
+
+		if (hostname != null) {
+			virtualHostnames.put(hostname, languageId);
+		}
+
+		_layoutSetLocalService.updateVirtualHosts(
+			group.getGroupId(), privateLayout, virtualHostnames);
+	}
+
 	private static final String _NAMESPACE = RandomTestUtil.randomString();
 
 	private static final TransactionConfig _transactionConfig =
@@ -529,6 +642,9 @@ public class CDNPurgeManagerImplTest {
 		_companyConfigurationTemporarySwapper;
 
 	@Inject
+	private CounterLocalService _counterLocalService;
+
+	@Inject
 	private FragmentEntryLocalService _fragmentEntryLocalService;
 
 	private HttpServer _httpServer;
@@ -541,10 +657,16 @@ public class CDNPurgeManagerImplTest {
 		_layoutPageTemplateEntryLocalService;
 
 	@Inject
+	private LayoutSetLocalService _layoutSetLocalService;
+
+	@Inject
 	private LayoutUtilityPageEntryLocalService
 		_layoutUtilityPageEntryLocalService;
 
 	@Inject
 	private SegmentsExperienceLocalService _segmentsExperienceLocalService;
+
+	@Inject
+	private VirtualHostLocalService _virtualHostLocalService;
 
 }
