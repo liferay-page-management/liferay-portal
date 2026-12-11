@@ -133,4 +133,8 @@
 			<finder-column name="type" />
 		</finder>
 	</entity>
+	<exceptions>
+		<exception>LayoutSEOStructuredDataData</exception>
+		<exception>LayoutSEOStructuredDataType</exception>
+	</exceptions>
 </service-builder>
