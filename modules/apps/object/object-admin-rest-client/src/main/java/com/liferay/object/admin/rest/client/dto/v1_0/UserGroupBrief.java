@@ -137,4 +137,4 @@ public class UserGroupBrief implements Cloneable, Serializable {
 	}
 
 }
-// LIFERAY-REST-BUILDER-HASH:448411666
+// LIFERAY-REST-BUILDER-HASH:1881053588

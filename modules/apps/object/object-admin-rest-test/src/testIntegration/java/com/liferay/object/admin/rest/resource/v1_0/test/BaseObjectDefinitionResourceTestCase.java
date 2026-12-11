@@ -2418,6 +2418,14 @@ public abstract class BaseObjectDefinitionResourceTestCase {
 				continue;
 			}
 
+			if (Objects.equals("structuredData", additionalAssertFieldName)) {
+				if (objectDefinition.getStructuredData() == null) {
+					valid = false;
+				}
+
+				continue;
+			}
+
 			if (Objects.equals("system", additionalAssertFieldName)) {
 				if (objectDefinition.getSystem() == null) {
 					valid = false;
@@ -3123,6 +3131,17 @@ public abstract class BaseObjectDefinitionResourceTestCase {
 				if (!Objects.deepEquals(
 						objectDefinition1.getStorageType(),
 						objectDefinition2.getStorageType())) {
+
+					return false;
+				}
+
+				continue;
+			}
+
+			if (Objects.equals("structuredData", additionalAssertFieldName)) {
+				if (!Objects.deepEquals(
+						objectDefinition1.getStructuredData(),
+						objectDefinition2.getStructuredData())) {
 
 					return false;
 				}
@@ -4091,6 +4110,11 @@ public abstract class BaseObjectDefinitionResourceTestCase {
 			return sb.toString();
 		}
 
+		if (entityFieldName.equals("structuredData")) {
+			throw new IllegalArgumentException(
+				"Invalid entity field " + entityFieldName);
+		}
+
 		if (entityFieldName.equals("system")) {
 			throw new IllegalArgumentException(
 				"Invalid entity field " + entityFieldName);
@@ -4509,4 +4533,4 @@ public abstract class BaseObjectDefinitionResourceTestCase {
 		_vulcanCRUDItemDelegateBuilderRegistry;
 
 }
-// LIFERAY-REST-BUILDER-HASH:1766872595
+// LIFERAY-REST-BUILDER-HASH:-1643534257

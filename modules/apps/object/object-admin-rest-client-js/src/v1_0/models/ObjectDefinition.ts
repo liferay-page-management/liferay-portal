@@ -13,6 +13,7 @@
 			import {ObjectView} from './ObjectView';
 			import {Permission} from './Permission';
 			import {Status} from './Status';
+			import {StructuredData} from './StructuredData';
 			import {WorkflowDefinitionLink} from './WorkflowDefinitionLink';
 
 /**
@@ -67,6 +68,7 @@
 			"scope"?: string;
 			"status"?: Status;
 			"storageType"?: string;
+			"structuredData"?: StructuredData;
 			"system"?: boolean;
 			"titleObjectFieldName"?: string;
 			"workflowDefinitionLinks"?: Array<WorkflowDefinitionLink>;
@@ -307,6 +309,11 @@
 			baseName: "storageType",
 			name: "storageType",
 			type: "string",
+		},
+		{
+			baseName: "structuredData",
+			name: "structuredData",
+			type: "StructuredData",
 		},
 		{
 			baseName: "system",
