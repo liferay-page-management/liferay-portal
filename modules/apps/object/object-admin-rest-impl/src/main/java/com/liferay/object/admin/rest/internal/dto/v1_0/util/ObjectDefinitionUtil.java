@@ -5,7 +5,11 @@
 
 package com.liferay.object.admin.rest.internal.dto.v1_0.util;
 
+import com.liferay.headless.admin.site.dto.v1_0.StructuredData;
 import com.liferay.headless.delivery.dto.v1_0.util.CreatorUtil;
+import com.liferay.layout.seo.constants.LayoutSEOStructuredDataConstants;
+import com.liferay.layout.seo.model.LayoutSEOStructuredData;
+import com.liferay.layout.seo.service.LayoutSEOStructuredDataLocalService;
 import com.liferay.notification.service.NotificationTemplateLocalService;
 import com.liferay.object.admin.rest.dto.v1_0.ObjectAction;
 import com.liferay.object.admin.rest.dto.v1_0.ObjectDefinition;
@@ -80,7 +84,9 @@ import org.osgi.framework.FrameworkUtil;
 public class ObjectDefinitionUtil {
 
 	public static ObjectDefinition toObjectDefinition(
-		GroupLocalService groupLocalService, Locale locale,
+		GroupLocalService groupLocalService,
+		LayoutSEOStructuredDataLocalService layoutSEOStructuredDataLocalService,
+		Locale locale,
 		NotificationTemplateLocalService notificationTemplateLocalService,
 		ObjectActionLocalService objectActionLocalService,
 		ObjectDefinitionLocalService objectDefinitionLocalService,
@@ -362,6 +368,33 @@ public class ObjectDefinitionUtil {
 						}
 
 						return serviceBuilderObjectDefinition.getStorageType();
+					});
+				setStructuredData(
+					() -> {
+						if (!FeatureFlagManagerUtil.isEnabled(
+								serviceBuilderObjectDefinition.getCompanyId(),
+								"LPD-114736") ||
+							!serviceBuilderObjectDefinition.isCMS()) {
+
+							return null;
+						}
+
+						LayoutSEOStructuredData layoutSEOStructuredData =
+							layoutSEOStructuredDataLocalService.
+								fetchLayoutSEOStructuredData(
+									serviceBuilderObjectDefinition.
+										getCompanyId(),
+									serviceBuilderObjectDefinition.
+										getObjectDefinitionId(),
+									LayoutSEOStructuredDataConstants.
+										TYPE_OBJECT_DEFINITION);
+
+						if (layoutSEOStructuredData == null) {
+							return null;
+						}
+
+						return StructuredData.toDTO(
+							layoutSEOStructuredData.getData());
 					});
 				setSystem(serviceBuilderObjectDefinition::isSystem);
 				setTitleObjectFieldName(

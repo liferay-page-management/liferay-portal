@@ -5,6 +5,7 @@
 
 package com.liferay.object.admin.rest.internal.dto.v1_0.converter;
 
+import com.liferay.layout.seo.service.LayoutSEOStructuredDataLocalService;
 import com.liferay.notification.service.NotificationTemplateLocalService;
 import com.liferay.object.admin.rest.dto.v1_0.ObjectDefinition;
 import com.liferay.object.admin.rest.dto.v1_0.ObjectField;
@@ -66,7 +67,8 @@ public class ObjectDefinitionDTOConverter
 
 		ObjectDefinition objectDefinition =
 			ObjectDefinitionUtil.toObjectDefinition(
-				_groupLocalService, dtoConverterContext.getLocale(),
+				_groupLocalService, _layoutSEOStructuredDataLocalService,
+				dtoConverterContext.getLocale(),
 				_notificationTemplateLocalService, _objectActionLocalService,
 				_objectDefinitionLocalService, _objectFieldDTOConverter,
 				_objectFieldLocalService, _objectLayoutLocalService,
@@ -88,6 +90,10 @@ public class ObjectDefinitionDTOConverter
 
 	@Reference
 	private GroupLocalService _groupLocalService;
+
+	@Reference
+	private LayoutSEOStructuredDataLocalService
+		_layoutSEOStructuredDataLocalService;
 
 	@Reference
 	private NotificationTemplateLocalService _notificationTemplateLocalService;
