@@ -5,6 +5,7 @@
 
 package com.liferay.object.admin.rest.internal.resource.v1_0;
 
+import com.liferay.layout.seo.service.LayoutSEOStructuredDataLocalService;
 import com.liferay.notification.service.NotificationTemplateLocalService;
 import com.liferay.object.admin.rest.dto.v1_0.ObjectDefinition;
 import com.liferay.object.admin.rest.dto.v1_0.ObjectField;
@@ -454,6 +455,7 @@ public class ObjectFolderResourceImpl extends BaseObjectFolderResourceImpl {
 
 						return ObjectDefinitionUtil.toObjectDefinition(
 							_groupLocalService,
+							_layoutSEOStructuredDataLocalService,
 							contextAcceptLanguage.getPreferredLocale(),
 							_notificationTemplateLocalService,
 							_objectActionLocalService,
@@ -486,6 +488,10 @@ public class ObjectFolderResourceImpl extends BaseObjectFolderResourceImpl {
 
 	@Reference
 	private GroupLocalService _groupLocalService;
+
+	@Reference
+	private LayoutSEOStructuredDataLocalService
+		_layoutSEOStructuredDataLocalService;
 
 	@Reference
 	private NotificationTemplateLocalService _notificationTemplateLocalService;

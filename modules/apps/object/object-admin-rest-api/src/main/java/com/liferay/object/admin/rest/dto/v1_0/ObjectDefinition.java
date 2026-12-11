@@ -9,6 +9,7 @@ import com.fasterxml.jackson.annotation.JsonFilter;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+import com.liferay.headless.admin.site.dto.v1_0.StructuredData;
 import com.liferay.headless.delivery.dto.v1_0.Creator;
 import com.liferay.petra.function.UnsafeSupplier;
 import com.liferay.petra.string.StringBundler;
@@ -2007,6 +2008,49 @@ public class ObjectDefinition implements Serializable {
 	private Supplier<String> _storageTypeSupplier;
 
 	@io.swagger.v3.oas.annotations.media.Schema
+	@Valid
+	public StructuredData getStructuredData() {
+		if (_structuredDataSupplier != null) {
+			structuredData = _structuredDataSupplier.get();
+
+			_structuredDataSupplier = null;
+		}
+
+		return structuredData;
+	}
+
+	public void setStructuredData(StructuredData structuredData) {
+		this.structuredData = structuredData;
+
+		_structuredDataSupplier = null;
+	}
+
+	@JsonIgnore
+	public void setStructuredData(
+		UnsafeSupplier<StructuredData, Exception>
+			structuredDataUnsafeSupplier) {
+
+		_structuredDataSupplier = () -> {
+			try {
+				return structuredDataUnsafeSupplier.get();
+			}
+			catch (RuntimeException runtimeException) {
+				throw runtimeException;
+			}
+			catch (Exception exception) {
+				throw new RuntimeException(exception);
+			}
+		};
+	}
+
+	@GraphQLField
+	@JsonProperty(access = JsonProperty.Access.READ_WRITE)
+	protected StructuredData structuredData;
+
+	@JsonIgnore
+	private Supplier<StructuredData> _structuredDataSupplier;
+
+	@io.swagger.v3.oas.annotations.media.Schema
 	public Boolean getSystem() {
 		if (_systemSupplier != null) {
 			system = _systemSupplier.get();
@@ -2863,6 +2907,18 @@ public class ObjectDefinition implements Serializable {
 			sb.append("\"");
 		}
 
+		StructuredData structuredData = getStructuredData();
+
+		if (structuredData != null) {
+			if (sb.length() > 1) {
+				sb.append(", ");
+			}
+
+			sb.append("\"structuredData\": ");
+
+			sb.append(structuredData);
+		}
+
 		Boolean system = getSystem();
 
 		if (system != null) {
@@ -3036,4 +3092,4 @@ public class ObjectDefinition implements Serializable {
 	private Map<String, Serializable> _extendedProperties;
 
 }
-// LIFERAY-REST-BUILDER-HASH:2068035854
+// LIFERAY-REST-BUILDER-HASH:-446428923

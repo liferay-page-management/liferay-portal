@@ -264,4 +264,4 @@ public class Creator implements Cloneable, Serializable {
 	}
 
 }
-// LIFERAY-REST-BUILDER-HASH:-1735142457
+// LIFERAY-REST-BUILDER-HASH:1048775557
