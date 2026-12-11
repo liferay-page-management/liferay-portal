@@ -13,6 +13,8 @@ import com.liferay.headless.delivery.internal.resource.v1_0.BlogPostingResourceI
 import com.liferay.headless.delivery.internal.resource.v1_0.CommentResourceImpl;
 import com.liferay.headless.delivery.internal.resource.v1_0.ContentElementResourceImpl;
 import com.liferay.headless.delivery.internal.resource.v1_0.ContentSetElementResourceImpl;
+import com.liferay.headless.delivery.internal.resource.v1_0.ContentSetProviderResourceImpl;
+import com.liferay.headless.delivery.internal.resource.v1_0.ContentSetResourceImpl;
 import com.liferay.headless.delivery.internal.resource.v1_0.ContentStructureResourceImpl;
 import com.liferay.headless.delivery.internal.resource.v1_0.ContentTemplateResourceImpl;
 import com.liferay.headless.delivery.internal.resource.v1_0.DocumentDataDefinitionTypeResourceImpl;
@@ -29,6 +31,8 @@ import com.liferay.headless.delivery.internal.resource.v1_0.MessageBoardMessageR
 import com.liferay.headless.delivery.internal.resource.v1_0.MessageBoardSectionResourceImpl;
 import com.liferay.headless.delivery.internal.resource.v1_0.MessageBoardThreadResourceImpl;
 import com.liferay.headless.delivery.internal.resource.v1_0.NavigationMenuResourceImpl;
+import com.liferay.headless.delivery.internal.resource.v1_0.RelatedContentSetProviderResourceImpl;
+import com.liferay.headless.delivery.internal.resource.v1_0.RepeatableFieldContentSetProviderResourceImpl;
 import com.liferay.headless.delivery.internal.resource.v1_0.SitePageResourceImpl;
 import com.liferay.headless.delivery.internal.resource.v1_0.StructuredContentFolderResourceImpl;
 import com.liferay.headless.delivery.internal.resource.v1_0.StructuredContentResourceImpl;
@@ -41,6 +45,8 @@ import com.liferay.headless.delivery.resource.v1_0.BlogPostingResource;
 import com.liferay.headless.delivery.resource.v1_0.CommentResource;
 import com.liferay.headless.delivery.resource.v1_0.ContentElementResource;
 import com.liferay.headless.delivery.resource.v1_0.ContentSetElementResource;
+import com.liferay.headless.delivery.resource.v1_0.ContentSetProviderResource;
+import com.liferay.headless.delivery.resource.v1_0.ContentSetResource;
 import com.liferay.headless.delivery.resource.v1_0.ContentStructureResource;
 import com.liferay.headless.delivery.resource.v1_0.ContentTemplateResource;
 import com.liferay.headless.delivery.resource.v1_0.DocumentDataDefinitionTypeResource;
@@ -57,6 +63,8 @@ import com.liferay.headless.delivery.resource.v1_0.MessageBoardMessageResource;
 import com.liferay.headless.delivery.resource.v1_0.MessageBoardSectionResource;
 import com.liferay.headless.delivery.resource.v1_0.MessageBoardThreadResource;
 import com.liferay.headless.delivery.resource.v1_0.NavigationMenuResource;
+import com.liferay.headless.delivery.resource.v1_0.RelatedContentSetProviderResource;
+import com.liferay.headless.delivery.resource.v1_0.RepeatableFieldContentSetProviderResource;
 import com.liferay.headless.delivery.resource.v1_0.SitePageResource;
 import com.liferay.headless.delivery.resource.v1_0.StructuredContentFolderResource;
 import com.liferay.headless.delivery.resource.v1_0.StructuredContentResource;
@@ -98,6 +106,10 @@ public class ServletDataImpl implements ServletData {
 			_commentResourceComponentServiceObjects);
 		Mutation.setContentElementResourceComponentServiceObjects(
 			_contentElementResourceComponentServiceObjects);
+		Mutation.setContentSetResourceComponentServiceObjects(
+			_contentSetResourceComponentServiceObjects);
+		Mutation.setContentSetProviderResourceComponentServiceObjects(
+			_contentSetProviderResourceComponentServiceObjects);
 		Mutation.setContentStructureResourceComponentServiceObjects(
 			_contentStructureResourceComponentServiceObjects);
 		Mutation.setContentTemplateResourceComponentServiceObjects(
@@ -130,6 +142,11 @@ public class ServletDataImpl implements ServletData {
 			_messageBoardThreadResourceComponentServiceObjects);
 		Mutation.setNavigationMenuResourceComponentServiceObjects(
 			_navigationMenuResourceComponentServiceObjects);
+		Mutation.setRelatedContentSetProviderResourceComponentServiceObjects(
+			_relatedContentSetProviderResourceComponentServiceObjects);
+		Mutation.
+			setRepeatableFieldContentSetProviderResourceComponentServiceObjects(
+				_repeatableFieldContentSetProviderResourceComponentServiceObjects);
 		Mutation.setSitePageResourceComponentServiceObjects(
 			_sitePageResourceComponentServiceObjects);
 		Mutation.setStructuredContentResourceComponentServiceObjects(
@@ -153,8 +170,12 @@ public class ServletDataImpl implements ServletData {
 			_commentResourceComponentServiceObjects);
 		Query.setContentElementResourceComponentServiceObjects(
 			_contentElementResourceComponentServiceObjects);
+		Query.setContentSetResourceComponentServiceObjects(
+			_contentSetResourceComponentServiceObjects);
 		Query.setContentSetElementResourceComponentServiceObjects(
 			_contentSetElementResourceComponentServiceObjects);
+		Query.setContentSetProviderResourceComponentServiceObjects(
+			_contentSetProviderResourceComponentServiceObjects);
 		Query.setContentStructureResourceComponentServiceObjects(
 			_contentStructureResourceComponentServiceObjects);
 		Query.setContentTemplateResourceComponentServiceObjects(
@@ -187,6 +208,11 @@ public class ServletDataImpl implements ServletData {
 			_messageBoardThreadResourceComponentServiceObjects);
 		Query.setNavigationMenuResourceComponentServiceObjects(
 			_navigationMenuResourceComponentServiceObjects);
+		Query.setRelatedContentSetProviderResourceComponentServiceObjects(
+			_relatedContentSetProviderResourceComponentServiceObjects);
+		Query.
+			setRepeatableFieldContentSetProviderResourceComponentServiceObjects(
+				_repeatableFieldContentSetProviderResourceComponentServiceObjects);
 		Query.setSitePageResourceComponentServiceObjects(
 			_sitePageResourceComponentServiceObjects);
 		Query.setStructuredContentResourceComponentServiceObjects(
@@ -467,6 +493,16 @@ public class ServletDataImpl implements ServletData {
 						new ObjectValuePair<>(
 							ContentElementResourceImpl.class,
 							"postSiteContentElementsPageExportBatch"));
+					put(
+						"mutation#createSiteContentSetsPageExportBatch",
+						new ObjectValuePair<>(
+							ContentSetResourceImpl.class,
+							"postSiteContentSetsPageExportBatch"));
+					put(
+						"mutation#createSiteContentSetProvidersPageExportBatch",
+						new ObjectValuePair<>(
+							ContentSetProviderResourceImpl.class,
+							"postSiteContentSetProvidersPageExportBatch"));
 					put(
 						"mutation#createAssetLibraryContentStructuresPageExportBatch",
 						new ObjectValuePair<>(
@@ -1471,6 +1507,16 @@ public class ServletDataImpl implements ServletData {
 							NavigationMenuResourceImpl.class,
 							"putSiteNavigationMenuPermissionsPage"));
 					put(
+						"mutation#createSiteRelatedContentSetProvidersPageExportBatch",
+						new ObjectValuePair<>(
+							RelatedContentSetProviderResourceImpl.class,
+							"postSiteRelatedContentSetProvidersPageExportBatch"));
+					put(
+						"mutation#createSiteRepeatableFieldContentSetProvidersPageExportBatch",
+						new ObjectValuePair<>(
+							RepeatableFieldContentSetProviderResourceImpl.class,
+							"postSiteRepeatableFieldContentSetProvidersPageExportBatch"));
+					put(
 						"mutation#createSiteSitePage",
 						new ObjectValuePair<>(
 							SitePageResourceImpl.class, "postSiteSitePage"));
@@ -1990,6 +2036,11 @@ public class ServletDataImpl implements ServletData {
 							ContentElementResourceImpl.class,
 							"getSiteContentElementsPage"));
 					put(
+						"query#contentSets",
+						new ObjectValuePair<>(
+							ContentSetResourceImpl.class,
+							"getSiteContentSetsPage"));
+					put(
 						"query#assetLibraryContentSetByKeyContentSetElements",
 						new ObjectValuePair<>(
 							ContentSetElementResourceImpl.class,
@@ -2019,6 +2070,11 @@ public class ServletDataImpl implements ServletData {
 						new ObjectValuePair<>(
 							ContentSetElementResourceImpl.class,
 							"getSiteContentSetProviderByKeyContentSetElementsPage"));
+					put(
+						"query#contentSetProviders",
+						new ObjectValuePair<>(
+							ContentSetProviderResourceImpl.class,
+							"getSiteContentSetProvidersPage"));
 					put(
 						"query#assetLibraryContentStructurePermissions",
 						new ObjectValuePair<>(
@@ -2502,6 +2558,16 @@ public class ServletDataImpl implements ServletData {
 						new ObjectValuePair<>(
 							NavigationMenuResourceImpl.class,
 							"getSiteNavigationMenusPage"));
+					put(
+						"query#relatedContentSetProviders",
+						new ObjectValuePair<>(
+							RelatedContentSetProviderResourceImpl.class,
+							"getSiteRelatedContentSetProvidersPage"));
+					put(
+						"query#repeatableFieldContentSetProviders",
+						new ObjectValuePair<>(
+							RepeatableFieldContentSetProviderResourceImpl.class,
+							"getSiteRepeatableFieldContentSetProvidersPage"));
 					put(
 						"query#sitePage",
 						new ObjectValuePair<>(
@@ -3021,6 +3087,14 @@ public class ServletDataImpl implements ServletData {
 		_contentElementResourceComponentServiceObjects;
 
 	@Reference(scope = ReferenceScope.PROTOTYPE_REQUIRED)
+	private ComponentServiceObjects<ContentSetResource>
+		_contentSetResourceComponentServiceObjects;
+
+	@Reference(scope = ReferenceScope.PROTOTYPE_REQUIRED)
+	private ComponentServiceObjects<ContentSetProviderResource>
+		_contentSetProviderResourceComponentServiceObjects;
+
+	@Reference(scope = ReferenceScope.PROTOTYPE_REQUIRED)
 	private ComponentServiceObjects<ContentStructureResource>
 		_contentStructureResourceComponentServiceObjects;
 
@@ -3085,6 +3159,14 @@ public class ServletDataImpl implements ServletData {
 		_navigationMenuResourceComponentServiceObjects;
 
 	@Reference(scope = ReferenceScope.PROTOTYPE_REQUIRED)
+	private ComponentServiceObjects<RelatedContentSetProviderResource>
+		_relatedContentSetProviderResourceComponentServiceObjects;
+
+	@Reference(scope = ReferenceScope.PROTOTYPE_REQUIRED)
+	private ComponentServiceObjects<RepeatableFieldContentSetProviderResource>
+		_repeatableFieldContentSetProviderResourceComponentServiceObjects;
+
+	@Reference(scope = ReferenceScope.PROTOTYPE_REQUIRED)
 	private ComponentServiceObjects<SitePageResource>
 		_sitePageResourceComponentServiceObjects;
 
@@ -3113,4 +3195,4 @@ public class ServletDataImpl implements ServletData {
 		_contentSetElementResourceComponentServiceObjects;
 
 }
-// LIFERAY-REST-BUILDER-HASH:-502818875
+// LIFERAY-REST-BUILDER-HASH:-1147716241
