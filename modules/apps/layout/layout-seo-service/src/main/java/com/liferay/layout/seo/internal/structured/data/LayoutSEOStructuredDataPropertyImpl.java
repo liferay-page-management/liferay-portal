@@ -17,10 +17,11 @@ public class LayoutSEOStructuredDataPropertyImpl
 
 	public LayoutSEOStructuredDataPropertyImpl(
 		List<LayoutSEOStructuredDataProperty> layoutSEOStructuredDataProperties,
-		String name, String type) {
+		String name, boolean system, String type) {
 
 		_layoutSEOStructuredDataProperties = layoutSEOStructuredDataProperties;
 		_name = name;
+		_system = system;
 		_type = type;
 	}
 
@@ -41,9 +42,15 @@ public class LayoutSEOStructuredDataPropertyImpl
 		return _type;
 	}
 
+	@Override
+	public boolean isSystem() {
+		return _system;
+	}
+
 	private final List<LayoutSEOStructuredDataProperty>
 		_layoutSEOStructuredDataProperties;
 	private final String _name;
+	private final boolean _system;
 	private final String _type;
 
 }

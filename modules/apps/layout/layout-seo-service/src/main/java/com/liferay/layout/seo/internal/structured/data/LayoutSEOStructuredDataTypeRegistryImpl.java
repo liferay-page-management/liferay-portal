@@ -75,6 +75,7 @@ public class LayoutSEOStructuredDataTypeRegistryImpl
 					_getLayoutSEOStructuredDataProperties(
 						jsonObject.getJSONArray("properties")),
 					jsonObject.getString("name"),
+					jsonObject.getBoolean("system"),
 					jsonObject.getString("type", null))));
 	}
 

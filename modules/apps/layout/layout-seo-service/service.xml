@@ -133,4 +133,7 @@
 			<finder-column name="classPK" />
 		</finder>
 	</entity>
+	<exceptions>
+		<exception>LayoutSEOStructuredDataData</exception>
+	</exceptions>
 </service-builder>

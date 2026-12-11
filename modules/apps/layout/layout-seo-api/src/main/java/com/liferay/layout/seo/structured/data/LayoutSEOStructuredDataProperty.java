@@ -22,4 +22,6 @@ public interface LayoutSEOStructuredDataProperty {
 
 	public String getType();
 
+	public boolean isSystem();
+
 }
