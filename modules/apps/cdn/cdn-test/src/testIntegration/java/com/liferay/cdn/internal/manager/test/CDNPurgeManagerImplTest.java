@@ -33,6 +33,7 @@ import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.model.VirtualHost;
 import com.liferay.portal.kernel.service.LayoutLocalService;
 import com.liferay.portal.kernel.service.LayoutSetLocalService;
+import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.VirtualHostLocalService;
 import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
@@ -53,6 +54,12 @@ import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
 import com.liferay.segments.service.SegmentsExperienceLocalService;
+import com.liferay.site.navigation.constants.SiteNavigationConstants;
+import com.liferay.site.navigation.model.SiteNavigationMenu;
+import com.liferay.site.navigation.service.SiteNavigationMenuItemLocalService;
+import com.liferay.site.navigation.service.SiteNavigationMenuLocalService;
+import com.liferay.style.book.model.StyleBookEntry;
+import com.liferay.style.book.service.StyleBookEntryLocalService;
 
 import com.sun.net.httpserver.HttpServer;
 
@@ -398,6 +405,85 @@ public class CDNPurgeManagerImplTest {
 
 	@Test
 	@TestInfo("LPD-115753")
+	public void testPurgeOnSiteNavigationMenuUpdate() throws Exception {
+		Group group = GroupTestUtil.addGroup();
+
+		ServiceContext serviceContext =
+			ServiceContextTestUtil.getServiceContext(
+				group.getGroupId(), TestPropsValues.getUserId());
+
+		SiteNavigationMenu siteNavigationMenu =
+			_siteNavigationMenuLocalService.addSiteNavigationMenu(
+				null, TestPropsValues.getUserId(), group.getGroupId(),
+				RandomTestUtil.randomString(),
+				SiteNavigationConstants.TYPE_DEFAULT, serviceContext);
+
+		Assert.assertNull(_bodies.poll(2, TimeUnit.SECONDS));
+
+		_siteNavigationMenuItemLocalService.addSiteNavigationMenuItem(
+			null, TestPropsValues.getUserId(), group.getGroupId(),
+			siteNavigationMenu.getSiteNavigationMenuId(), 0, "url",
+			"url=https://" + RandomTestUtil.randomString() + ".com",
+			serviceContext);
+
+		_assertPurge(true, "group" + group.getGroupId());
+
+		_siteNavigationMenuLocalService.deleteSiteNavigationMenu(
+			siteNavigationMenu);
+
+		_assertPurge(true, "group" + group.getGroupId());
+	}
+
+	@Test
+	@TestInfo("LPD-115753")
+	public void testPurgeOnStyleBookEntryUpdate() throws Exception {
+		Group group = GroupTestUtil.addGroup();
+
+		StyleBookEntry styleBookEntry1 = _addStyleBookEntry(
+			group, RandomTestUtil.randomString());
+
+		Assert.assertNull(_bodies.poll(2, TimeUnit.SECONDS));
+
+		_styleBookEntryLocalService.updateDefaultStyleBookEntry(
+			styleBookEntry1.getStyleBookEntryId(), true);
+
+		Assert.assertNull(_bodies.poll(2, TimeUnit.SECONDS));
+
+		StyleBookEntry styleBookEntry2 = _addStyleBookEntry(
+			group, StringPool.BLANK);
+
+		Layout layout = LayoutTestUtil.addTypeContentPublishedLayout(
+			group, RandomTestUtil.randomString(),
+			WorkflowConstants.STATUS_APPROVED);
+
+		layout.setStyleBookEntryERC(styleBookEntry2.getExternalReferenceCode());
+
+		layout = _layoutLocalService.updateLayout(layout);
+
+		_pollBodies();
+
+		_styleBookEntryLocalService.updateDefaultStyleBookEntry(
+			styleBookEntry2.getStyleBookEntryId(), true);
+
+		_assertPurge(
+			true, "group" + group.getGroupId(), "layout" + layout.getPlid());
+
+		StyleBookEntry styleBookEntry3 = _addStyleBookEntry(
+			group, StringPool.BLANK);
+
+		layout.setStyleBookEntryERC(styleBookEntry3.getExternalReferenceCode());
+
+		layout = _layoutLocalService.updateLayout(layout);
+
+		_pollBodies();
+
+		_styleBookEntryLocalService.deleteStyleBookEntry(styleBookEntry3);
+
+		_assertPurge(true, "layout" + layout.getPlid());
+	}
+
+	@Test
+	@TestInfo("LPD-115753")
 	public void testPurgeOnVirtualHostUpdate() throws Throwable {
 		Group group1 = GroupTestUtil.addGroup();
 		Group group2 = GroupTestUtil.addGroup();
@@ -470,6 +556,17 @@ public class CDNPurgeManagerImplTest {
 			_segmentsExperienceLocalService.fetchDefaultSegmentsExperienceId(
 				layout.getPlid()),
 			fragmentEntry.getType());
+	}
+
+	private StyleBookEntry _addStyleBookEntry(Group group, String themeId)
+		throws Exception {
+
+		return _styleBookEntryLocalService.addStyleBookEntry(
+			null, TestPropsValues.getUserId(), group.getGroupId(), false,
+			StringPool.BLANK, StringPool.BLANK, RandomTestUtil.randomString(),
+			StringPool.BLANK, themeId,
+			ServiceContextTestUtil.getServiceContext(
+				group.getGroupId(), TestPropsValues.getUserId()));
 	}
 
 	private void _assertPurge(
@@ -665,6 +762,16 @@ public class CDNPurgeManagerImplTest {
 
 	@Inject
 	private SegmentsExperienceLocalService _segmentsExperienceLocalService;
+
+	@Inject
+	private SiteNavigationMenuItemLocalService
+		_siteNavigationMenuItemLocalService;
+
+	@Inject
+	private SiteNavigationMenuLocalService _siteNavigationMenuLocalService;
+
+	@Inject
+	private StyleBookEntryLocalService _styleBookEntryLocalService;
 
 	@Inject
 	private VirtualHostLocalService _virtualHostLocalService;
