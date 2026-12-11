@@ -9,6 +9,9 @@ import com.liferay.account.model.AccountEntry;
 import com.liferay.exportimport.constants.ExportImportConstants;
 import com.liferay.exportimport.kernel.lar.PortletDataContext;
 import com.liferay.exportimport.vulcan.batch.engine.ExportImportVulcanBatchEngineTaskItemDelegate;
+import com.liferay.headless.admin.site.dto.v1_0.StructuredData;
+import com.liferay.layout.seo.constants.LayoutSEOStructuredDataConstants;
+import com.liferay.layout.seo.service.LayoutSEOStructuredDataLocalService;
 import com.liferay.list.type.service.ListTypeDefinitionLocalService;
 import com.liferay.list.type.service.ListTypeEntryLocalService;
 import com.liferay.object.admin.rest.dto.v1_0.ObjectAction;
@@ -497,6 +500,10 @@ public class ObjectDefinitionResourceImpl
 			}
 		}
 
+		_addOrUpdateLayoutSEOStructuredData(
+			serviceBuilderObjectDefinition,
+			objectDefinition.getStructuredData());
+
 		com.liferay.object.model.ObjectField serviceBuilderObjectField =
 			_objectFieldLocalService.fetchObjectField(
 				serviceBuilderObjectDefinition.getObjectDefinitionId(),
@@ -775,6 +782,10 @@ public class ObjectDefinitionResourceImpl
 						_createServiceContext(objectDefinition));
 			}
 		}
+
+		_addOrUpdateLayoutSEOStructuredData(
+			serviceBuilderObjectDefinition,
+			objectDefinition.getStructuredData());
 
 		List<ObjectAction> objectActions = ListUtil.fromArray(
 			objectDefinition.getObjectActions());
@@ -1404,6 +1415,28 @@ public class ObjectDefinitionResourceImpl
 		}
 	}
 
+	private void _addOrUpdateLayoutSEOStructuredData(
+			com.liferay.object.model.ObjectDefinition
+				serviceBuilderObjectDefinition,
+			StructuredData structuredData)
+		throws Exception {
+
+		if ((structuredData == null) ||
+			!FeatureFlagManagerUtil.isEnabled(
+				contextCompany.getCompanyId(), "LPD-114736") ||
+			!serviceBuilderObjectDefinition.isCMS()) {
+
+			return;
+		}
+
+		_layoutSEOStructuredDataLocalService.addOrUpdateLayoutSEOStructuredData(
+			contextUser.getUserId(), 0,
+			serviceBuilderObjectDefinition.getObjectDefinitionId(),
+			structuredData.toString(),
+			LayoutSEOStructuredDataConstants.TYPE_OBJECT_DEFINITION,
+			new ServiceContext());
+	}
+
 	private ServiceContext _createServiceContext(
 			ObjectDefinition objectDefinition)
 		throws Exception {
@@ -1704,6 +1737,10 @@ public class ObjectDefinitionResourceImpl
 
 	@Reference
 	private KaleoDefinitionLocalService _kaleoDefinitionLocalService;
+
+	@Reference
+	private LayoutSEOStructuredDataLocalService
+		_layoutSEOStructuredDataLocalService;
 
 	@Reference
 	private ListTypeDefinitionLocalService _listTypeDefinitionLocalService;
