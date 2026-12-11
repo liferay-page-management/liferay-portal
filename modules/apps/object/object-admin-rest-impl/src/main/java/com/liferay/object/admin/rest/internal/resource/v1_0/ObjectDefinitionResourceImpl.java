@@ -9,6 +9,8 @@ import com.liferay.account.model.AccountEntry;
 import com.liferay.exportimport.constants.ExportImportConstants;
 import com.liferay.exportimport.kernel.lar.PortletDataContext;
 import com.liferay.exportimport.vulcan.batch.engine.ExportImportVulcanBatchEngineTaskItemDelegate;
+import com.liferay.headless.admin.site.dto.v1_0.StructuredData;
+import com.liferay.layout.seo.service.LayoutSEOStructuredDataLocalService;
 import com.liferay.list.type.service.ListTypeDefinitionLocalService;
 import com.liferay.list.type.service.ListTypeEntryLocalService;
 import com.liferay.object.admin.rest.dto.v1_0.ObjectAction;
@@ -91,6 +93,7 @@ import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.kernel.util.ParamUtil;
+import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.util.SetUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Validator;
@@ -497,6 +500,10 @@ public class ObjectDefinitionResourceImpl
 			}
 		}
 
+		_addOrUpdateLayoutSEOStructuredData(
+			serviceBuilderObjectDefinition,
+			objectDefinition.getStructuredData());
+
 		com.liferay.object.model.ObjectField serviceBuilderObjectField =
 			_objectFieldLocalService.fetchObjectField(
 				serviceBuilderObjectDefinition.getObjectDefinitionId(),
@@ -775,6 +782,10 @@ public class ObjectDefinitionResourceImpl
 						_createServiceContext(objectDefinition));
 			}
 		}
+
+		_addOrUpdateLayoutSEOStructuredData(
+			serviceBuilderObjectDefinition,
+			objectDefinition.getStructuredData());
 
 		List<ObjectAction> objectActions = ListUtil.fromArray(
 			objectDefinition.getObjectActions());
@@ -1095,6 +1106,11 @@ public class ObjectDefinitionResourceImpl
 					},
 					ObjectField.class));
 		}
+
+		if (objectDefinition.getStructuredData() != null) {
+			existingObjectDefinition.setStructuredData(
+				objectDefinition::getStructuredData);
+		}
 	}
 
 	private void _addListTypeDefinition(ObjectDefinition objectDefinition)
@@ -1403,6 +1419,28 @@ public class ObjectDefinitionResourceImpl
 		}
 	}
 
+	private void _addOrUpdateLayoutSEOStructuredData(
+			com.liferay.object.model.ObjectDefinition
+				serviceBuilderObjectDefinition,
+			StructuredData structuredData)
+		throws Exception {
+
+		if ((structuredData == null) ||
+			!FeatureFlagManagerUtil.isEnabled(
+				contextCompany.getCompanyId(), "LPD-114736") ||
+			!serviceBuilderObjectDefinition.isCMS()) {
+
+			return;
+		}
+
+		_layoutSEOStructuredDataLocalService.addOrUpdateLayoutSEOStructuredData(
+			contextUser.getUserId(), 0,
+			_portal.getClassNameId(
+				com.liferay.object.model.ObjectDefinition.class),
+			serviceBuilderObjectDefinition.getObjectDefinitionId(),
+			structuredData.toString(), new ServiceContext());
+	}
+
 	private ServiceContext _createServiceContext(
 			ObjectDefinition objectDefinition)
 		throws Exception {
@@ -1705,6 +1743,10 @@ public class ObjectDefinitionResourceImpl
 	private KaleoDefinitionLocalService _kaleoDefinitionLocalService;
 
 	@Reference
+	private LayoutSEOStructuredDataLocalService
+		_layoutSEOStructuredDataLocalService;
+
+	@Reference
 	private ListTypeDefinitionLocalService _listTypeDefinitionLocalService;
 
 	@Reference
@@ -1768,6 +1810,9 @@ public class ObjectDefinitionResourceImpl
 
 	@Reference
 	private ObjectViewResource.Factory _objectViewResourceFactory;
+
+	@Reference
+	private Portal _portal;
 
 	@Reference
 	private ResourceActionLocalService _resourceActionLocalService;
