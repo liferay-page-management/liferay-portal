@@ -186,6 +186,8 @@ components:
                     $ref: "#/components/schemas/Status"
                 storageType:
                     type: string
+                structuredData:
+                    $ref: ../../headless/headless-admin-site/headless-admin-site-impl/rest-openapi.yaml#StructuredData
                 system:
                     type: boolean
                 titleObjectFieldName:
