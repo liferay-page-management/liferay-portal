@@ -12,6 +12,8 @@ import com.liferay.depot.service.DepotEntryLocalService;
 import com.liferay.layout.page.template.model.LayoutPageTemplateEntry;
 import com.liferay.layout.page.template.service.LayoutPageTemplateEntryLocalService;
 import com.liferay.layout.page.template.test.util.DisplayPageTemplateTestUtil;
+import com.liferay.layout.seo.constants.LayoutSEOStructuredDataConstants;
+import com.liferay.layout.seo.service.LayoutSEOStructuredDataLocalService;
 import com.liferay.layout.test.util.LayoutTestUtil;
 import com.liferay.object.constants.ObjectDefinitionConstants;
 import com.liferay.object.constants.ObjectDefinitionSettingConstants;
@@ -25,6 +27,7 @@ import com.liferay.object.service.ObjectDefinitionSettingLocalService;
 import com.liferay.object.service.ObjectFolderLocalService;
 import com.liferay.object.test.util.ObjectDefinitionTestUtil;
 import com.liferay.petra.string.StringPool;
+import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.GroupConstants;
@@ -143,6 +146,14 @@ public class ObjectDefinitionModelListenerTest {
 			_group.getGroupId(), classNameId, null, true,
 			_objectDefinition.getName(), WorkflowConstants.STATUS_APPROVED);
 
+		_layoutSEOStructuredDataLocalService.addOrUpdateLayoutSEOStructuredData(
+			_user.getUserId(), 0, _objectDefinition.getObjectDefinitionId(),
+			JSONUtil.put(
+				"type", "Article"
+			).toString(),
+			LayoutSEOStructuredDataConstants.TYPE_OBJECT_DEFINITION,
+			ServiceContextTestUtil.getServiceContext());
+
 		_objectDefinitionLocalService.deleteObjectDefinition(_objectDefinition);
 
 		LayoutPageTemplateEntry layoutPageTemplateEntry =
@@ -162,6 +173,12 @@ public class ObjectDefinitionModelListenerTest {
 				_group.getGroupId(), translationLayoutPageTemplateEntryKey);
 
 		Assert.assertNull(layoutPageTemplateEntry);
+
+		Assert.assertNull(
+			_layoutSEOStructuredDataLocalService.fetchLayoutSEOStructuredData(
+				_company.getCompanyId(),
+				_objectDefinition.getObjectDefinitionId(),
+				LayoutSEOStructuredDataConstants.TYPE_OBJECT_DEFINITION));
 	}
 
 	@Inject
@@ -187,6 +204,10 @@ public class ObjectDefinitionModelListenerTest {
 	@Inject
 	private LayoutPageTemplateEntryLocalService
 		_layoutPageTemplateEntryLocalService;
+
+	@Inject
+	private LayoutSEOStructuredDataLocalService
+		_layoutSEOStructuredDataLocalService;
 
 	private ObjectDefinition _objectDefinition;
 
