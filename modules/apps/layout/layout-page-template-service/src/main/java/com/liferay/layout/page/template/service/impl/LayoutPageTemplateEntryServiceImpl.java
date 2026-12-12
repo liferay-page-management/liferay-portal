@@ -283,21 +283,41 @@ public class LayoutPageTemplateEntryServiceImpl
 
 	@Override
 	public LayoutPageTemplateEntry fetchDefaultLayoutPageTemplateEntry(
-		long groupId, int type, int status) {
+			long groupId, int type, int status)
+		throws PortalException {
 
-		return layoutPageTemplateEntryPersistence.fetchByG_T_D_S_First(
-			groupId, type, true, status, null);
+		LayoutPageTemplateEntry layoutPageTemplateEntry =
+			layoutPageTemplateEntryLocalService.
+				fetchDefaultLayoutPageTemplateEntry(groupId, type, status);
+
+		if (layoutPageTemplateEntry != null) {
+			_layoutPageTemplateEntryModelResourcePermission.check(
+				getPermissionChecker(), layoutPageTemplateEntry,
+				ActionKeys.VIEW);
+		}
+
+		return layoutPageTemplateEntry;
 	}
 
 	@Override
 	public LayoutPageTemplateEntry fetchDefaultLayoutPageTemplateEntry(
-		long groupId, long classNameId, long classTypeId) {
+			long groupId, long classNameId, long classTypeId)
+		throws PortalException {
 
-		return layoutPageTemplateEntryPersistence.fetchByG_C_C_D_First(
-			groupId, classNameId,
-			LayoutPageTemplateEntryUtil.getClassTypeKey(
-				classNameId, classTypeId, groupId),
-			true, null);
+		LayoutPageTemplateEntry layoutPageTemplateEntry =
+			layoutPageTemplateEntryPersistence.fetchByG_C_C_D_First(
+				groupId, classNameId,
+				LayoutPageTemplateEntryUtil.getClassTypeKey(
+					classNameId, classTypeId, groupId),
+				true, null);
+
+		if (layoutPageTemplateEntry != null) {
+			_layoutPageTemplateEntryModelResourcePermission.check(
+				getPermissionChecker(), layoutPageTemplateEntry,
+				ActionKeys.VIEW);
+		}
+
+		return layoutPageTemplateEntry;
 	}
 
 	@Override
@@ -374,9 +394,19 @@ public class LayoutPageTemplateEntryServiceImpl
 
 	@Override
 	public LayoutPageTemplateEntry fetchLayoutPageTemplateEntryByUuidAndGroupId(
-		String uuid, long groupId) {
+			String uuid, long groupId)
+		throws PortalException {
 
-		return layoutPageTemplateEntryPersistence.fetchByUUID_G(uuid, groupId);
+		LayoutPageTemplateEntry layoutPageTemplateEntry =
+			layoutPageTemplateEntryPersistence.fetchByUUID_G(uuid, groupId);
+
+		if (layoutPageTemplateEntry != null) {
+			_layoutPageTemplateEntryModelResourcePermission.check(
+				getPermissionChecker(), layoutPageTemplateEntry,
+				ActionKeys.VIEW);
+		}
+
+		return layoutPageTemplateEntry;
 	}
 
 	@Override

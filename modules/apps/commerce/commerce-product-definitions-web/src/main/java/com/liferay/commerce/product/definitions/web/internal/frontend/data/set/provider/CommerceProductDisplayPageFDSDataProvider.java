@@ -16,7 +16,7 @@ import com.liferay.frontend.data.set.provider.FDSDataProvider;
 import com.liferay.frontend.data.set.provider.search.FDSKeywords;
 import com.liferay.frontend.data.set.provider.search.FDSPagination;
 import com.liferay.layout.page.template.model.LayoutPageTemplateEntry;
-import com.liferay.layout.page.template.service.LayoutPageTemplateEntryService;
+import com.liferay.layout.page.template.service.LayoutPageTemplateEntryLocalService;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.language.Language;
@@ -130,7 +130,7 @@ public class CommerceProductDisplayPageFDSDataProvider
 					cpDisplayLayout.getLayoutPageTemplateEntryUuid())) {
 
 			LayoutPageTemplateEntry layoutPageTemplateEntry =
-				_layoutPageTemplateEntryService.
+				_layoutPageTemplateEntryLocalService.
 					fetchLayoutPageTemplateEntryByUuidAndGroupId(
 						cpDisplayLayout.getLayoutPageTemplateEntryUuid(),
 						commerceChannel.getSiteGroupId());
@@ -180,6 +180,7 @@ public class CommerceProductDisplayPageFDSDataProvider
 	private Language _language;
 
 	@Reference
-	private LayoutPageTemplateEntryService _layoutPageTemplateEntryService;
+	private LayoutPageTemplateEntryLocalService
+		_layoutPageTemplateEntryLocalService;
 
 }

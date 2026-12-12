@@ -132,7 +132,8 @@ public class LayoutPageTemplateEntryServiceWrapper
 
 	@Override
 	public LayoutPageTemplateEntry fetchDefaultLayoutPageTemplateEntry(
-		long groupId, int type, int status) {
+			long groupId, int type, int status)
+		throws com.liferay.portal.kernel.exception.PortalException {
 
 		return _layoutPageTemplateEntryService.
 			fetchDefaultLayoutPageTemplateEntry(groupId, type, status);
@@ -140,7 +141,8 @@ public class LayoutPageTemplateEntryServiceWrapper
 
 	@Override
 	public LayoutPageTemplateEntry fetchDefaultLayoutPageTemplateEntry(
-		long groupId, long classNameId, long classTypeId) {
+			long groupId, long classNameId, long classTypeId)
+		throws com.liferay.portal.kernel.exception.PortalException {
 
 		return _layoutPageTemplateEntryService.
 			fetchDefaultLayoutPageTemplateEntry(
@@ -187,7 +189,8 @@ public class LayoutPageTemplateEntryServiceWrapper
 
 	@Override
 	public LayoutPageTemplateEntry fetchLayoutPageTemplateEntryByUuidAndGroupId(
-		String uuid, long groupId) {
+			String uuid, long groupId)
+		throws com.liferay.portal.kernel.exception.PortalException {
 
 		return _layoutPageTemplateEntryService.
 			fetchLayoutPageTemplateEntryByUuidAndGroupId(uuid, groupId);
@@ -797,4 +800,4 @@ public class LayoutPageTemplateEntryServiceWrapper
 	private LayoutPageTemplateEntryService _layoutPageTemplateEntryService;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-230182208
+// LIFERAY-SERVICE-BUILDER-HASH:862028662

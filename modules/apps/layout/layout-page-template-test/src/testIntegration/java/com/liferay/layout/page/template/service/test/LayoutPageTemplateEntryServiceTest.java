@@ -816,6 +816,50 @@ public class LayoutPageTemplateEntryServiceTest {
 	}
 
 	@Test
+	@TestInfo("LPD-120454")
+	public void testFetchDefaultLayoutPageTemplateEntry() throws Exception {
+		_testFetchDefaultLayoutPageTemplateEntry();
+		_testFetchDefaultLayoutPageTemplateEntryWithClassNameId();
+	}
+
+	@Test
+	@TestInfo("LPD-120454")
+	public void testFetchLayoutPageTemplateEntryByUuidAndGroupId()
+		throws Exception {
+
+		LayoutPageTemplateEntry layoutPageTemplateEntry =
+			LayoutPageTemplateTestUtil.addLayoutPageTemplateEntry(
+				_layoutPageTemplateCollection.
+					getLayoutPageTemplateCollectionId(),
+				RandomTestUtil.randomString(),
+				LayoutPageTemplateEntryTypeConstants.WIDGET_PAGE,
+				WorkflowConstants.STATUS_APPROVED);
+
+		RoleTestUtil.removeResourcePermission(
+			RoleConstants.GUEST, LayoutPageTemplateEntry.class.getName(),
+			ResourceConstants.SCOPE_INDIVIDUAL,
+			String.valueOf(
+				layoutPageTemplateEntry.getLayoutPageTemplateEntryId()),
+			ActionKeys.VIEW);
+
+		UserTestUtil.setUser(UserTestUtil.addUser());
+
+		PrincipalException.MustHavePermission principalException =
+			Assert.assertThrows(
+				PrincipalException.MustHavePermission.class,
+				() ->
+					_layoutPageTemplateEntryService.
+						fetchLayoutPageTemplateEntryByUuidAndGroupId(
+							layoutPageTemplateEntry.getUuid(),
+							layoutPageTemplateEntry.getGroupId()));
+
+		Assert.assertArrayEquals(
+			new String[] {ActionKeys.VIEW}, principalException.actionId);
+
+		UserTestUtil.setUser(TestPropsValues.getUser());
+	}
+
+	@Test
 	public void testGetApprovedLayoutPageCollectionsAndLayoutPageTemplateEntriesWithKeywords()
 		throws PortalException {
 
@@ -1476,6 +1520,82 @@ public class LayoutPageTemplateEntryServiceTest {
 			LayoutPageTemplateActionKeys.ADD_LAYOUT_PAGE_TEMPLATE_ENTRY);
 
 		return user;
+	}
+
+	private void _testFetchDefaultLayoutPageTemplateEntry() throws Exception {
+		LayoutPageTemplateEntry layoutPageTemplateEntry =
+			LayoutPageTemplateTestUtil.addLayoutPageTemplateEntry(
+				_layoutPageTemplateCollection.
+					getLayoutPageTemplateCollectionId(),
+				RandomTestUtil.randomString(),
+				LayoutPageTemplateEntryTypeConstants.WIDGET_PAGE,
+				WorkflowConstants.STATUS_APPROVED);
+
+		_layoutPageTemplateEntryService.updateLayoutPageTemplateEntry(
+			layoutPageTemplateEntry.getLayoutPageTemplateEntryId(), true);
+
+		RoleTestUtil.removeResourcePermission(
+			RoleConstants.GUEST, LayoutPageTemplateEntry.class.getName(),
+			ResourceConstants.SCOPE_INDIVIDUAL,
+			String.valueOf(
+				layoutPageTemplateEntry.getLayoutPageTemplateEntryId()),
+			ActionKeys.VIEW);
+
+		UserTestUtil.setUser(UserTestUtil.addUser());
+
+		PrincipalException.MustHavePermission principalException =
+			Assert.assertThrows(
+				PrincipalException.MustHavePermission.class,
+				() ->
+					_layoutPageTemplateEntryService.
+						fetchDefaultLayoutPageTemplateEntry(
+							layoutPageTemplateEntry.getGroupId(),
+							layoutPageTemplateEntry.getType(),
+							layoutPageTemplateEntry.getStatus()));
+
+		Assert.assertArrayEquals(
+			new String[] {ActionKeys.VIEW}, principalException.actionId);
+
+		UserTestUtil.setUser(TestPropsValues.getUser());
+	}
+
+	private void _testFetchDefaultLayoutPageTemplateEntryWithClassNameId()
+		throws Exception {
+
+		LayoutPageTemplateEntry layoutPageTemplateEntry =
+			LayoutPageTemplateTestUtil.addLayoutPageTemplateEntry(
+				_layoutPageTemplateCollection.
+					getLayoutPageTemplateCollectionId(),
+				RandomTestUtil.randomString(),
+				LayoutPageTemplateEntryTypeConstants.WIDGET_PAGE,
+				WorkflowConstants.STATUS_APPROVED);
+
+		_layoutPageTemplateEntryService.updateLayoutPageTemplateEntry(
+			layoutPageTemplateEntry.getLayoutPageTemplateEntryId(), true);
+
+		RoleTestUtil.removeResourcePermission(
+			RoleConstants.GUEST, LayoutPageTemplateEntry.class.getName(),
+			ResourceConstants.SCOPE_INDIVIDUAL,
+			String.valueOf(
+				layoutPageTemplateEntry.getLayoutPageTemplateEntryId()),
+			ActionKeys.VIEW);
+
+		UserTestUtil.setUser(UserTestUtil.addUser());
+
+		PrincipalException.MustHavePermission principalException =
+			Assert.assertThrows(
+				PrincipalException.MustHavePermission.class,
+				() ->
+					_layoutPageTemplateEntryService.
+						fetchDefaultLayoutPageTemplateEntry(
+							layoutPageTemplateEntry.getGroupId(),
+							layoutPageTemplateEntry.getClassNameId(),
+							layoutPageTemplateEntry.getClassTypeId()));
+
+		Assert.assertArrayEquals(
+			new String[] {ActionKeys.VIEW}, principalException.actionId);
+
+		UserTestUtil.setUser(TestPropsValues.getUser());
 	}
 
 	private static final Log _log = LogFactoryUtil.getLog(

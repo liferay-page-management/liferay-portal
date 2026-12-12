@@ -125,14 +125,16 @@ public class LayoutPageTemplateEntryServiceUtil {
 	}
 
 	public static LayoutPageTemplateEntry fetchDefaultLayoutPageTemplateEntry(
-		long groupId, int type, int status) {
+			long groupId, int type, int status)
+		throws PortalException {
 
 		return getService().fetchDefaultLayoutPageTemplateEntry(
 			groupId, type, status);
 	}
 
 	public static LayoutPageTemplateEntry fetchDefaultLayoutPageTemplateEntry(
-		long groupId, long classNameId, long classTypeId) {
+			long groupId, long classNameId, long classTypeId)
+		throws PortalException {
 
 		return getService().fetchDefaultLayoutPageTemplateEntry(
 			groupId, classNameId, classTypeId);
@@ -172,8 +174,9 @@ public class LayoutPageTemplateEntryServiceUtil {
 	}
 
 	public static LayoutPageTemplateEntry
-		fetchLayoutPageTemplateEntryByUuidAndGroupId(
-			String uuid, long groupId) {
+			fetchLayoutPageTemplateEntryByUuidAndGroupId(
+				String uuid, long groupId)
+		throws PortalException {
 
 		return getService().fetchLayoutPageTemplateEntryByUuidAndGroupId(
 			uuid, groupId);
@@ -681,4 +684,4 @@ public class LayoutPageTemplateEntryServiceUtil {
 			LayoutPageTemplateEntryService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-261490988
+// LIFERAY-SERVICE-BUILDER-HASH:-1677165942
