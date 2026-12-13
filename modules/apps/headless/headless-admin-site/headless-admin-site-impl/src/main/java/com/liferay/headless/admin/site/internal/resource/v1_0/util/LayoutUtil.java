@@ -487,9 +487,21 @@ public class LayoutUtil {
 
 		Layout draftLayout = layout.fetchDraftLayout();
 
-		if (!Objects.equals(
-				draftLayout.getExternalReferenceCode(),
-				draftContentPageSpecification.getExternalReferenceCode())) {
+		if (draftLayout == null) {
+			if (!ExportImportThreadLocal.isImportInProcess() ||
+				Validator.isNull(
+					draftContentPageSpecification.getExternalReferenceCode())) {
+
+				throw new IllegalArgumentException(
+					"The page does not have a draft page");
+			}
+
+			draftLayout = _addDraftLayout(
+				draftContentPageSpecification, layout, serviceContext);
+		}
+		else if (!Objects.equals(
+					draftLayout.getExternalReferenceCode(),
+					draftContentPageSpecification.getExternalReferenceCode())) {
 
 			if (!ExportImportThreadLocal.isImportInProcess() ||
 				Validator.isNull(
@@ -671,6 +683,51 @@ public class LayoutUtil {
 
 		return _updatePortletLayout(
 			layout, serviceContext, widgetPageSpecification);
+	}
+
+	private static Layout _addDraftLayout(
+			ContentPageSpecification draftContentPageSpecification,
+			Layout layout, ServiceContext serviceContext)
+		throws Exception {
+
+		Map<String, Serializable> attributes = serviceContext.getAttributes();
+		String uuid = serviceContext.getUuidWithoutReset();
+
+		serviceContext.setAttributes(new HashMap<>(attributes));
+
+		PageExperience defaultPageExperience =
+			PageExperienceUtil.getDefaultPageExperience(
+				draftContentPageSpecification.getPageExperiences());
+
+		serviceContext.setAttribute(
+			"defaultSegmentsExperienceExternalReferenceCode",
+			defaultPageExperience.getExternalReferenceCode());
+		serviceContext.setAttribute(
+			"defaultSegmentsExperienceUuid", defaultPageExperience.getUuid());
+
+		serviceContext.setAttribute(
+			"layoutSetPrototypeLayoutERC",
+			serviceContext.getAttribute(
+				"draftLayoutLayoutSetPrototypeLayoutERC"));
+
+		serviceContext.setUuid(null);
+
+		try {
+			return LayoutLocalServiceUtil.addLayout(
+				draftContentPageSpecification.getExternalReferenceCode(),
+				layout.getUserId(), layout.getGroupId(),
+				layout.isPrivateLayout(), layout.getParentLayoutId(),
+				PortalUtil.getClassNameId(Layout.class), layout.getPlid(),
+				layout.getNameMap(), layout.getTitleMap(),
+				layout.getDescriptionMap(), layout.getKeywordsMap(),
+				layout.getRobotsMap(), layout.getType(),
+				layout.getTypeSettings(), true, true, Collections.emptyMap(),
+				layout.getMasterLayoutPageTemplateEntryERC(), serviceContext);
+		}
+		finally {
+			serviceContext.setAttributes(attributes);
+			serviceContext.setUuid(uuid);
+		}
 	}
 
 	private static void _addPortletLookAndFeelToConfigurationMap(
