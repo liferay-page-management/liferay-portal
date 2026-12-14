@@ -834,6 +834,30 @@ components:
                         The localized content's titles.
                     readOnly: true
                     type: object
+        ContentSetProvider:
+            description:
+                Represents a content set provider (collection provider).
+            properties:
+                itemSubtype:
+                    description:
+                        The subtype of the items in the content set.
+                    readOnly: true
+                    type: string
+                itemType:
+                    description:
+                        The class name of the items in the content set.
+                    readOnly: true
+                    type: string
+                key:
+                    description:
+                        The content set provider's key.
+                    readOnly: true
+                    type: string
+                title:
+                    description:
+                        The content set provider's title.
+                    readOnly: true
+                    type: string
         ContentStructure:
             description:
                 Represents the content structure that backs structured content. This defines which form fields are available and the possible types and values.
@@ -13532,6 +13556,49 @@ paths:
                                 type: array
             tags:
                 -   ContentElement
+    "/sites/{siteId}/content-set-providers":
+        get:
+            description:
+                Retrieves the content set providers available in the site, sorted by title. Results can be paginated and searched by title.
+            operationId: getSiteContentSetProvidersPage
+            parameters:
+                -   in: path
+                    name: siteId
+                    required: true
+                    schema:
+                        format: int64
+                        type: integer
+                -   in: query
+                    name: page
+                    schema:
+                        type: integer
+                -   in: query
+                    name: pageSize
+                    schema:
+                        type: integer
+                -   in: query
+                    name: search
+                    schema:
+                        type: string
+                -   in: header
+                    name: Accept-Language
+                    schema:
+                        type: string
+            responses:
+                200:
+                    content:
+                        application/json:
+                            schema:
+                                items:
+                                    $ref: "#/components/schemas/ContentSetProvider"
+                                type: array
+                        application/xml:
+                            schema:
+                                items:
+                                    $ref: "#/components/schemas/ContentSetProvider"
+                                type: array
+            tags:
+                -   ContentSetProvider
     "/sites/{siteId}/content-set-providers/by-key/{key}/content-set-elements":
         get:
             operationId: getSiteContentSetProviderByKeyContentSetElementsPage
