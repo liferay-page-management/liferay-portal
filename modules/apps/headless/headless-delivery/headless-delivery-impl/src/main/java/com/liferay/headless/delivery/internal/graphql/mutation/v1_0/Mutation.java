@@ -51,6 +51,7 @@ import com.liferay.headless.delivery.resource.v1_0.MessageBoardMessageResource;
 import com.liferay.headless.delivery.resource.v1_0.MessageBoardSectionResource;
 import com.liferay.headless.delivery.resource.v1_0.MessageBoardThreadResource;
 import com.liferay.headless.delivery.resource.v1_0.NavigationMenuResource;
+import com.liferay.headless.delivery.resource.v1_0.RelatedContentSetProviderResource;
 import com.liferay.headless.delivery.resource.v1_0.SitePageResource;
 import com.liferay.headless.delivery.resource.v1_0.StructuredContentFolderResource;
 import com.liferay.headless.delivery.resource.v1_0.StructuredContentResource;
@@ -274,6 +275,15 @@ public class Mutation {
 
 		_navigationMenuResourceComponentServiceObjects =
 			navigationMenuResourceComponentServiceObjects;
+	}
+
+	public static void
+		setRelatedContentSetProviderResourceComponentServiceObjects(
+			ComponentServiceObjects<RelatedContentSetProviderResource>
+				relatedContentSetProviderResourceComponentServiceObjects) {
+
+		_relatedContentSetProviderResourceComponentServiceObjects =
+			relatedContentSetProviderResourceComponentServiceObjects;
 	}
 
 	public static void setSitePageResourceComponentServiceObjects(
@@ -4855,6 +4865,26 @@ public class Mutation {
 			});
 	}
 
+	@GraphQLField
+	public Response createSiteRelatedContentSetProvidersPageExportBatch(
+			@GraphQLName("siteKey") @NotEmpty String siteKey,
+			@GraphQLName("search") String search,
+			@GraphQLName("sourceItemType") String sourceItemType,
+			@GraphQLName("callbackURL") String callbackURL,
+			@GraphQLName("contentType") String contentType,
+			@GraphQLName("fieldNames") String fieldNames)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_relatedContentSetProviderResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			relatedContentSetProviderResource ->
+				relatedContentSetProviderResource.
+					postSiteRelatedContentSetProvidersPageExportBatch(
+						Long.valueOf(siteKey), search, sourceItemType,
+						callbackURL, contentType, fieldNames));
+	}
+
 	@com.liferay.portal.vulcan.feature.flag.FeatureFlag("LPS-178052")
 	@GraphQLField(description = "Adds a new site page")
 	public SitePage createSiteSitePage(
@@ -6860,6 +6890,33 @@ public class Mutation {
 			_vulcanBatchEngineImportTaskResource);
 	}
 
+	private void _populateResourceContext(
+			RelatedContentSetProviderResource relatedContentSetProviderResource)
+		throws Exception {
+
+		relatedContentSetProviderResource.setContextAcceptLanguage(
+			_acceptLanguage);
+		relatedContentSetProviderResource.setContextCompany(_company);
+		relatedContentSetProviderResource.setContextHttpServletRequest(
+			_httpServletRequest);
+		relatedContentSetProviderResource.setContextHttpServletResponse(
+			_httpServletResponse);
+		relatedContentSetProviderResource.setContextUriInfo(_uriInfo);
+		relatedContentSetProviderResource.setContextUser(_user);
+		relatedContentSetProviderResource.setGroupLocalService(
+			_groupLocalService);
+		relatedContentSetProviderResource.setRoleLocalService(
+			_roleLocalService);
+
+		relatedContentSetProviderResource.
+			setVulcanBatchEngineExportTaskResource(
+				_vulcanBatchEngineExportTaskResource);
+
+		relatedContentSetProviderResource.
+			setVulcanBatchEngineImportTaskResource(
+				_vulcanBatchEngineImportTaskResource);
+	}
+
 	private void _populateResourceContext(SitePageResource sitePageResource)
 		throws Exception {
 
@@ -7031,6 +7088,8 @@ public class Mutation {
 		_messageBoardThreadResourceComponentServiceObjects;
 	private static ComponentServiceObjects<NavigationMenuResource>
 		_navigationMenuResourceComponentServiceObjects;
+	private static ComponentServiceObjects<RelatedContentSetProviderResource>
+		_relatedContentSetProviderResourceComponentServiceObjects;
 	private static ComponentServiceObjects<SitePageResource>
 		_sitePageResourceComponentServiceObjects;
 	private static ComponentServiceObjects<StructuredContentResource>
@@ -7063,4 +7122,4 @@ public class Mutation {
 		_vulcanBatchEngineImportTaskResource;
 
 }
-// LIFERAY-REST-BUILDER-HASH:-252187481
+// LIFERAY-REST-BUILDER-HASH:-2096842655

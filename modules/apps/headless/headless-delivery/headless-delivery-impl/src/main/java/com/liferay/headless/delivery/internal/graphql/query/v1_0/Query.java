@@ -31,6 +31,7 @@ import com.liferay.headless.delivery.dto.v1_0.MessageBoardThread;
 import com.liferay.headless.delivery.dto.v1_0.NavigationMenu;
 import com.liferay.headless.delivery.dto.v1_0.NavigationMenuItem;
 import com.liferay.headless.delivery.dto.v1_0.Rating;
+import com.liferay.headless.delivery.dto.v1_0.RelatedContentSetProvider;
 import com.liferay.headless.delivery.dto.v1_0.SitePage;
 import com.liferay.headless.delivery.dto.v1_0.StructuredContent;
 import com.liferay.headless.delivery.dto.v1_0.StructuredContentFolder;
@@ -61,6 +62,7 @@ import com.liferay.headless.delivery.resource.v1_0.MessageBoardMessageResource;
 import com.liferay.headless.delivery.resource.v1_0.MessageBoardSectionResource;
 import com.liferay.headless.delivery.resource.v1_0.MessageBoardThreadResource;
 import com.liferay.headless.delivery.resource.v1_0.NavigationMenuResource;
+import com.liferay.headless.delivery.resource.v1_0.RelatedContentSetProviderResource;
 import com.liferay.headless.delivery.resource.v1_0.SitePageResource;
 import com.liferay.headless.delivery.resource.v1_0.StructuredContentFolderResource;
 import com.liferay.headless.delivery.resource.v1_0.StructuredContentResource;
@@ -297,6 +299,15 @@ public class Query {
 
 		_navigationMenuResourceComponentServiceObjects =
 			navigationMenuResourceComponentServiceObjects;
+	}
+
+	public static void
+		setRelatedContentSetProviderResourceComponentServiceObjects(
+			ComponentServiceObjects<RelatedContentSetProviderResource>
+				relatedContentSetProviderResourceComponentServiceObjects) {
+
+		_relatedContentSetProviderResourceComponentServiceObjects =
+			relatedContentSetProviderResourceComponentServiceObjects;
 	}
 
 	public static void setSitePageResourceComponentServiceObjects(
@@ -3392,6 +3403,33 @@ public class Query {
 					Pagination.of(page, pageSize),
 					_sortsBiFunction.apply(
 						navigationMenuResource, sortsString))));
+	}
+
+	/**
+	 * Invoke this method with the command line:
+	 *
+	 * curl -H 'Content-Type: text/plain; charset=utf-8' -X 'POST' 'http://localhost:8080/o/graphql' -d $'{"query": "query {relatedContentSetProviders(page: ___, pageSize: ___, search: ___, siteKey: ___, sourceItemType: ___){items {__}, page, pageSize, totalCount}}"}' -u 'test@liferay.com:test'
+	 */
+	@GraphQLField(
+		description = "Retrieves the related content set providers available in the site for the source item type, sorted by title. Results can be paginated and searched by title."
+	)
+	public RelatedContentSetProviderPage relatedContentSetProviders(
+			@GraphQLName("siteKey") @NotEmpty String siteKey,
+			@GraphQLName("search") String search,
+			@GraphQLName("sourceItemType") String sourceItemType,
+			@GraphQLName("pageSize") int pageSize,
+			@GraphQLName("page") int page)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_relatedContentSetProviderResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			relatedContentSetProviderResource ->
+				new RelatedContentSetProviderPage(
+					relatedContentSetProviderResource.
+						getSiteRelatedContentSetProvidersPage(
+							Long.valueOf(siteKey), search, sourceItemType,
+							Pagination.of(page, pageSize))));
 	}
 
 	/**
@@ -6795,6 +6833,46 @@ public class Query {
 
 	}
 
+	@GraphQLName("RelatedContentSetProviderPage")
+	public class RelatedContentSetProviderPage {
+
+		public RelatedContentSetProviderPage(
+			Page relatedContentSetProviderPage) {
+
+			actions = relatedContentSetProviderPage.getActions();
+
+			facets = relatedContentSetProviderPage.getFacets();
+
+			items = relatedContentSetProviderPage.getItems();
+			lastPage = relatedContentSetProviderPage.getLastPage();
+			page = relatedContentSetProviderPage.getPage();
+			pageSize = relatedContentSetProviderPage.getPageSize();
+			totalCount = relatedContentSetProviderPage.getTotalCount();
+		}
+
+		@GraphQLField
+		protected Map<String, Map<String, String>> actions;
+
+		@GraphQLField
+		protected List<Facet> facets;
+
+		@GraphQLField
+		protected java.util.Collection<RelatedContentSetProvider> items;
+
+		@GraphQLField
+		protected long lastPage;
+
+		@GraphQLField
+		protected long page;
+
+		@GraphQLField
+		protected long pageSize;
+
+		@GraphQLField
+		protected long totalCount;
+
+	}
+
 	@GraphQLName("SitePagePage")
 	public class SitePagePage {
 
@@ -7737,6 +7815,29 @@ public class Query {
 		navigationMenuResource.setRoleLocalService(_roleLocalService);
 	}
 
+	private void _populateResourceContext(
+			RelatedContentSetProviderResource relatedContentSetProviderResource)
+		throws Exception {
+
+		relatedContentSetProviderResource.setContextAcceptLanguage(
+			_acceptLanguage);
+		relatedContentSetProviderResource.setContextCompany(_company);
+		relatedContentSetProviderResource.setContextHttpServletRequest(
+			_httpServletRequest);
+		relatedContentSetProviderResource.setContextHttpServletResponse(
+			_httpServletResponse);
+		relatedContentSetProviderResource.setContextUriInfo(_uriInfo);
+		relatedContentSetProviderResource.setContextUser(_user);
+		relatedContentSetProviderResource.setGroupLocalService(
+			_groupLocalService);
+		relatedContentSetProviderResource.setResourceActionLocalService(
+			_resourceActionLocalService);
+		relatedContentSetProviderResource.setResourcePermissionLocalService(
+			_resourcePermissionLocalService);
+		relatedContentSetProviderResource.setRoleLocalService(
+			_roleLocalService);
+	}
+
 	private void _populateResourceContext(SitePageResource sitePageResource)
 		throws Exception {
 
@@ -7898,6 +7999,8 @@ public class Query {
 		_messageBoardThreadResourceComponentServiceObjects;
 	private static ComponentServiceObjects<NavigationMenuResource>
 		_navigationMenuResourceComponentServiceObjects;
+	private static ComponentServiceObjects<RelatedContentSetProviderResource>
+		_relatedContentSetProviderResourceComponentServiceObjects;
 	private static ComponentServiceObjects<SitePageResource>
 		_sitePageResourceComponentServiceObjects;
 	private static ComponentServiceObjects<StructuredContentResource>
@@ -7930,4 +8033,4 @@ public class Query {
 	private com.liferay.portal.kernel.model.User _user;
 
 }
-// LIFERAY-REST-BUILDER-HASH:2096982822
+// LIFERAY-REST-BUILDER-HASH:999985096

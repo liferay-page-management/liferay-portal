@@ -133,6 +133,8 @@ public class OpenAPIResourceImpl {
 
 			add(NavigationMenuResourceImpl.class);
 
+			add(RelatedContentSetProviderResourceImpl.class);
+
 			add(SitePageResourceImpl.class);
 
 			add(StructuredContentResourceImpl.class);
@@ -150,4 +152,4 @@ public class OpenAPIResourceImpl {
 	};
 
 }
-// LIFERAY-REST-BUILDER-HASH:1580590901
+// LIFERAY-REST-BUILDER-HASH:-975904906
