@@ -6,6 +6,7 @@
 package com.liferay.headless.admin.site.resource.v1_0.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.asset.publisher.constants.AssetPublisherPortletKeys;
 import com.liferay.headless.admin.site.client.dto.v1_0.ContentPageSpecification;
 import com.liferay.headless.admin.site.client.dto.v1_0.FavIcon;
 import com.liferay.headless.admin.site.client.dto.v1_0.ItemExternalReference;
@@ -15,7 +16,9 @@ import com.liferay.headless.admin.site.client.dto.v1_0.PageElementDefinition;
 import com.liferay.headless.admin.site.client.dto.v1_0.PageExperience;
 import com.liferay.headless.admin.site.client.dto.v1_0.PageSpecification;
 import com.liferay.headless.admin.site.client.dto.v1_0.Settings;
+import com.liferay.headless.admin.site.client.dto.v1_0.WidgetPageSection;
 import com.liferay.headless.admin.site.client.dto.v1_0.WidgetPageSpecification;
+import com.liferay.headless.admin.site.client.dto.v1_0.WidgetPageWidgetInstance;
 import com.liferay.headless.admin.site.client.pagination.Page;
 import com.liferay.headless.admin.site.client.resource.v1_0.PageSpecificationResource;
 import com.liferay.headless.admin.site.client.scope.Scope;
@@ -26,6 +29,7 @@ import com.liferay.headless.admin.site.resource.v1_0.test.util.PageExperiencesTe
 import com.liferay.headless.admin.site.resource.v1_0.test.util.PageSpecificationsTestUtil;
 import com.liferay.headless.admin.site.resource.v1_0.test.util.ProblemExceptionTestUtil;
 import com.liferay.headless.admin.site.resource.v1_0.test.util.SettingsTestUtil;
+import com.liferay.headless.admin.site.resource.v1_0.test.util.WidgetPageWidgetInstanceTestUtil;
 import com.liferay.layout.content.model.LayoutContentVersion;
 import com.liferay.layout.content.provider.LayoutContentVersionDataProvider;
 import com.liferay.layout.content.service.LayoutContentVersionLocalService;
@@ -44,6 +48,7 @@ import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.model.LayoutConstants;
 import com.liferay.portal.kernel.model.User;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.LayoutLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
@@ -54,6 +59,7 @@ import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.GetterUtil;
+import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.PortalUtil;
@@ -246,6 +252,8 @@ public class PageSpecificationResourceTest
 		_testGetSitePageSpecificationWithUnsupportedLayoutType(serviceContext);
 		_testGetSitePageSpecificationWithWidgetPage(serviceContext);
 		_testGetSitePageSpecificationWithWidgetPageTemplate(serviceContext);
+		_testGetSitePageSpecificationWithWidgetPageWidgetInstance(
+			serviceContext);
 
 		_testGetSitePageSpecificationWithNonexistentPageSpecification();
 	}
@@ -923,6 +931,31 @@ public class PageSpecificationResourceTest
 		).buildString();
 	}
 
+	private WidgetPageWidgetInstance _getWidgetPageWidgetInstance(
+			String pageSpecificationExternalReferenceCode,
+			PageSpecificationResource pageSpecificationResource)
+		throws Exception {
+
+		WidgetPageSpecification widgetPageSpecification =
+			(WidgetPageSpecification)
+				pageSpecificationResource.getSitePageSpecification(
+					testGroup.getExternalReferenceCode(),
+					pageSpecificationExternalReferenceCode);
+
+		for (WidgetPageSection widgetPageSection :
+				widgetPageSpecification.getWidgetPageSections()) {
+
+			WidgetPageWidgetInstance[] widgetPageWidgetInstances =
+				widgetPageSection.getWidgetPageWidgetInstances();
+
+			if (ArrayUtil.isNotEmpty(widgetPageWidgetInstances)) {
+				return widgetPageWidgetInstances[0];
+			}
+		}
+
+		return null;
+	}
+
 	private boolean _isPublished(Layout draftLayout) {
 		if (draftLayout == null) {
 			return true;
@@ -1363,6 +1396,63 @@ public class PageSpecificationResourceTest
 		_testGetSitePageSpecification(
 			_layoutLocalService.getLayout(layoutPageTemplateEntry.getPlid()),
 			layoutPageTemplateEntry.getExternalReferenceCode());
+	}
+
+	private void _testGetSitePageSpecificationWithWidgetPageWidgetInstance(
+			ServiceContext serviceContext)
+		throws Exception {
+
+		Layout layout = _addLayout(
+			LayoutConstants.TYPE_PORTLET, serviceContext);
+
+		String portletId = LayoutTestUtil.addPortletToLayout(
+			layout, AssetPublisherPortletKeys.ASSET_PUBLISHER,
+			HashMapBuilder.put(
+				RandomTestUtil.randomString(),
+				new String[] {RandomTestUtil.randomString()}
+			).build());
+
+		String password = RandomTestUtil.randomString();
+
+		User user = UserTestUtil.addUser(testCompany, password);
+
+		WidgetPageWidgetInstanceTestUtil.addPortletPermission(
+			ActionKeys.VIEW, layout, portletId, user);
+
+		PageSpecificationResource pageSpecificationResource =
+			PageSpecificationResource.builder(
+			).authentication(
+				user.getEmailAddress(), password
+			).endpoint(
+				testCompany.getVirtualHostname(),
+				PortalUtil.getPortalServerPort(false), "http"
+			).locale(
+				LocaleUtil.getDefault()
+			).build();
+
+		WidgetPageWidgetInstance widgetPageWidgetInstance =
+			_getWidgetPageWidgetInstance(
+				layout.getExternalReferenceCode(), pageSpecificationResource);
+
+		Assert.assertNull(widgetPageWidgetInstance.getWidgetConfig());
+		Assert.assertNull(widgetPageWidgetInstance.getWidgetPermissions());
+
+		WidgetPageWidgetInstanceTestUtil.addPortletPermission(
+			ActionKeys.CONFIGURATION, layout, portletId, user);
+
+		widgetPageWidgetInstance = _getWidgetPageWidgetInstance(
+			layout.getExternalReferenceCode(), pageSpecificationResource);
+
+		Assert.assertNotNull(widgetPageWidgetInstance.getWidgetConfig());
+		Assert.assertNull(widgetPageWidgetInstance.getWidgetPermissions());
+
+		WidgetPageWidgetInstanceTestUtil.addPortletPermission(
+			ActionKeys.PERMISSIONS, layout, portletId, user);
+
+		widgetPageWidgetInstance = _getWidgetPageWidgetInstance(
+			layout.getExternalReferenceCode(), pageSpecificationResource);
+
+		Assert.assertNotNull(widgetPageWidgetInstance.getWidgetPermissions());
 	}
 
 	private void _testPageSpecificationsPage(
