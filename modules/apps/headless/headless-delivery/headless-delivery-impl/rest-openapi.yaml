@@ -5344,6 +5344,35 @@ components:
                         An absolute URL to the rendered page.
                     type: string
             type: object
+        RepeatableFieldContentSetProvider:
+            description:
+                Represents a content set provider (repeatable fields collection provider) that returns the values of a repeatable field or fieldset of an item.
+            properties:
+                fieldName:
+                    description:
+                        The name of the repeatable field or fieldset.
+                    readOnly: true
+                    type: string
+                itemSubtype:
+                    description:
+                        The subtype of the item that contains the repeatable field.
+                    readOnly: true
+                    type: string
+                itemType:
+                    description:
+                        The class name of the item that contains the repeatable field.
+                    readOnly: true
+                    type: string
+                key:
+                    description:
+                        The repeatable field content set provider's key.
+                    readOnly: true
+                    type: string
+                title:
+                    description:
+                        The repeatable field or fieldset's title.
+                    readOnly: true
+                    type: string
         RowViewport:
             # @review
             description:
@@ -16787,6 +16816,58 @@ paths:
                                 type: array
             tags:
                 -   RelatedContentSetProvider
+    "/sites/{siteId}/repeatable-field-content-set-providers":
+        get:
+            description:
+                Retrieves the repeatable fields and fieldsets of the item type's form that can be used as content set providers, sorted by title. Results can be paginated and searched by title.
+            operationId: getSiteRepeatableFieldContentSetProvidersPage
+            parameters:
+                -   in: path
+                    name: siteId
+                    required: true
+                    schema:
+                        format: int64
+                        type: integer
+                -   in: query
+                    name: itemSubtype
+                    schema:
+                        type: string
+                -   in: query
+                    name: itemType
+                    required: true
+                    schema:
+                        type: string
+                -   in: query
+                    name: page
+                    schema:
+                        type: integer
+                -   in: query
+                    name: pageSize
+                    schema:
+                        type: integer
+                -   in: query
+                    name: search
+                    schema:
+                        type: string
+                -   in: header
+                    name: Accept-Language
+                    schema:
+                        type: string
+            responses:
+                200:
+                    content:
+                        application/json:
+                            schema:
+                                items:
+                                    $ref: "#/components/schemas/RepeatableFieldContentSetProvider"
+                                type: array
+                        application/xml:
+                            schema:
+                                items:
+                                    $ref: "#/components/schemas/RepeatableFieldContentSetProvider"
+                                type: array
+            tags:
+                -   RepeatableFieldContentSetProvider
     "/sites/{siteId}/site-pages":
         get:
             # @review
