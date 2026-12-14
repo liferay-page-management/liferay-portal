@@ -24,6 +24,9 @@ import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.model.LayoutTypePortlet;
 import com.liferay.portal.kernel.portlet.PortletIdCodec;
 import com.liferay.portal.kernel.portlet.PortletPreferencesFactory;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
+import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
+import com.liferay.portal.kernel.service.permission.PortletPermissionUtil;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.kernel.util.LocaleUtil;
@@ -114,6 +117,13 @@ public class WidgetPageWidgetInstanceDTOConverter
 			() -> LayoutUtil.getPosition(layout, portletId));
 		widgetPageWidgetInstance.setWidgetConfig(
 			() -> {
+				if (!PortletPermissionUtil.contains(
+						PermissionThreadLocal.getPermissionChecker(), layout,
+						portletId, ActionKeys.CONFIGURATION)) {
+
+					return null;
+				}
+
 				Map<String, Object> portletConfigurationMap =
 					_portletPreferencesPortletConfigurationExporter.
 						getPortletConfiguration(layout.getPlid(), portletId);
@@ -152,6 +162,13 @@ public class WidgetPageWidgetInstanceDTOConverter
 			() -> PortletIdCodec.decodePortletName(portletId));
 		widgetPageWidgetInstance.setWidgetPermissions(
 			() -> {
+				if (!PortletPermissionUtil.contains(
+						PermissionThreadLocal.getPermissionChecker(), layout,
+						portletId, ActionKeys.PERMISSIONS)) {
+
+					return null;
+				}
+
 				Map<String, String[]> permissionsMap =
 					_portletPermissionsExporter.getPortletPermissions(
 						layout.getPlid(), portletId);
