@@ -135,6 +135,8 @@ public class OpenAPIResourceImpl {
 
 			add(RelatedContentSetProviderResourceImpl.class);
 
+			add(RepeatableFieldContentSetProviderResourceImpl.class);
+
 			add(SitePageResourceImpl.class);
 
 			add(StructuredContentResourceImpl.class);
@@ -152,4 +154,4 @@ public class OpenAPIResourceImpl {
 	};
 
 }
-// LIFERAY-REST-BUILDER-HASH:-975904906
+// LIFERAY-REST-BUILDER-HASH:1172529885

@@ -52,6 +52,7 @@ import com.liferay.headless.delivery.resource.v1_0.MessageBoardSectionResource;
 import com.liferay.headless.delivery.resource.v1_0.MessageBoardThreadResource;
 import com.liferay.headless.delivery.resource.v1_0.NavigationMenuResource;
 import com.liferay.headless.delivery.resource.v1_0.RelatedContentSetProviderResource;
+import com.liferay.headless.delivery.resource.v1_0.RepeatableFieldContentSetProviderResource;
 import com.liferay.headless.delivery.resource.v1_0.SitePageResource;
 import com.liferay.headless.delivery.resource.v1_0.StructuredContentFolderResource;
 import com.liferay.headless.delivery.resource.v1_0.StructuredContentResource;
@@ -284,6 +285,15 @@ public class Mutation {
 
 		_relatedContentSetProviderResourceComponentServiceObjects =
 			relatedContentSetProviderResourceComponentServiceObjects;
+	}
+
+	public static void
+		setRepeatableFieldContentSetProviderResourceComponentServiceObjects(
+			ComponentServiceObjects<RepeatableFieldContentSetProviderResource>
+				repeatableFieldContentSetProviderResourceComponentServiceObjects) {
+
+		_repeatableFieldContentSetProviderResourceComponentServiceObjects =
+			repeatableFieldContentSetProviderResourceComponentServiceObjects;
 	}
 
 	public static void setSitePageResourceComponentServiceObjects(
@@ -4885,6 +4895,27 @@ public class Mutation {
 						callbackURL, contentType, fieldNames));
 	}
 
+	@GraphQLField
+	public Response createSiteRepeatableFieldContentSetProvidersPageExportBatch(
+			@GraphQLName("siteKey") @NotEmpty String siteKey,
+			@GraphQLName("itemSubtype") String itemSubtype,
+			@GraphQLName("itemType") String itemType,
+			@GraphQLName("search") String search,
+			@GraphQLName("callbackURL") String callbackURL,
+			@GraphQLName("contentType") String contentType,
+			@GraphQLName("fieldNames") String fieldNames)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_repeatableFieldContentSetProviderResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			repeatableFieldContentSetProviderResource ->
+				repeatableFieldContentSetProviderResource.
+					postSiteRepeatableFieldContentSetProvidersPageExportBatch(
+						Long.valueOf(siteKey), itemSubtype, itemType, search,
+						callbackURL, contentType, fieldNames));
+	}
+
 	@com.liferay.portal.vulcan.feature.flag.FeatureFlag("LPS-178052")
 	@GraphQLField(description = "Adds a new site page")
 	public SitePage createSiteSitePage(
@@ -6917,6 +6948,34 @@ public class Mutation {
 				_vulcanBatchEngineImportTaskResource);
 	}
 
+	private void _populateResourceContext(
+			RepeatableFieldContentSetProviderResource
+				repeatableFieldContentSetProviderResource)
+		throws Exception {
+
+		repeatableFieldContentSetProviderResource.setContextAcceptLanguage(
+			_acceptLanguage);
+		repeatableFieldContentSetProviderResource.setContextCompany(_company);
+		repeatableFieldContentSetProviderResource.setContextHttpServletRequest(
+			_httpServletRequest);
+		repeatableFieldContentSetProviderResource.setContextHttpServletResponse(
+			_httpServletResponse);
+		repeatableFieldContentSetProviderResource.setContextUriInfo(_uriInfo);
+		repeatableFieldContentSetProviderResource.setContextUser(_user);
+		repeatableFieldContentSetProviderResource.setGroupLocalService(
+			_groupLocalService);
+		repeatableFieldContentSetProviderResource.setRoleLocalService(
+			_roleLocalService);
+
+		repeatableFieldContentSetProviderResource.
+			setVulcanBatchEngineExportTaskResource(
+				_vulcanBatchEngineExportTaskResource);
+
+		repeatableFieldContentSetProviderResource.
+			setVulcanBatchEngineImportTaskResource(
+				_vulcanBatchEngineImportTaskResource);
+	}
+
 	private void _populateResourceContext(SitePageResource sitePageResource)
 		throws Exception {
 
@@ -7090,6 +7149,9 @@ public class Mutation {
 		_navigationMenuResourceComponentServiceObjects;
 	private static ComponentServiceObjects<RelatedContentSetProviderResource>
 		_relatedContentSetProviderResourceComponentServiceObjects;
+	private static ComponentServiceObjects
+		<RepeatableFieldContentSetProviderResource>
+			_repeatableFieldContentSetProviderResourceComponentServiceObjects;
 	private static ComponentServiceObjects<SitePageResource>
 		_sitePageResourceComponentServiceObjects;
 	private static ComponentServiceObjects<StructuredContentResource>
@@ -7122,4 +7184,4 @@ public class Mutation {
 		_vulcanBatchEngineImportTaskResource;
 
 }
-// LIFERAY-REST-BUILDER-HASH:-2096842655
+// LIFERAY-REST-BUILDER-HASH:-547647619

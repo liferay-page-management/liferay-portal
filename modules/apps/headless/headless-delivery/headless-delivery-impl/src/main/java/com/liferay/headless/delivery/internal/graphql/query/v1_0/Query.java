@@ -32,6 +32,7 @@ import com.liferay.headless.delivery.dto.v1_0.NavigationMenu;
 import com.liferay.headless.delivery.dto.v1_0.NavigationMenuItem;
 import com.liferay.headless.delivery.dto.v1_0.Rating;
 import com.liferay.headless.delivery.dto.v1_0.RelatedContentSetProvider;
+import com.liferay.headless.delivery.dto.v1_0.RepeatableFieldContentSetProvider;
 import com.liferay.headless.delivery.dto.v1_0.SitePage;
 import com.liferay.headless.delivery.dto.v1_0.StructuredContent;
 import com.liferay.headless.delivery.dto.v1_0.StructuredContentFolder;
@@ -63,6 +64,7 @@ import com.liferay.headless.delivery.resource.v1_0.MessageBoardSectionResource;
 import com.liferay.headless.delivery.resource.v1_0.MessageBoardThreadResource;
 import com.liferay.headless.delivery.resource.v1_0.NavigationMenuResource;
 import com.liferay.headless.delivery.resource.v1_0.RelatedContentSetProviderResource;
+import com.liferay.headless.delivery.resource.v1_0.RepeatableFieldContentSetProviderResource;
 import com.liferay.headless.delivery.resource.v1_0.SitePageResource;
 import com.liferay.headless.delivery.resource.v1_0.StructuredContentFolderResource;
 import com.liferay.headless.delivery.resource.v1_0.StructuredContentResource;
@@ -308,6 +310,15 @@ public class Query {
 
 		_relatedContentSetProviderResourceComponentServiceObjects =
 			relatedContentSetProviderResourceComponentServiceObjects;
+	}
+
+	public static void
+		setRepeatableFieldContentSetProviderResourceComponentServiceObjects(
+			ComponentServiceObjects<RepeatableFieldContentSetProviderResource>
+				repeatableFieldContentSetProviderResourceComponentServiceObjects) {
+
+		_repeatableFieldContentSetProviderResourceComponentServiceObjects =
+			repeatableFieldContentSetProviderResourceComponentServiceObjects;
 	}
 
 	public static void setSitePageResourceComponentServiceObjects(
@@ -3430,6 +3441,35 @@ public class Query {
 						getSiteRelatedContentSetProvidersPage(
 							Long.valueOf(siteKey), search, sourceItemType,
 							Pagination.of(page, pageSize))));
+	}
+
+	/**
+	 * Invoke this method with the command line:
+	 *
+	 * curl -H 'Content-Type: text/plain; charset=utf-8' -X 'POST' 'http://localhost:8080/o/graphql' -d $'{"query": "query {repeatableFieldContentSetProviders(itemSubtype: ___, itemType: ___, page: ___, pageSize: ___, search: ___, siteKey: ___){items {__}, page, pageSize, totalCount}}"}' -u 'test@liferay.com:test'
+	 */
+	@GraphQLField(
+		description = "Retrieves the repeatable fields and fieldsets of the item type's form that can be used as content set providers, sorted by title. Results can be paginated and searched by title."
+	)
+	public RepeatableFieldContentSetProviderPage
+			repeatableFieldContentSetProviders(
+				@GraphQLName("siteKey") @NotEmpty String siteKey,
+				@GraphQLName("itemSubtype") String itemSubtype,
+				@GraphQLName("itemType") String itemType,
+				@GraphQLName("search") String search,
+				@GraphQLName("pageSize") int pageSize,
+				@GraphQLName("page") int page)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_repeatableFieldContentSetProviderResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			repeatableFieldContentSetProviderResource ->
+				new RepeatableFieldContentSetProviderPage(
+					repeatableFieldContentSetProviderResource.
+						getSiteRepeatableFieldContentSetProvidersPage(
+							Long.valueOf(siteKey), itemSubtype, itemType,
+							search, Pagination.of(page, pageSize))));
 	}
 
 	/**
@@ -6873,6 +6913,46 @@ public class Query {
 
 	}
 
+	@GraphQLName("RepeatableFieldContentSetProviderPage")
+	public class RepeatableFieldContentSetProviderPage {
+
+		public RepeatableFieldContentSetProviderPage(
+			Page repeatableFieldContentSetProviderPage) {
+
+			actions = repeatableFieldContentSetProviderPage.getActions();
+
+			facets = repeatableFieldContentSetProviderPage.getFacets();
+
+			items = repeatableFieldContentSetProviderPage.getItems();
+			lastPage = repeatableFieldContentSetProviderPage.getLastPage();
+			page = repeatableFieldContentSetProviderPage.getPage();
+			pageSize = repeatableFieldContentSetProviderPage.getPageSize();
+			totalCount = repeatableFieldContentSetProviderPage.getTotalCount();
+		}
+
+		@GraphQLField
+		protected Map<String, Map<String, String>> actions;
+
+		@GraphQLField
+		protected List<Facet> facets;
+
+		@GraphQLField
+		protected java.util.Collection<RepeatableFieldContentSetProvider> items;
+
+		@GraphQLField
+		protected long lastPage;
+
+		@GraphQLField
+		protected long page;
+
+		@GraphQLField
+		protected long pageSize;
+
+		@GraphQLField
+		protected long totalCount;
+
+	}
+
 	@GraphQLName("SitePagePage")
 	public class SitePagePage {
 
@@ -7838,6 +7918,30 @@ public class Query {
 			_roleLocalService);
 	}
 
+	private void _populateResourceContext(
+			RepeatableFieldContentSetProviderResource
+				repeatableFieldContentSetProviderResource)
+		throws Exception {
+
+		repeatableFieldContentSetProviderResource.setContextAcceptLanguage(
+			_acceptLanguage);
+		repeatableFieldContentSetProviderResource.setContextCompany(_company);
+		repeatableFieldContentSetProviderResource.setContextHttpServletRequest(
+			_httpServletRequest);
+		repeatableFieldContentSetProviderResource.setContextHttpServletResponse(
+			_httpServletResponse);
+		repeatableFieldContentSetProviderResource.setContextUriInfo(_uriInfo);
+		repeatableFieldContentSetProviderResource.setContextUser(_user);
+		repeatableFieldContentSetProviderResource.setGroupLocalService(
+			_groupLocalService);
+		repeatableFieldContentSetProviderResource.setResourceActionLocalService(
+			_resourceActionLocalService);
+		repeatableFieldContentSetProviderResource.
+			setResourcePermissionLocalService(_resourcePermissionLocalService);
+		repeatableFieldContentSetProviderResource.setRoleLocalService(
+			_roleLocalService);
+	}
+
 	private void _populateResourceContext(SitePageResource sitePageResource)
 		throws Exception {
 
@@ -8001,6 +8105,9 @@ public class Query {
 		_navigationMenuResourceComponentServiceObjects;
 	private static ComponentServiceObjects<RelatedContentSetProviderResource>
 		_relatedContentSetProviderResourceComponentServiceObjects;
+	private static ComponentServiceObjects
+		<RepeatableFieldContentSetProviderResource>
+			_repeatableFieldContentSetProviderResourceComponentServiceObjects;
 	private static ComponentServiceObjects<SitePageResource>
 		_sitePageResourceComponentServiceObjects;
 	private static ComponentServiceObjects<StructuredContentResource>
@@ -8033,4 +8140,4 @@ public class Query {
 	private com.liferay.portal.kernel.model.User _user;
 
 }
-// LIFERAY-REST-BUILDER-HASH:999985096
+// LIFERAY-REST-BUILDER-HASH:-1136002190

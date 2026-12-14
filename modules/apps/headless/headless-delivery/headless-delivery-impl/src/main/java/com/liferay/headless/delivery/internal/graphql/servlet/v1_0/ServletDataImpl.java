@@ -32,6 +32,7 @@ import com.liferay.headless.delivery.internal.resource.v1_0.MessageBoardSectionR
 import com.liferay.headless.delivery.internal.resource.v1_0.MessageBoardThreadResourceImpl;
 import com.liferay.headless.delivery.internal.resource.v1_0.NavigationMenuResourceImpl;
 import com.liferay.headless.delivery.internal.resource.v1_0.RelatedContentSetProviderResourceImpl;
+import com.liferay.headless.delivery.internal.resource.v1_0.RepeatableFieldContentSetProviderResourceImpl;
 import com.liferay.headless.delivery.internal.resource.v1_0.SitePageResourceImpl;
 import com.liferay.headless.delivery.internal.resource.v1_0.StructuredContentFolderResourceImpl;
 import com.liferay.headless.delivery.internal.resource.v1_0.StructuredContentResourceImpl;
@@ -63,6 +64,7 @@ import com.liferay.headless.delivery.resource.v1_0.MessageBoardSectionResource;
 import com.liferay.headless.delivery.resource.v1_0.MessageBoardThreadResource;
 import com.liferay.headless.delivery.resource.v1_0.NavigationMenuResource;
 import com.liferay.headless.delivery.resource.v1_0.RelatedContentSetProviderResource;
+import com.liferay.headless.delivery.resource.v1_0.RepeatableFieldContentSetProviderResource;
 import com.liferay.headless.delivery.resource.v1_0.SitePageResource;
 import com.liferay.headless.delivery.resource.v1_0.StructuredContentFolderResource;
 import com.liferay.headless.delivery.resource.v1_0.StructuredContentResource;
@@ -142,6 +144,9 @@ public class ServletDataImpl implements ServletData {
 			_navigationMenuResourceComponentServiceObjects);
 		Mutation.setRelatedContentSetProviderResourceComponentServiceObjects(
 			_relatedContentSetProviderResourceComponentServiceObjects);
+		Mutation.
+			setRepeatableFieldContentSetProviderResourceComponentServiceObjects(
+				_repeatableFieldContentSetProviderResourceComponentServiceObjects);
 		Mutation.setSitePageResourceComponentServiceObjects(
 			_sitePageResourceComponentServiceObjects);
 		Mutation.setStructuredContentResourceComponentServiceObjects(
@@ -205,6 +210,9 @@ public class ServletDataImpl implements ServletData {
 			_navigationMenuResourceComponentServiceObjects);
 		Query.setRelatedContentSetProviderResourceComponentServiceObjects(
 			_relatedContentSetProviderResourceComponentServiceObjects);
+		Query.
+			setRepeatableFieldContentSetProviderResourceComponentServiceObjects(
+				_repeatableFieldContentSetProviderResourceComponentServiceObjects);
 		Query.setSitePageResourceComponentServiceObjects(
 			_sitePageResourceComponentServiceObjects);
 		Query.setStructuredContentResourceComponentServiceObjects(
@@ -1504,6 +1512,11 @@ public class ServletDataImpl implements ServletData {
 							RelatedContentSetProviderResourceImpl.class,
 							"postSiteRelatedContentSetProvidersPageExportBatch"));
 					put(
+						"mutation#createSiteRepeatableFieldContentSetProvidersPageExportBatch",
+						new ObjectValuePair<>(
+							RepeatableFieldContentSetProviderResourceImpl.class,
+							"postSiteRepeatableFieldContentSetProvidersPageExportBatch"));
+					put(
 						"mutation#createSiteSitePage",
 						new ObjectValuePair<>(
 							SitePageResourceImpl.class, "postSiteSitePage"));
@@ -2551,6 +2564,11 @@ public class ServletDataImpl implements ServletData {
 							RelatedContentSetProviderResourceImpl.class,
 							"getSiteRelatedContentSetProvidersPage"));
 					put(
+						"query#repeatableFieldContentSetProviders",
+						new ObjectValuePair<>(
+							RepeatableFieldContentSetProviderResourceImpl.class,
+							"getSiteRepeatableFieldContentSetProvidersPage"));
+					put(
 						"query#sitePage",
 						new ObjectValuePair<>(
 							SitePageResourceImpl.class, "getSiteSitePage"));
@@ -3145,6 +3163,10 @@ public class ServletDataImpl implements ServletData {
 		_relatedContentSetProviderResourceComponentServiceObjects;
 
 	@Reference(scope = ReferenceScope.PROTOTYPE_REQUIRED)
+	private ComponentServiceObjects<RepeatableFieldContentSetProviderResource>
+		_repeatableFieldContentSetProviderResourceComponentServiceObjects;
+
+	@Reference(scope = ReferenceScope.PROTOTYPE_REQUIRED)
 	private ComponentServiceObjects<SitePageResource>
 		_sitePageResourceComponentServiceObjects;
 
@@ -3173,4 +3195,4 @@ public class ServletDataImpl implements ServletData {
 		_contentSetElementResourceComponentServiceObjects;
 
 }
-// LIFERAY-REST-BUILDER-HASH:-1513900325
+// LIFERAY-REST-BUILDER-HASH:-1147716241
