@@ -14,6 +14,12 @@
 	width: 100%;
 }
 
+.leaflet-tooltip.object-field__location-tooltip {
+	max-width: 14.5rem;
+	white-space: normal;
+	width: max-content;
+}
+
 .object-field__location-suggestion .mark {
 	padding: 0;
 }
