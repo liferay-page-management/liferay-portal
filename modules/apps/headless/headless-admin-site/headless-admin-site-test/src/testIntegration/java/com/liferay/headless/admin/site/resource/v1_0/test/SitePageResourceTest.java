@@ -2384,6 +2384,36 @@ public class SitePageResourceTest extends BaseSitePageResourceTestCase {
 		return postSitePage;
 	}
 
+	private SitePage _putSiteSitePageWithContentPageSpecifications()
+		throws Exception {
+
+		SitePage sitePage = _getRandomSitePage(SitePage.Type.CONTENT_PAGE);
+
+		ContentPageSpecification draftContentPageSpecification =
+			PageSpecificationsTestUtil.getContentPageSpecification(
+				null, testGroup.getGroupId(),
+				PageSpecification.Status.APPROVED);
+
+		ContentPageSpecification publishedContentPageSpecification =
+			PageSpecificationsTestUtil.getContentPageSpecification(
+				draftContentPageSpecification.getExternalReferenceCode(),
+				testGroup.getGroupId(), PageSpecification.Status.APPROVED);
+
+		publishedContentPageSpecification.setExternalReferenceCode(
+			sitePage.getExternalReferenceCode());
+
+		sitePage.setPageSpecifications(
+			() -> new PageSpecification[] {
+				publishedContentPageSpecification, draftContentPageSpecification
+			});
+
+		sitePageResource.putSiteSitePage(
+			testGroup.getExternalReferenceCode(),
+			sitePage.getExternalReferenceCode(), false, sitePage);
+
+		return sitePage;
+	}
+
 	private ServiceRegistration<?> _registerLayoutModelListener(
 		ContentPageSpecification draftContentPageSpecification,
 		Set<Integer> draftLayoutStatuses,
@@ -6044,34 +6074,15 @@ public class SitePageResourceTest extends BaseSitePageResourceTestCase {
 	private void _testPutSiteSitePageWithPageSpecificationsWithDraftExternalReferenceCodeMismatch()
 		throws Exception {
 
-		SitePage sitePage = _getRandomSitePage(SitePage.Type.CONTENT_PAGE);
-
-		ContentPageSpecification draftContentPageSpecification =
-			PageSpecificationsTestUtil.getContentPageSpecification(
-				null, testGroup.getGroupId(),
-				PageSpecification.Status.APPROVED);
-
-		ContentPageSpecification publishedContentPageSpecification =
-			PageSpecificationsTestUtil.getContentPageSpecification(
-				draftContentPageSpecification.getExternalReferenceCode(),
-				testGroup.getGroupId(), PageSpecification.Status.APPROVED);
-
-		publishedContentPageSpecification.setExternalReferenceCode(
-			sitePage.getExternalReferenceCode());
-
-		sitePage.setPageSpecifications(
-			() -> new PageSpecification[] {
-				publishedContentPageSpecification, draftContentPageSpecification
-			});
-
-		sitePageResource.putSiteSitePage(
-			testGroup.getExternalReferenceCode(),
-			sitePage.getExternalReferenceCode(), false, sitePage);
+		SitePage sitePage = _putSiteSitePageWithContentPageSpecifications();
 
 		Layout layout = _layoutLocalService.getLayoutByExternalReferenceCode(
 			sitePage.getExternalReferenceCode(), testGroup.getGroupId());
 
 		Layout draftLayout = layout.fetchDraftLayout();
+
+		String draftLayoutExternalReferenceCode =
+			draftLayout.getExternalReferenceCode();
 
 		draftLayout.setExternalReferenceCode(RandomTestUtil.randomString());
 
@@ -6107,7 +6118,7 @@ public class SitePageResourceTest extends BaseSitePageResourceTestCase {
 		draftLayout = _layoutLocalService.getLayout(draftLayout.getPlid());
 
 		Assert.assertEquals(
-			draftContentPageSpecification.getExternalReferenceCode(),
+			draftLayoutExternalReferenceCode,
 			draftLayout.getExternalReferenceCode());
 
 		defaultSegmentsExperience =
@@ -6122,34 +6133,15 @@ public class SitePageResourceTest extends BaseSitePageResourceTestCase {
 	private void _testPutSiteSitePageWithPageSpecificationsWithMissingDraftLayout()
 		throws Exception {
 
-		SitePage sitePage = _getRandomSitePage(SitePage.Type.CONTENT_PAGE);
-
-		ContentPageSpecification draftContentPageSpecification =
-			PageSpecificationsTestUtil.getContentPageSpecification(
-				null, testGroup.getGroupId(),
-				PageSpecification.Status.APPROVED);
-
-		ContentPageSpecification publishedContentPageSpecification =
-			PageSpecificationsTestUtil.getContentPageSpecification(
-				draftContentPageSpecification.getExternalReferenceCode(),
-				testGroup.getGroupId(), PageSpecification.Status.APPROVED);
-
-		publishedContentPageSpecification.setExternalReferenceCode(
-			sitePage.getExternalReferenceCode());
-
-		sitePage.setPageSpecifications(
-			() -> new PageSpecification[] {
-				publishedContentPageSpecification, draftContentPageSpecification
-			});
-
-		sitePageResource.putSiteSitePage(
-			testGroup.getExternalReferenceCode(),
-			sitePage.getExternalReferenceCode(), false, sitePage);
+		SitePage sitePage = _putSiteSitePageWithContentPageSpecifications();
 
 		Layout layout = _layoutLocalService.getLayoutByExternalReferenceCode(
 			sitePage.getExternalReferenceCode(), testGroup.getGroupId());
 
 		Layout draftLayout = layout.fetchDraftLayout();
+
+		String draftLayoutExternalReferenceCode =
+			draftLayout.getExternalReferenceCode();
 
 		SegmentsExperience defaultSegmentsExperience =
 			_segmentsExperienceLocalService.fetchDefaultSegmentsExperience(
@@ -6183,7 +6175,7 @@ public class SitePageResourceTest extends BaseSitePageResourceTestCase {
 		draftLayout = layout.fetchDraftLayout();
 
 		Assert.assertEquals(
-			draftContentPageSpecification.getExternalReferenceCode(),
+			draftLayoutExternalReferenceCode,
 			draftLayout.getExternalReferenceCode());
 
 		defaultSegmentsExperience =
