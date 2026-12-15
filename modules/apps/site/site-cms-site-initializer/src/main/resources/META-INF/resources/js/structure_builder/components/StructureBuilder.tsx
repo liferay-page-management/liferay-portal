@@ -18,6 +18,7 @@ import CacheContextProvider from '../contexts/CacheContext';
 import StateContextProvider, {useSelector} from '../contexts/StateContext';
 import selectStructureId from '../selectors/selectStructureId';
 import selectStructureStatus from '../selectors/selectStructureStatus';
+import {SchemaOrgType} from '../types/SchemaOrgType';
 import {SystemFieldNames} from '../types/SystemFieldNames';
 import buildState from '../utils/buildState';
 import HelpButton from './HelpButton';
@@ -29,11 +30,13 @@ import Settings from './settings/Settings';
 export default function StructureBuilder({
 	config,
 	defaultLanguageLabels,
+	layoutSEOStructuredDataTypes: schemaOrgTypes,
 	state,
 	systemObjectFieldNames: systemFieldNames,
 }: {
 	config: Config;
 	defaultLanguageLabels: DefaultLanguageLabels;
+	layoutSEOStructuredDataTypes?: SchemaOrgType[];
 	state: {
 		baseObjectDefinition?: ObjectDefinition | null;
 		mainObjectDefinition: ObjectDefinition;
@@ -42,7 +45,7 @@ export default function StructureBuilder({
 	};
 	systemObjectFieldNames: SystemFieldNames;
 }) {
-	initializeConfig(config);
+	initializeConfig({...config, schemaOrgTypes});
 
 	return (
 		<StateContextProvider

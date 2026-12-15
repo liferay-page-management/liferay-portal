@@ -8,6 +8,10 @@ import {render, screen} from '@testing-library/react';
 import React from 'react';
 
 import StructureSettings from '../../../../src/main/resources/META-INF/resources/js/structure_builder/components/settings/StructureSettings';
+import {
+	Config,
+	initializeConfig,
+} from '../../../../src/main/resources/META-INF/resources/js/structure_builder/config';
 import {StructureType} from '../../../../src/main/resources/META-INF/resources/js/structure_builder/types/Structure';
 import {MockCacheProvider} from '../mocks/MockCacheProvider';
 import {DEFAULT_STRUCTURE, MockStateProvider} from '../mocks/MockStateProvider';
@@ -34,6 +38,30 @@ const renderComponent = ({
 };
 
 describe('StructureSettings', () => {
+	afterEach(() => {
+		initializeConfig({} as Config);
+	});
+
+	it('renders the Schema.org tab only when there are Schema.org types', () => {
+		const {unmount} = renderComponent();
+
+		expect(
+			screen.queryByRole('tab', {name: 'schema.org'})
+		).not.toBeInTheDocument();
+
+		unmount();
+
+		initializeConfig({
+			schemaOrgTypes: [{name: 'Event', properties: []}],
+		} as Partial<Config> as Config);
+
+		renderComponent();
+
+		expect(
+			screen.getByRole('tab', {name: 'schema.org'})
+		).toBeInTheDocument();
+	});
+
 	it('renders a Content label when the structure is a content type', () => {
 		renderComponent();
 

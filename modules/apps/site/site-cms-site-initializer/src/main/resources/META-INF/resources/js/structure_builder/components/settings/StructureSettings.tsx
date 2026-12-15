@@ -10,6 +10,7 @@ import ClayTabs from '@clayui/tabs';
 import React, {useEffect, useState} from 'react';
 
 import focusInvalidElement from '../../../common/utils/focusInvalidElement';
+import {config} from '../../config';
 import {useCache} from '../../contexts/CacheContext';
 import {useSelector, useStateDispatch} from '../../contexts/StateContext';
 import selectErrors from '../../selectors/selectErrors';
@@ -22,6 +23,7 @@ import Input from '../Input';
 import {LocalizedInput} from '../LocalizedInput';
 import SlugInput from '../SlugInput';
 import SpacesSelector from '../SpacesSelector';
+import SchemaOrgTab from './SchemaOrgTab';
 import WorkflowTab from './WorkflowTab';
 
 const STRUCTURE_TYPES = {
@@ -40,6 +42,8 @@ export default function StructureSettings() {
 	const {data: objectDefinitions} = useCache('object-definitions');
 
 	const [activeTab, setActiveTab] = useState(0);
+
+	const showSchemaOrgTab = Boolean(config.schemaOrgTypes?.length);
 
 	useEffect(() => {
 		focusInvalidElement();
@@ -95,6 +99,12 @@ export default function StructureSettings() {
 					<ClayTabs.Item>
 						{Liferay.Language.get('workflow')}
 					</ClayTabs.Item>
+
+					{showSchemaOrgTab ? (
+						<ClayTabs.Item>
+							{Liferay.Language.get('schema.org')}
+						</ClayTabs.Item>
+					) : null}
 				</ClayTabs.List>
 
 				<ClayTabs.Panels fade>
@@ -105,6 +115,12 @@ export default function StructureSettings() {
 					<ClayTabs.TabPane className="px-0">
 						<WorkflowTab />
 					</ClayTabs.TabPane>
+
+					{showSchemaOrgTab ? (
+						<ClayTabs.TabPane className="px-0">
+							<SchemaOrgTab />
+						</ClayTabs.TabPane>
+					) : null}
 				</ClayTabs.Panels>
 			</ClayTabs>
 		</ClayLayout.ContainerFluid>
