@@ -23,6 +23,7 @@ import com.liferay.headless.admin.site.internal.resource.v1_0.util.LayoutUtil;
 import com.liferay.headless.admin.site.internal.resource.v1_0.util.NavigationSettingsUtil;
 import com.liferay.headless.admin.site.internal.resource.v1_0.util.OpenGraphSettingsUtil;
 import com.liferay.headless.admin.site.internal.resource.v1_0.util.SEOSettingsUtil;
+import com.liferay.layout.constants.LayoutTypeSettingsConstants;
 import com.liferay.layout.seo.model.LayoutSEOEntry;
 import com.liferay.layout.seo.model.LayoutSEOEntryCustomMetaTag;
 import com.liferay.layout.seo.service.LayoutSEOEntryLocalService;
@@ -292,6 +293,17 @@ public class SitePageDTOConverter implements DTOConverter<Layout, SitePage> {
 		contentPageSettings.setDefaultAssetPublisherPortletId(
 			() -> layout.getTypeSettingsProperty(
 				LayoutTypePortletConstants.DEFAULT_ASSET_PUBLISHER_PORTLET_ID));
+		contentPageSettings.setMarkdownEnabled(
+			() -> {
+				String markdownEnabled = layout.getTypeSettingsProperty(
+					LayoutTypeSettingsConstants.KEY_MARKDOWN_ENABLED);
+
+				if (Validator.isNull(markdownEnabled)) {
+					return null;
+				}
+
+				return GetterUtil.getBoolean(markdownEnabled);
+			});
 		contentPageSettings.setOpenGraphSettings(
 			() -> OpenGraphSettingsUtil.getOpenGraphSettings(layoutSEOEntry));
 		contentPageSettings.setSeoSettings(
