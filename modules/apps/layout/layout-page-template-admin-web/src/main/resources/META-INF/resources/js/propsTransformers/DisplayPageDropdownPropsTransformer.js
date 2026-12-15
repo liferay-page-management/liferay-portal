@@ -220,6 +220,7 @@ export default function DisplayPageDropdownPropsTransformer({
 	additionalProps,
 	inputName,
 	inputValue,
+	items,
 	portletNamespace,
 	title,
 	...otherProps
@@ -256,6 +257,7 @@ export default function DisplayPageDropdownPropsTransformer({
 			'name': inputName,
 			'value': inputValue,
 		},
+		items: items?.map(updateItem),
 		title,
 	};
 }

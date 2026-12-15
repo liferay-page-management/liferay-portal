@@ -93,7 +93,8 @@ DisplayPageManagementToolbarDisplayContext displayPageManagementToolbarDisplayCo
 						<c:when test="<%= curLayoutPageTemplateCollection != null %>">
 
 							<%
-							row.setCssClass("card-page-item card-page-item-directory " + row.getCssClass());
+							DisplayPageTemplateCollectionHorizontalCard displayPageTemplateCollectionHorizontalCard = new DisplayPageTemplateCollectionHorizontalCard(curLayoutPageTemplateCollection, renderRequest, renderResponse, searchContainer.getRowChecker());
+
 							row.setData(
 								HashMapBuilder.<String, Object>put(
 									"actions", displayPageManagementToolbarDisplayContext.getAvailableLayoutPageTemplateCollectionActions(curLayoutPageTemplateCollection)
@@ -101,18 +102,87 @@ DisplayPageManagementToolbarDisplayContext displayPageManagementToolbarDisplayCo
 							row.setPrimaryKey(String.valueOf(curLayoutPageTemplateCollection.getLayoutPageTemplateCollectionId()));
 							%>
 
-							<liferay-ui:search-container-column-text
-								colspan="<%= 2 %>"
-							>
-								<clay:horizontal-card
-									horizontalCard="<%= new DisplayPageTemplateCollectionHorizontalCard (curLayoutPageTemplateCollection, renderRequest, renderResponse, searchContainer.getRowChecker()) %>"
-									propsTransformer="{LayoutPageTemplateCollectionPropsTransformer} from layout-page-template-admin-web"
-								/>
-							</liferay-ui:search-container-column-text>
+							<c:choose>
+								<c:when test='<%= Objects.equals(displayPageDisplayContext.getDisplayStyle(), "descriptive") %>'>
+									<liferay-ui:search-container-column-icon
+										icon="folder"
+										toggleRowChecker="<%= true %>"
+									/>
+
+									<liferay-ui:search-container-column-text
+										colspan="<%= 2 %>"
+									>
+										<div class="h5 text-break">
+											<clay:link
+												cssClass="font-weight-bold"
+												href="<%= displayPageTemplateCollectionHorizontalCard.getHref() %>"
+												label="<%= displayPageTemplateCollectionHorizontalCard.getTitle() %>"
+												translated="<%= false %>"
+											/>
+										</div>
+									</liferay-ui:search-container-column-text>
+
+									<liferay-ui:search-container-column-text>
+										<clay:dropdown-actions
+											aria-label='<%= LanguageUtil.get(request, "show-actions") %>'
+											dropdownItems="<%= displayPageTemplateCollectionHorizontalCard.getActionDropdownItems() %>"
+											propsTransformer="{LayoutPageTemplateCollectionPropsTransformer} from layout-page-template-admin-web"
+										/>
+									</liferay-ui:search-container-column-text>
+								</c:when>
+								<c:when test='<%= Objects.equals(displayPageDisplayContext.getDisplayStyle(), "list") %>'>
+									<liferay-ui:search-container-column-text
+										cssClass="table-cell-expand text-break"
+										name="name"
+									>
+										<clay:icon
+											cssClass="mr-2 text-secondary"
+											symbol="folder"
+										/>
+
+										<clay:link
+											href="<%= displayPageTemplateCollectionHorizontalCard.getHref() %>"
+											label="<%= displayPageTemplateCollectionHorizontalCard.getTitle() %>"
+											translated="<%= false %>"
+										/>
+									</liferay-ui:search-container-column-text>
+
+									<liferay-ui:search-container-column-text
+										cssClass="table-cell-expand"
+										name="type"
+										value="<%= StringPool.DASH %>"
+									/>
+
+									<liferay-ui:search-container-column-text>
+										<clay:dropdown-actions
+											aria-label='<%= LanguageUtil.get(request, "show-actions") %>'
+											dropdownItems="<%= displayPageTemplateCollectionHorizontalCard.getActionDropdownItems() %>"
+											propsTransformer="{LayoutPageTemplateCollectionPropsTransformer} from layout-page-template-admin-web"
+										/>
+									</liferay-ui:search-container-column-text>
+								</c:when>
+								<c:otherwise>
+
+									<%
+									row.setCssClass("card-page-item card-page-item-directory " + row.getCssClass());
+									%>
+
+									<liferay-ui:search-container-column-text
+										colspan="<%= 2 %>"
+									>
+										<clay:horizontal-card
+											horizontalCard="<%= displayPageTemplateCollectionHorizontalCard %>"
+											propsTransformer="{LayoutPageTemplateCollectionPropsTransformer} from layout-page-template-admin-web"
+										/>
+									</liferay-ui:search-container-column-text>
+								</c:otherwise>
+							</c:choose>
 						</c:when>
 						<c:when test="<%= curLayoutPageTemplateEntry != null %>">
 
 							<%
+							DisplayPageVerticalCard displayPageVerticalCard = new DisplayPageVerticalCard(displayPageDisplayContext.isAllowedMappedContentType(curLayoutPageTemplateEntry), curLayoutPageTemplateEntry, displayPageDisplayContext.existsMappedContentType(curLayoutPageTemplateEntry), renderRequest, renderResponse, searchContainer.getRowChecker());
+
 							row.setData(
 								HashMapBuilder.<String, Object>put(
 									"actions", displayPageManagementToolbarDisplayContext.getAvailableLayoutPageTemplateEntryActions(curLayoutPageTemplateEntry)
@@ -120,25 +190,115 @@ DisplayPageManagementToolbarDisplayContext displayPageManagementToolbarDisplayCo
 							row.setPrimaryKey(String.valueOf(curLayoutPageTemplateEntry.getLayoutPageTemplateEntryId()));
 							%>
 
-							<liferay-ui:search-container-column-text>
-								<clay:vertical-card
-									additionalProps='<%=
-										HashMapBuilder.<String, Object>put(
-											"mappingTypes", displayPageDisplayContext.getMappingTypesJSONArray()
-										).build()
-									%>'
-									propsTransformer="{DisplayPageDropdownPropsTransformer} from layout-page-template-admin-web"
-									verticalCard="<%= new DisplayPageVerticalCard(displayPageDisplayContext.isAllowedMappedContentType(curLayoutPageTemplateEntry), curLayoutPageTemplateEntry, displayPageDisplayContext.existsMappedContentType(curLayoutPageTemplateEntry), renderRequest, renderResponse, searchContainer.getRowChecker()) %>"
-								/>
-							</liferay-ui:search-container-column-text>
+							<c:choose>
+								<c:when test='<%= Objects.equals(displayPageDisplayContext.getDisplayStyle(), "descriptive") %>'>
+									<liferay-ui:search-container-column-icon
+										icon="page"
+										toggleRowChecker="<%= true %>"
+									/>
+
+									<liferay-ui:search-container-column-text
+										colspan="<%= 2 %>"
+									>
+										<div class="h5 text-break">
+											<c:choose>
+												<c:when test="<%= Validator.isNotNull(displayPageVerticalCard.getHref()) %>">
+													<clay:link
+														cssClass="font-weight-bold"
+														href="<%= displayPageVerticalCard.getHref() %>"
+														label="<%= displayPageVerticalCard.getTitle() %>"
+														translated="<%= false %>"
+													/>
+												</c:when>
+												<c:otherwise>
+													<strong><%= HtmlUtil.escape(displayPageVerticalCard.getTitle()) %></strong>
+												</c:otherwise>
+											</c:choose>
+										</div>
+
+										<div class="h6 text-break text-default">
+											<%= HtmlUtil.escape(displayPageVerticalCard.getSubtitle()) %>
+										</div>
+									</liferay-ui:search-container-column-text>
+
+									<liferay-ui:search-container-column-text>
+										<clay:dropdown-actions
+											additionalProps='<%=
+												HashMapBuilder.<String, Object>put(
+													"mappingTypes", displayPageDisplayContext.getMappingTypesJSONArray()
+												).build()
+											%>'
+											aria-label='<%= LanguageUtil.get(request, "show-actions") %>'
+											dropdownItems="<%= displayPageVerticalCard.getActionDropdownItems() %>"
+											propsTransformer="{DisplayPageDropdownPropsTransformer} from layout-page-template-admin-web"
+										/>
+									</liferay-ui:search-container-column-text>
+								</c:when>
+								<c:when test='<%= Objects.equals(displayPageDisplayContext.getDisplayStyle(), "list") %>'>
+									<liferay-ui:search-container-column-text
+										cssClass="table-cell-expand text-break"
+										name="name"
+									>
+										<clay:icon
+											cssClass="mr-2 text-secondary"
+											symbol="page"
+										/>
+
+										<c:choose>
+											<c:when test="<%= Validator.isNotNull(displayPageVerticalCard.getHref()) %>">
+												<clay:link
+													href="<%= displayPageVerticalCard.getHref() %>"
+													label="<%= displayPageVerticalCard.getTitle() %>"
+													translated="<%= false %>"
+												/>
+											</c:when>
+											<c:otherwise>
+												<%= HtmlUtil.escape(displayPageVerticalCard.getTitle()) %>
+											</c:otherwise>
+										</c:choose>
+									</liferay-ui:search-container-column-text>
+
+									<liferay-ui:search-container-column-text
+										cssClass="table-cell-expand text-break"
+										name="type"
+										value="<%= HtmlUtil.escape(displayPageVerticalCard.getSubtitle()) %>"
+									/>
+
+									<liferay-ui:search-container-column-text>
+										<clay:dropdown-actions
+											additionalProps='<%=
+												HashMapBuilder.<String, Object>put(
+													"mappingTypes", displayPageDisplayContext.getMappingTypesJSONArray()
+												).build()
+											%>'
+											aria-label='<%= LanguageUtil.get(request, "show-actions") %>'
+											dropdownItems="<%= displayPageVerticalCard.getActionDropdownItems() %>"
+											propsTransformer="{DisplayPageDropdownPropsTransformer} from layout-page-template-admin-web"
+										/>
+									</liferay-ui:search-container-column-text>
+								</c:when>
+								<c:otherwise>
+									<liferay-ui:search-container-column-text>
+										<clay:vertical-card
+											additionalProps='<%=
+												HashMapBuilder.<String, Object>put(
+													"mappingTypes", displayPageDisplayContext.getMappingTypesJSONArray()
+												).build()
+											%>'
+											propsTransformer="{DisplayPageDropdownPropsTransformer} from layout-page-template-admin-web"
+											verticalCard="<%= displayPageVerticalCard %>"
+										/>
+									</liferay-ui:search-container-column-text>
+								</c:otherwise>
+							</c:choose>
 						</c:when>
 					</c:choose>
 				</liferay-ui:search-container-row>
 
 				<liferay-ui:search-iterator
-					displayStyle="icon"
+					displayStyle="<%= displayPageDisplayContext.getDisplayStyle() %>"
 					markupView="lexicon"
-					resultRowSplitter="<%= displayPageDisplayContext.isSearch() ? null : new LayoutPageTemplateResultRowSplitter() %>"
+					resultRowSplitter='<%= (displayPageDisplayContext.isSearch() || !Objects.equals(displayPageDisplayContext.getDisplayStyle(), "icon")) ? null : new LayoutPageTemplateResultRowSplitter() %>'
 				/>
 			</liferay-ui:search-container>
 		</aui:form>

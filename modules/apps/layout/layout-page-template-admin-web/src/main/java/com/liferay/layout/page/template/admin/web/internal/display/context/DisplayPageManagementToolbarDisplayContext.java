@@ -361,6 +361,16 @@ public class DisplayPageManagementToolbarDisplayContext
 	}
 
 	@Override
+	protected String getDisplayStyle() {
+		return _displayPageDisplayContext.getDisplayStyle();
+	}
+
+	@Override
+	protected String[] getDisplayViews() {
+		return new String[] {"icon", "descriptive", "list"};
+	}
+
+	@Override
 	protected String[] getOrderByKeys() {
 		return new String[] {"create-date", "modified-date", "name"};
 	}
