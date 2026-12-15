@@ -73,6 +73,27 @@ public class ContentPageSettings
 
 	protected String defaultAssetPublisherPortletId;
 
+	public Boolean getMarkdownEnabled() {
+		return markdownEnabled;
+	}
+
+	public void setMarkdownEnabled(Boolean markdownEnabled) {
+		this.markdownEnabled = markdownEnabled;
+	}
+
+	public void setMarkdownEnabled(
+		UnsafeSupplier<Boolean, Exception> markdownEnabledUnsafeSupplier) {
+
+		try {
+			markdownEnabled = markdownEnabledUnsafeSupplier.get();
+		}
+		catch (Exception e) {
+			throw new RuntimeException(e);
+		}
+	}
+
+	protected Boolean markdownEnabled;
+
 	public OpenGraphSettings getOpenGraphSettings() {
 		return openGraphSettings;
 	}
@@ -148,4 +169,4 @@ public class ContentPageSettings
 	}
 
 }
-// LIFERAY-REST-BUILDER-HASH:679253373
+// LIFERAY-REST-BUILDER-HASH:702374198
