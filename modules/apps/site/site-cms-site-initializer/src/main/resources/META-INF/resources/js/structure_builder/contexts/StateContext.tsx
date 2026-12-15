@@ -208,6 +208,11 @@ type SetRenamingItemUuidAction = {
 	uuid: Uuid;
 };
 
+type SetSchemaOrgDataAction = {
+	schemaOrgData: Structure['schemaOrgData'];
+	type: 'set-schema-org-data';
+};
+
 type SetSelectionAction = {
 	selection: State['selection'];
 	type: 'set-selection';
@@ -295,6 +300,7 @@ export type Action =
 	| RenameItemAction
 	| SaveStructureAction
 	| SetRenamingItemUuidAction
+	| SetSchemaOrgDataAction
 	| SetSelectionAction
 	| SetWorkflowAction
 	| StartOperationAction
@@ -792,6 +798,11 @@ function reducer(state: State, action: Action): State {
 			const {uuid} = action;
 
 			return {...state, renamingItemUuid: uuid};
+		}
+		case 'set-schema-org-data': {
+			const {schemaOrgData} = action;
+
+			return {...state, structure: {...state.structure, schemaOrgData}};
 		}
 		case 'set-selection': {
 			const {selection} = action;

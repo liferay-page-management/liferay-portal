@@ -17,6 +17,7 @@ export default function actionGeneratesChanges(actionType: Action['type']) {
 		case 'move-children':
 		case 'paste':
 		case 'rename-item':
+		case 'set-schema-org-data':
 		case 'set-workflow':
 		case 'ungroup':
 		case 'update-field':
