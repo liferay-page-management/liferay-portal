@@ -709,7 +709,6 @@ public class LayoutUtil {
 			"layoutSetPrototypeLayoutERC",
 			serviceContext.getAttribute(
 				"draftLayoutLayoutSetPrototypeLayoutERC"));
-
 		serviceContext.setUuid(null);
 
 		try {
