@@ -153,6 +153,51 @@ public class ContentPageSettings extends PageSettings implements Serializable {
 	private Supplier<String> _defaultAssetPublisherPortletIdSupplier;
 
 	@io.swagger.v3.oas.annotations.media.Schema(
+		description = "Whether this page can also be requested in Markdown format."
+	)
+	public Boolean getMarkdownEnabled() {
+		if (_markdownEnabledSupplier != null) {
+			markdownEnabled = _markdownEnabledSupplier.get();
+
+			_markdownEnabledSupplier = null;
+		}
+
+		return markdownEnabled;
+	}
+
+	public void setMarkdownEnabled(Boolean markdownEnabled) {
+		this.markdownEnabled = markdownEnabled;
+
+		_markdownEnabledSupplier = null;
+	}
+
+	@JsonIgnore
+	public void setMarkdownEnabled(
+		UnsafeSupplier<Boolean, Exception> markdownEnabledUnsafeSupplier) {
+
+		_markdownEnabledSupplier = () -> {
+			try {
+				return markdownEnabledUnsafeSupplier.get();
+			}
+			catch (RuntimeException runtimeException) {
+				throw runtimeException;
+			}
+			catch (Exception exception) {
+				throw new RuntimeException(exception);
+			}
+		};
+	}
+
+	@GraphQLField(
+		description = "Whether this page can also be requested in Markdown format."
+	)
+	@JsonProperty(access = JsonProperty.Access.READ_WRITE)
+	protected Boolean markdownEnabled;
+
+	@JsonIgnore
+	private Supplier<Boolean> _markdownEnabledSupplier;
+
+	@io.swagger.v3.oas.annotations.media.Schema(
 		description = "The page's Open Graph settings."
 	)
 	@Valid
@@ -305,6 +350,18 @@ public class ContentPageSettings extends PageSettings implements Serializable {
 			sb.append(_escape(defaultAssetPublisherPortletId));
 
 			sb.append("\"");
+		}
+
+		Boolean markdownEnabled = getMarkdownEnabled();
+
+		if (markdownEnabled != null) {
+			if (sb.length() > 1) {
+				sb.append(", ");
+			}
+
+			sb.append("\"markdownEnabled\": ");
+
+			sb.append(markdownEnabled);
 		}
 
 		OpenGraphSettings openGraphSettings = getOpenGraphSettings();
@@ -503,4 +560,4 @@ public class ContentPageSettings extends PageSettings implements Serializable {
 	private Map<String, Serializable> _extendedProperties;
 
 }
-// LIFERAY-REST-BUILDER-HASH:-1874836159
+// LIFERAY-REST-BUILDER-HASH:-894769139

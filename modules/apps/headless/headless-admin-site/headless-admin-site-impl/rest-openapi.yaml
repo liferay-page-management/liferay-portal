@@ -535,6 +535,11 @@ components:
                             description:
                                 The portlet ID of the asset publisher configured as the default for this page, if any.
                             type: string
+                        markdownEnabled:
+                            # @review
+                            description:
+                                Whether this page can also be requested in Markdown format.
+                            type: boolean
                         openGraphSettings:
                             $ref: "#/components/schemas/OpenGraphSettings"
                             # @review

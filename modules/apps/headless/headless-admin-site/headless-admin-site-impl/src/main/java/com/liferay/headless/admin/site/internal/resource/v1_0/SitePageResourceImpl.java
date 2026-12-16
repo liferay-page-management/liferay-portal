@@ -51,6 +51,7 @@ import com.liferay.headless.common.spi.util.GroupUtil;
 import com.liferay.info.item.InfoItemServiceRegistry;
 import com.liferay.layout.admin.constants.LayoutAdminPortletKeys;
 import com.liferay.layout.admin.kernel.model.LayoutTypePortletConstants;
+import com.liferay.layout.constants.LayoutTypeSettingsConstants;
 import com.liferay.layout.page.template.model.LayoutPageTemplateEntry;
 import com.liferay.layout.page.template.service.LayoutPageTemplateEntryLocalService;
 import com.liferay.layout.seo.model.LayoutSEOEntryCustomMetaTagProperty;
@@ -860,6 +861,14 @@ public class SitePageResourceImpl
 		return null;
 	}
 
+	private Boolean _getMarkdownEnabled(PageSettings pageSettings) {
+		if (pageSettings instanceof ContentPageSettings contentPageSettings) {
+			return contentPageSettings.getMarkdownEnabled();
+		}
+
+		return null;
+	}
+
 	private OpenGraphSettings _getOpenGraphSettings(PageSettings pageSettings) {
 		if (pageSettings == null) {
 			return null;
@@ -1122,6 +1131,14 @@ public class SitePageResourceImpl
 			unicodePropertiesWrapper.setProperty(
 				LayoutTypePortletConstants.DEFAULT_ASSET_PUBLISHER_PORTLET_ID,
 				defaultAssetPublisherPortletId);
+		}
+
+		Boolean markdownEnabled = _getMarkdownEnabled(pageSettings);
+
+		if (markdownEnabled != null) {
+			unicodePropertiesWrapper.setProperty(
+				LayoutTypeSettingsConstants.KEY_MARKDOWN_ENABLED,
+				String.valueOf(markdownEnabled));
 		}
 
 		if ((sitePage.getType() == SitePage.Type.CONTENT_PAGE) ||

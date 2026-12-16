@@ -87,6 +87,16 @@ public class ContentPageSettingsSerDes {
 			sb.append("\"");
 		}
 
+		if (contentPageSettings.getMarkdownEnabled() != null) {
+			if (sb.length() > 1) {
+				sb.append(", ");
+			}
+
+			sb.append("\"markdownEnabled\": ");
+
+			sb.append(contentPageSettings.getMarkdownEnabled());
+		}
+
 		if (contentPageSettings.getOpenGraphSettings() != null) {
 			if (sb.length() > 1) {
 				sb.append(", ");
@@ -191,6 +201,15 @@ public class ContentPageSettingsSerDes {
 					contentPageSettings.getDefaultAssetPublisherPortletId()));
 		}
 
+		if (contentPageSettings.getMarkdownEnabled() == null) {
+			map.put("markdownEnabled", null);
+		}
+		else {
+			map.put(
+				"markdownEnabled",
+				String.valueOf(contentPageSettings.getMarkdownEnabled()));
+		}
+
 		if (contentPageSettings.getOpenGraphSettings() == null) {
 			map.put("openGraphSettings", null);
 		}
@@ -269,6 +288,9 @@ public class ContentPageSettingsSerDes {
 
 				return false;
 			}
+			else if (Objects.equals(jsonParserFieldName, "markdownEnabled")) {
+				return false;
+			}
 			else if (Objects.equals(jsonParserFieldName, "openGraphSettings")) {
 				return false;
 			}
@@ -323,6 +345,12 @@ public class ContentPageSettingsSerDes {
 				if (jsonParserFieldValue != null) {
 					contentPageSettings.setDefaultAssetPublisherPortletId(
 						(String)jsonParserFieldValue);
+				}
+			}
+			else if (Objects.equals(jsonParserFieldName, "markdownEnabled")) {
+				if (jsonParserFieldValue != null) {
+					contentPageSettings.setMarkdownEnabled(
+						(Boolean)jsonParserFieldValue);
 				}
 			}
 			else if (Objects.equals(jsonParserFieldName, "openGraphSettings")) {
@@ -455,4 +483,4 @@ public class ContentPageSettingsSerDes {
 	}
 
 }
-// LIFERAY-REST-BUILDER-HASH:-844711376
+// LIFERAY-REST-BUILDER-HASH:31418332
