@@ -9,6 +9,7 @@ import com.liferay.dynamic.data.mapping.constants.DDMTemplateConstants;
 import com.liferay.dynamic.data.mapping.exception.TemplateNameException;
 import com.liferay.dynamic.data.mapping.exception.TemplateScriptException;
 import com.liferay.dynamic.data.mapping.model.DDMTemplate;
+import com.liferay.dynamic.data.mapping.service.DDMStructureService;
 import com.liferay.dynamic.data.mapping.service.DDMTemplateService;
 import com.liferay.info.item.provider.InfoItemFormProvider;
 import com.liferay.petra.string.StringPool;
@@ -29,6 +30,7 @@ import com.liferay.portal.kernel.template.TemplateConstants;
 import com.liferay.portal.kernel.template.TemplateHandler;
 import com.liferay.portal.kernel.template.TemplateHandlerRegistryUtil;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
+import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.Localization;
 import com.liferay.portal.kernel.util.ParamUtil;
@@ -44,6 +46,7 @@ import jakarta.portlet.ActionResponse;
 import java.util.Collections;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
@@ -84,6 +87,16 @@ public class AddTemplateEntryMVCActionCommand
 			DDMTemplate.class.getName(), actionRequest);
 
 		try {
+			long ddmStructureId = GetterUtil.getLong(infoItemFormVariationKey);
+
+			if (Objects.equals(
+					infoItemClassName,
+					"com.liferay.journal.model.JournalArticle") &&
+				(ddmStructureId > 0)) {
+
+				_ddmStructureService.getStructure(ddmStructureId);
+			}
+
 			DDMTemplate ddmTemplate = _ddmTemplateService.addTemplate(
 				null, serviceContext.getScopeGroupId(),
 				_portal.getClassNameId(TemplateEntry.class), 0,
@@ -177,6 +190,9 @@ public class AddTemplateEntryMVCActionCommand
 
 	private static final Log _log = LogFactoryUtil.getLog(
 		AddTemplateEntryMVCActionCommand.class);
+
+	@Reference
+	private DDMStructureService _ddmStructureService;
 
 	@Reference
 	private DDMTemplateService _ddmTemplateService;
