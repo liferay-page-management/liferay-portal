@@ -21,18 +21,30 @@ import com.liferay.portal.kernel.json.JSONFactoryUtil;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Layout;
+import com.liferay.portal.kernel.model.Role;
+import com.liferay.portal.kernel.model.RoleConstants;
+import com.liferay.portal.kernel.model.User;
+import com.liferay.portal.kernel.portlet.bridges.mvc.MVCRenderCommand;
 import com.liferay.portal.kernel.portlet.bridges.mvc.MVCResourceCommand;
+import com.liferay.portal.kernel.security.auth.PrincipalException;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
 import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.service.LayoutLocalService;
 import com.liferay.portal.kernel.service.PortletPreferencesLocalService;
+import com.liferay.portal.kernel.service.RoleLocalService;
+import com.liferay.portal.kernel.service.UserGroupRoleLocalService;
+import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.test.TestInfo;
+import com.liferay.portal.kernel.test.portlet.MockLiferayPortletRenderRequest;
+import com.liferay.portal.kernel.test.portlet.MockLiferayPortletRenderResponse;
 import com.liferay.portal.kernel.test.portlet.MockLiferayResourceRequest;
 import com.liferay.portal.kernel.test.portlet.MockLiferayResourceResponse;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
+import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.JavaConstants;
 import com.liferay.portal.kernel.util.LocaleUtil;
@@ -42,6 +54,8 @@ import com.liferay.portal.kernel.workflow.WorkflowConstants;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
+
+import jakarta.portlet.PortletException;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -94,6 +108,8 @@ public class GetLayoutActionsMVCResourceCommandTest {
 
 		_testGetActionDropdownItemsWithLayoutPortlet();
 		_testGetActionDropdownItemsWithMasterLayoutPortlet();
+		_testGetActionDropdownItemsWithSiteAdministratorOfOtherGroup();
+		_testGetActionDropdownItemsWithSiteAdministratorOfOtherGroupOrphanPortlets();
 	}
 
 	private void _assertActionDropdownItems(long plid, String... actions)
@@ -278,6 +294,74 @@ public class GetLayoutActionsMVCResourceCommandTest {
 		_assertNoOrphanWidgetsActionDropdownItem(layout.getPlid());
 	}
 
+	private void _testGetActionDropdownItemsWithSiteAdministratorOfOtherGroup()
+		throws Exception {
+
+		_otherGroup = GroupTestUtil.addGroup();
+
+		_user = UserTestUtil.addUser();
+
+		_userLocalService.addGroupUser(
+			_otherGroup.getGroupId(), _user.getUserId());
+
+		Role role = _roleLocalService.getRole(
+			TestPropsValues.getCompanyId(), RoleConstants.SITE_ADMINISTRATOR);
+
+		_userGroupRoleLocalService.addUserGroupRole(
+			_user.getUserId(), _otherGroup.getGroupId(), role.getRoleId());
+
+		Layout otherLayout = LayoutTestUtil.addTypeContentLayout(
+			_otherGroup, true, false);
+		Layout privateLayout = LayoutTestUtil.addTypeContentLayout(
+			_group, true, false);
+
+		UserTestUtil.setUser(_user);
+
+		List<String> actionDropdownItemLabels = _getActionDropdownItemLabels(
+			otherLayout.getPlid());
+
+		Assert.assertTrue(actionDropdownItemLabels.contains("Edit"));
+
+		PortletException portletException = Assert.assertThrows(
+			PortletException.class,
+			() -> _getActionDropdownItemLabels(privateLayout.getPlid()));
+
+		PrincipalException.MustHavePermission principalException =
+			(PrincipalException.MustHavePermission)portletException.getCause();
+
+		Assert.assertArrayEquals(
+			new String[] {ActionKeys.VIEW}, principalException.actionId);
+	}
+
+	private void _testGetActionDropdownItemsWithSiteAdministratorOfOtherGroupOrphanPortlets()
+		throws Exception {
+
+		MockLiferayPortletRenderRequest mockLiferayPortletRenderRequest =
+			new MockLiferayPortletRenderRequest();
+
+		mockLiferayPortletRenderRequest.setAttribute(
+			WebKeys.THEME_DISPLAY,
+			_getThemeDisplay(new MockHttpServletRequest()));
+
+		Layout privateLayout = LayoutTestUtil.addTypeContentLayout(
+			_group, true, false);
+
+		mockLiferayPortletRenderRequest.setParameter(
+			"selPlid", String.valueOf(privateLayout.getPlid()));
+
+		PortletException portletException = Assert.assertThrows(
+			PortletException.class,
+			() -> _mvcRenderCommand.render(
+				mockLiferayPortletRenderRequest,
+				new MockLiferayPortletRenderResponse()));
+
+		PrincipalException.MustHavePermission principalException =
+			(PrincipalException.MustHavePermission)portletException.getCause();
+
+		Assert.assertArrayEquals(
+			new String[] {ActionKeys.VIEW}, principalException.actionId);
+	}
+
 	@Inject
 	private CompanyLocalService _companyLocalService;
 
@@ -295,13 +379,31 @@ public class GetLayoutActionsMVCResourceCommandTest {
 	@Inject
 	private LayoutLocalService _layoutLocalService;
 
+	@Inject(filter = "mvc.command.name=/layout_admin/view_orphan_portlets")
+	private MVCRenderCommand _mvcRenderCommand;
+
 	@Inject(filter = "mvc.command.name=/layout_admin/get_layout_actions")
 	private MVCResourceCommand _mvcResourceCommand;
+
+	@DeleteAfterTestRun
+	private Group _otherGroup;
 
 	@Inject
 	private PortletPreferencesLocalService _portletPreferencesLocalService;
 
 	@Inject
 	private PortletRegistry _portletRegistry;
+
+	@Inject
+	private RoleLocalService _roleLocalService;
+
+	@DeleteAfterTestRun
+	private User _user;
+
+	@Inject
+	private UserGroupRoleLocalService _userGroupRoleLocalService;
+
+	@Inject
+	private UserLocalService _userLocalService;
 
 }
