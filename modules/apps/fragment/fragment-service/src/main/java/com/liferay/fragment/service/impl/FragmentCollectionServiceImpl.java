@@ -122,8 +122,17 @@ public class FragmentCollectionServiceImpl
 	public FragmentCollection fetchFragmentCollection(long fragmentCollectionId)
 		throws PortalException {
 
-		return fragmentCollectionLocalService.fetchFragmentCollection(
-			fragmentCollectionId);
+		FragmentCollection fragmentCollection =
+			fragmentCollectionLocalService.fetchFragmentCollection(
+				fragmentCollectionId);
+
+		if (fragmentCollection != null) {
+			_portletResourcePermission.check(
+				getPermissionChecker(), fragmentCollection.getGroupId(),
+				FragmentActionKeys.MANAGE_FRAGMENT_ENTRIES);
+		}
+
+		return fragmentCollection;
 	}
 
 	@Override
@@ -233,7 +242,12 @@ public class FragmentCollectionServiceImpl
 
 	@Override
 	public List<FragmentCollection> getFragmentCollections(
-		long groupId, boolean includeSystem) {
+			long groupId, boolean includeSystem)
+		throws PortalException {
+
+		_portletResourcePermission.check(
+			getPermissionChecker(), groupId,
+			FragmentActionKeys.MANAGE_FRAGMENT_ENTRIES);
 
 		return fragmentCollectionLocalService.getFragmentCollections(
 			groupId, includeSystem);
@@ -241,8 +255,13 @@ public class FragmentCollectionServiceImpl
 
 	@Override
 	public List<FragmentCollection> getFragmentCollections(
-		long groupId, boolean includeSystem, int start, int end,
-		OrderByComparator<FragmentCollection> orderByComparator) {
+			long groupId, boolean includeSystem, int start, int end,
+			OrderByComparator<FragmentCollection> orderByComparator)
+		throws PortalException {
+
+		_portletResourcePermission.check(
+			getPermissionChecker(), groupId,
+			FragmentActionKeys.MANAGE_FRAGMENT_ENTRIES);
 
 		return fragmentCollectionLocalService.getFragmentCollections(
 			groupId, includeSystem, start, end, orderByComparator);
@@ -250,7 +269,12 @@ public class FragmentCollectionServiceImpl
 
 	@Override
 	public List<FragmentCollection> getFragmentCollections(
-		long groupId, int start, int end) {
+			long groupId, int start, int end)
+		throws PortalException {
+
+		_portletResourcePermission.check(
+			getPermissionChecker(), groupId,
+			FragmentActionKeys.MANAGE_FRAGMENT_ENTRIES);
 
 		return fragmentCollectionLocalService.getFragmentCollections(
 			groupId, start, end);
@@ -258,8 +282,9 @@ public class FragmentCollectionServiceImpl
 
 	@Override
 	public List<FragmentCollection> getFragmentCollections(
-		long groupId, int start, int end,
-		OrderByComparator<FragmentCollection> orderByComparator) {
+			long groupId, int start, int end,
+			OrderByComparator<FragmentCollection> orderByComparator)
+		throws PortalException {
 
 		return getFragmentCollections(
 			groupId, false, start, end, orderByComparator);
@@ -267,8 +292,13 @@ public class FragmentCollectionServiceImpl
 
 	@Override
 	public List<FragmentCollection> getFragmentCollections(
-		long groupId, String name, boolean includeSystem, int start, int end,
-		OrderByComparator<FragmentCollection> orderByComparator) {
+			long groupId, String name, boolean includeSystem, int start,
+			int end, OrderByComparator<FragmentCollection> orderByComparator)
+		throws PortalException {
+
+		_portletResourcePermission.check(
+			getPermissionChecker(), groupId,
+			FragmentActionKeys.MANAGE_FRAGMENT_ENTRIES);
 
 		return fragmentCollectionLocalService.getFragmentCollections(
 			groupId, name, includeSystem, start, end, orderByComparator);
@@ -276,8 +306,9 @@ public class FragmentCollectionServiceImpl
 
 	@Override
 	public List<FragmentCollection> getFragmentCollections(
-		long groupId, String name, int start, int end,
-		OrderByComparator<FragmentCollection> orderByComparator) {
+			long groupId, String name, int start, int end,
+			OrderByComparator<FragmentCollection> orderByComparator)
+		throws PortalException {
 
 		return getFragmentCollections(
 			groupId, name, false, start, end, orderByComparator);
@@ -325,26 +356,39 @@ public class FragmentCollectionServiceImpl
 	}
 
 	@Override
-	public int getFragmentCollectionsCount(long groupId) {
+	public int getFragmentCollectionsCount(long groupId)
+		throws PortalException {
+
 		return getFragmentCollectionsCount(groupId, false);
 	}
 
 	@Override
-	public int getFragmentCollectionsCount(
-		long groupId, boolean includeSystem) {
+	public int getFragmentCollectionsCount(long groupId, boolean includeSystem)
+		throws PortalException {
+
+		_portletResourcePermission.check(
+			getPermissionChecker(), groupId,
+			FragmentActionKeys.MANAGE_FRAGMENT_ENTRIES);
 
 		return fragmentCollectionLocalService.getFragmentCollectionsCount(
 			groupId, includeSystem);
 	}
 
 	@Override
-	public int getFragmentCollectionsCount(long groupId, String name) {
+	public int getFragmentCollectionsCount(long groupId, String name)
+		throws PortalException {
+
 		return getFragmentCollectionsCount(groupId, name, false);
 	}
 
 	@Override
 	public int getFragmentCollectionsCount(
-		long groupId, String name, boolean includeSystem) {
+			long groupId, String name, boolean includeSystem)
+		throws PortalException {
+
+		_portletResourcePermission.check(
+			getPermissionChecker(), groupId,
+			FragmentActionKeys.MANAGE_FRAGMENT_ENTRIES);
 
 		return fragmentCollectionLocalService.getFragmentCollectionsCount(
 			groupId, name, includeSystem);

@@ -158,44 +158,50 @@ public class FragmentCollectionServiceUtil {
 	}
 
 	public static List<FragmentCollection> getFragmentCollections(
-		long groupId, boolean includeSystem) {
+			long groupId, boolean includeSystem)
+		throws PortalException {
 
 		return getService().getFragmentCollections(groupId, includeSystem);
 	}
 
 	public static List<FragmentCollection> getFragmentCollections(
-		long groupId, boolean includeSystem, int start, int end,
-		OrderByComparator<FragmentCollection> orderByComparator) {
+			long groupId, boolean includeSystem, int start, int end,
+			OrderByComparator<FragmentCollection> orderByComparator)
+		throws PortalException {
 
 		return getService().getFragmentCollections(
 			groupId, includeSystem, start, end, orderByComparator);
 	}
 
 	public static List<FragmentCollection> getFragmentCollections(
-		long groupId, int start, int end) {
+			long groupId, int start, int end)
+		throws PortalException {
 
 		return getService().getFragmentCollections(groupId, start, end);
 	}
 
 	public static List<FragmentCollection> getFragmentCollections(
-		long groupId, int start, int end,
-		OrderByComparator<FragmentCollection> orderByComparator) {
+			long groupId, int start, int end,
+			OrderByComparator<FragmentCollection> orderByComparator)
+		throws PortalException {
 
 		return getService().getFragmentCollections(
 			groupId, start, end, orderByComparator);
 	}
 
 	public static List<FragmentCollection> getFragmentCollections(
-		long groupId, String name, boolean includeSystem, int start, int end,
-		OrderByComparator<FragmentCollection> orderByComparator) {
+			long groupId, String name, boolean includeSystem, int start,
+			int end, OrderByComparator<FragmentCollection> orderByComparator)
+		throws PortalException {
 
 		return getService().getFragmentCollections(
 			groupId, name, includeSystem, start, end, orderByComparator);
 	}
 
 	public static List<FragmentCollection> getFragmentCollections(
-		long groupId, String name, int start, int end,
-		OrderByComparator<FragmentCollection> orderByComparator) {
+			long groupId, String name, int start, int end,
+			OrderByComparator<FragmentCollection> orderByComparator)
+		throws PortalException {
 
 		return getService().getFragmentCollections(
 			groupId, name, start, end, orderByComparator);
@@ -239,22 +245,28 @@ public class FragmentCollectionServiceUtil {
 			groupIds, name, start, end, orderByComparator);
 	}
 
-	public static int getFragmentCollectionsCount(long groupId) {
+	public static int getFragmentCollectionsCount(long groupId)
+		throws PortalException {
+
 		return getService().getFragmentCollectionsCount(groupId);
 	}
 
 	public static int getFragmentCollectionsCount(
-		long groupId, boolean includeSystem) {
+			long groupId, boolean includeSystem)
+		throws PortalException {
 
 		return getService().getFragmentCollectionsCount(groupId, includeSystem);
 	}
 
-	public static int getFragmentCollectionsCount(long groupId, String name) {
+	public static int getFragmentCollectionsCount(long groupId, String name)
+		throws PortalException {
+
 		return getService().getFragmentCollectionsCount(groupId, name);
 	}
 
 	public static int getFragmentCollectionsCount(
-		long groupId, String name, boolean includeSystem) {
+			long groupId, String name, boolean includeSystem)
+		throws PortalException {
 
 		return getService().getFragmentCollectionsCount(
 			groupId, name, includeSystem);

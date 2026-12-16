@@ -178,7 +178,8 @@ public class FragmentCollectionServiceWrapper
 
 	@Override
 	public java.util.List<FragmentCollection> getFragmentCollections(
-		long groupId, boolean includeSystem) {
+			long groupId, boolean includeSystem)
+		throws com.liferay.portal.kernel.exception.PortalException {
 
 		return _fragmentCollectionService.getFragmentCollections(
 			groupId, includeSystem);
@@ -186,9 +187,10 @@ public class FragmentCollectionServiceWrapper
 
 	@Override
 	public java.util.List<FragmentCollection> getFragmentCollections(
-		long groupId, boolean includeSystem, int start, int end,
-		com.liferay.portal.kernel.util.OrderByComparator<FragmentCollection>
-			orderByComparator) {
+			long groupId, boolean includeSystem, int start, int end,
+			com.liferay.portal.kernel.util.OrderByComparator<FragmentCollection>
+				orderByComparator)
+		throws com.liferay.portal.kernel.exception.PortalException {
 
 		return _fragmentCollectionService.getFragmentCollections(
 			groupId, includeSystem, start, end, orderByComparator);
@@ -196,7 +198,8 @@ public class FragmentCollectionServiceWrapper
 
 	@Override
 	public java.util.List<FragmentCollection> getFragmentCollections(
-		long groupId, int start, int end) {
+			long groupId, int start, int end)
+		throws com.liferay.portal.kernel.exception.PortalException {
 
 		return _fragmentCollectionService.getFragmentCollections(
 			groupId, start, end);
@@ -204,9 +207,10 @@ public class FragmentCollectionServiceWrapper
 
 	@Override
 	public java.util.List<FragmentCollection> getFragmentCollections(
-		long groupId, int start, int end,
-		com.liferay.portal.kernel.util.OrderByComparator<FragmentCollection>
-			orderByComparator) {
+			long groupId, int start, int end,
+			com.liferay.portal.kernel.util.OrderByComparator<FragmentCollection>
+				orderByComparator)
+		throws com.liferay.portal.kernel.exception.PortalException {
 
 		return _fragmentCollectionService.getFragmentCollections(
 			groupId, start, end, orderByComparator);
@@ -214,9 +218,11 @@ public class FragmentCollectionServiceWrapper
 
 	@Override
 	public java.util.List<FragmentCollection> getFragmentCollections(
-		long groupId, String name, boolean includeSystem, int start, int end,
-		com.liferay.portal.kernel.util.OrderByComparator<FragmentCollection>
-			orderByComparator) {
+			long groupId, String name, boolean includeSystem, int start,
+			int end,
+			com.liferay.portal.kernel.util.OrderByComparator<FragmentCollection>
+				orderByComparator)
+		throws com.liferay.portal.kernel.exception.PortalException {
 
 		return _fragmentCollectionService.getFragmentCollections(
 			groupId, name, includeSystem, start, end, orderByComparator);
@@ -224,9 +230,10 @@ public class FragmentCollectionServiceWrapper
 
 	@Override
 	public java.util.List<FragmentCollection> getFragmentCollections(
-		long groupId, String name, int start, int end,
-		com.liferay.portal.kernel.util.OrderByComparator<FragmentCollection>
-			orderByComparator) {
+			long groupId, String name, int start, int end,
+			com.liferay.portal.kernel.util.OrderByComparator<FragmentCollection>
+				orderByComparator)
+		throws com.liferay.portal.kernel.exception.PortalException {
 
 		return _fragmentCollectionService.getFragmentCollections(
 			groupId, name, start, end, orderByComparator);
@@ -280,27 +287,32 @@ public class FragmentCollectionServiceWrapper
 	}
 
 	@Override
-	public int getFragmentCollectionsCount(long groupId) {
+	public int getFragmentCollectionsCount(long groupId)
+		throws com.liferay.portal.kernel.exception.PortalException {
+
 		return _fragmentCollectionService.getFragmentCollectionsCount(groupId);
 	}
 
 	@Override
-	public int getFragmentCollectionsCount(
-		long groupId, boolean includeSystem) {
+	public int getFragmentCollectionsCount(long groupId, boolean includeSystem)
+		throws com.liferay.portal.kernel.exception.PortalException {
 
 		return _fragmentCollectionService.getFragmentCollectionsCount(
 			groupId, includeSystem);
 	}
 
 	@Override
-	public int getFragmentCollectionsCount(long groupId, String name) {
+	public int getFragmentCollectionsCount(long groupId, String name)
+		throws com.liferay.portal.kernel.exception.PortalException {
+
 		return _fragmentCollectionService.getFragmentCollectionsCount(
 			groupId, name);
 	}
 
 	@Override
 	public int getFragmentCollectionsCount(
-		long groupId, String name, boolean includeSystem) {
+			long groupId, String name, boolean includeSystem)
+		throws com.liferay.portal.kernel.exception.PortalException {
 
 		return _fragmentCollectionService.getFragmentCollectionsCount(
 			groupId, name, includeSystem);

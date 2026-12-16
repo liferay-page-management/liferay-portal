@@ -118,31 +118,37 @@ public interface FragmentCollectionService extends BaseService {
 
 	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
 	public List<FragmentCollection> getFragmentCollections(
-		long groupId, boolean includeSystem);
+			long groupId, boolean includeSystem)
+		throws PortalException;
 
 	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
 	public List<FragmentCollection> getFragmentCollections(
-		long groupId, boolean includeSystem, int start, int end,
-		OrderByComparator<FragmentCollection> orderByComparator);
+			long groupId, boolean includeSystem, int start, int end,
+			OrderByComparator<FragmentCollection> orderByComparator)
+		throws PortalException;
 
 	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
 	public List<FragmentCollection> getFragmentCollections(
-		long groupId, int start, int end);
+			long groupId, int start, int end)
+		throws PortalException;
 
 	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
 	public List<FragmentCollection> getFragmentCollections(
-		long groupId, int start, int end,
-		OrderByComparator<FragmentCollection> orderByComparator);
+			long groupId, int start, int end,
+			OrderByComparator<FragmentCollection> orderByComparator)
+		throws PortalException;
 
 	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
 	public List<FragmentCollection> getFragmentCollections(
-		long groupId, String name, boolean includeSystem, int start, int end,
-		OrderByComparator<FragmentCollection> orderByComparator);
+			long groupId, String name, boolean includeSystem, int start,
+			int end, OrderByComparator<FragmentCollection> orderByComparator)
+		throws PortalException;
 
 	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
 	public List<FragmentCollection> getFragmentCollections(
-		long groupId, String name, int start, int end,
-		OrderByComparator<FragmentCollection> orderByComparator);
+			long groupId, String name, int start, int end,
+			OrderByComparator<FragmentCollection> orderByComparator)
+		throws PortalException;
 
 	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
 	public List<FragmentCollection> getFragmentCollections(long[] groupIds);
@@ -168,17 +174,20 @@ public interface FragmentCollectionService extends BaseService {
 		OrderByComparator<FragmentCollection> orderByComparator);
 
 	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
-	public int getFragmentCollectionsCount(long groupId);
+	public int getFragmentCollectionsCount(long groupId) throws PortalException;
 
 	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
-	public int getFragmentCollectionsCount(long groupId, boolean includeSystem);
+	public int getFragmentCollectionsCount(long groupId, boolean includeSystem)
+		throws PortalException;
 
 	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
-	public int getFragmentCollectionsCount(long groupId, String name);
+	public int getFragmentCollectionsCount(long groupId, String name)
+		throws PortalException;
 
 	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
 	public int getFragmentCollectionsCount(
-		long groupId, String name, boolean includeSystem);
+			long groupId, String name, boolean includeSystem)
+		throws PortalException;
 
 	@Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
 	public int getFragmentCollectionsCount(long[] groupIds);
