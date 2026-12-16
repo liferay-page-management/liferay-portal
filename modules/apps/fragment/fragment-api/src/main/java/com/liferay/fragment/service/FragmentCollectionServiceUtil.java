@@ -328,4 +328,4 @@ public class FragmentCollectionServiceUtil {
 			FragmentCollectionService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1247180210
+// LIFERAY-SERVICE-BUILDER-HASH:1067951674

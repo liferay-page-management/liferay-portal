@@ -386,4 +386,4 @@ public class FragmentCollectionServiceWrapper
 	private FragmentCollectionService _fragmentCollectionService;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:900291428
+// LIFERAY-SERVICE-BUILDER-HASH:695236808

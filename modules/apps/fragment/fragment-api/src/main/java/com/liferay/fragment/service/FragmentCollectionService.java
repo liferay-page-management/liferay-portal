@@ -219,4 +219,4 @@ public interface FragmentCollectionService extends BaseService {
 		throws PortalException;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1181115310
+// LIFERAY-SERVICE-BUILDER-HASH:-98923594
