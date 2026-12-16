@@ -50,6 +50,16 @@ jest.mock(
 							name: 'location',
 							properties: [
 								{
+									name: 'address',
+									properties: [
+										{
+											fieldTypes: ['text'],
+											name: 'addressLocality',
+										},
+									],
+									type: 'PostalAddress',
+								},
+								{
 									fieldTypes: ['text'],
 									name: 'name',
 									required: true,
@@ -184,9 +194,12 @@ describe('SchemaOrgTab', () => {
 		).toEqual([
 			'schema.org-type',
 			'namerequired',
+			'addressLocality',
+			'namerequired',
 			'startDaterequired',
 			'description',
 			'image',
+			'name',
 		]);
 
 		expect(screen.queryByText('mapping-required')).not.toBeInTheDocument();
@@ -214,8 +227,9 @@ describe('SchemaOrgTab', () => {
 	it('stops asking for mappings once every required property is mapped', () => {
 		renderComponent({
 			mappings: {
-				name: {fieldUuid: TITLE.uuid},
-				startDate: {fieldUuid: START.uuid},
+				'location.name': {fieldUuid: VENUE.uuid},
+				'name': {fieldUuid: TITLE.uuid},
+				'startDate': {fieldUuid: START.uuid},
 			},
 			type: 'Event',
 		});
@@ -314,6 +328,50 @@ describe('SchemaOrgTab', () => {
 		);
 
 		expect(dispatch).not.toHaveBeenCalled();
+	});
+
+	it('maps the properties of a nested type under their parent', async () => {
+		const {dispatch} = renderComponent({mappings: {}, type: 'Event'});
+
+		expect(screen.getByText('Organization')).toBeInTheDocument();
+
+		await userEvent.click(
+			screen.getByRole('combobox', {name: 'organizer name'})
+		);
+		await userEvent.click(screen.getByRole('option', {name: 'Venue'}));
+
+		expect(dispatch).toHaveBeenCalledWith({
+			mapping: {fieldUuid: VENUE.uuid},
+			propertyPath: 'organizer.name',
+			type: 'set-schema-org-mapping',
+		});
+	});
+
+	it('maps the properties of a type nested in another nested type', async () => {
+		const {dispatch} = renderComponent({mappings: {}, type: 'Event'});
+
+		expect(screen.getByText('PostalAddress')).toBeInTheDocument();
+
+		await userEvent.click(
+			screen.getByRole('combobox', {
+				name: 'location address addressLocality',
+			})
+		);
+		await userEvent.click(screen.getByRole('option', {name: 'Venue'}));
+
+		expect(dispatch).toHaveBeenCalledWith({
+			mapping: {fieldUuid: VENUE.uuid},
+			propertyPath: 'location.address.addressLocality',
+			type: 'set-schema-org-mapping',
+		});
+	});
+
+	it('announces as required only the required property, not the types it is nested in', () => {
+		renderComponent({mappings: {}, type: 'Event'});
+
+		expect(
+			screen.getByRole('combobox', {name: 'location name required'})
+		).toBeInTheDocument();
 	});
 
 	it('shows a system property as generated instead of mappable', () => {
