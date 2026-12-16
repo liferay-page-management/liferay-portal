@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
  */
 
+import ClayAlert from '@clayui/alert';
 import {Option, Picker} from '@clayui/core';
 import ClayDropDown from '@clayui/drop-down';
 import ClayForm from '@clayui/form';
@@ -11,6 +12,7 @@ import ClayPanel from '@clayui/panel';
 import {openConfirmModal} from '@liferay/layout-js-components-web';
 import classNames from 'classnames';
 import {useId} from 'frontend-js-components-web';
+import {sub} from 'frontend-js-web';
 import React, {useState} from 'react';
 
 import RequiredMark from '../../../common/components/forms/RequiredMark';
@@ -18,6 +20,7 @@ import getLocalizedValue from '../../../common/utils/getLocalizedValue';
 import {config} from '../../config';
 import {useSelector, useStateDispatch} from '../../contexts/StateContext';
 import selectStructure from '../../selectors/selectStructure';
+import selectStructureLocalizedLabel from '../../selectors/selectStructureLocalizedLabel';
 import {SchemaOrgTypeProperty} from '../../types/SchemaOrgType';
 import {SchemaOrgData, SchemaOrgMapping} from '../../types/Structure';
 import {Field} from '../../utils/field';
@@ -40,6 +43,18 @@ const PICKER_MESSAGES = {
 	scrollToTopAriaLabel: Liferay.Language.get('scroll-to-top'),
 };
 
+const REQUIRED_PROPERTIES_MESSAGES: Record<string, string> = {
+	Event: Liferay.Language.get(
+		'without-them-entries-of-x-will-not-appear-as-event-rich-results'
+	),
+	JobPosting: Liferay.Language.get(
+		'without-them-entries-of-x-will-not-appear-as-job-listings'
+	),
+	Product: Liferay.Language.get(
+		'without-them-entries-of-x-will-not-appear-as-product-snippets'
+	),
+};
+
 const SYSTEM_PROPERTY_DESCRIPTIONS: Record<string, string> = {
 	author: Liferay.Language.get(
 		'this-value-is-generated-from-the-author-of-the-entry'
@@ -58,6 +73,12 @@ const SYSTEM_PROPERTY_DESCRIPTIONS: Record<string, string> = {
 	),
 };
 
+type PropertyRow = {
+	names: string[];
+	property: SchemaOrgTypeProperty;
+	required: boolean;
+};
+
 const MappingPickerTrigger = React.forwardRef<
 	HTMLButtonElement,
 	React.ButtonHTMLAttributes<HTMLButtonElement> & {showRequiredMark: boolean}
@@ -73,6 +94,7 @@ export default function SchemaOrgTab() {
 	const dispatch = useStateDispatch();
 
 	const structure = useSelector(selectStructure);
+	const structureLabel = useSelector(selectStructureLocalizedLabel);
 
 	const typeSelectId = useId();
 
@@ -149,6 +171,7 @@ export default function SchemaOrgTab() {
 					fields={getOwnFields(children)}
 					mappings={mappings}
 					properties={type.properties}
+					structureLabel={structureLabel}
 					typeName={type.name}
 				/>
 			) : (
@@ -166,13 +189,25 @@ function PropertyMappingPanel({
 	fields,
 	mappings,
 	properties,
+	structureLabel,
 	typeName,
 }: {
 	fields: Field[];
 	mappings: SchemaOrgData['mappings'];
 	properties: SchemaOrgTypeProperty[];
+	structureLabel: string;
 	typeName: string;
 }) {
+	const rows = getPropertyRows(properties);
+
+	const hasUnmappedRequiredProperty = rows.some(
+		({names, property, required}) =>
+			required &&
+			!property.properties &&
+			!property.system &&
+			!mappings[getSchemaOrgPropertyPath(names)]
+	);
+
 	return (
 		<ClayPanel
 			collapsable
@@ -186,11 +221,31 @@ function PropertyMappingPanel({
 			showCollapseIcon={true}
 		>
 			<ClayPanel.Body className="pt-3">
+				{hasUnmappedRequiredProperty ? (
+					<ClayAlert
+						displayType="warning"
+						role={null}
+						title={Liferay.Language.get(
+							'map-all-required-properties'
+						)}
+					>
+						{`${sub(
+							REQUIRED_PROPERTIES_MESSAGES[typeName] ??
+								Liferay.Language.get(
+									'without-them-entries-of-x-will-not-appear-as-rich-results'
+								),
+							structureLabel
+						)} ${Liferay.Language.get(
+							'the-json-ld-is-still-generated-with-the-properties-that-are-mapped'
+						)}`}
+					</ClayAlert>
+				) : null}
+
 				<PropertyList
 					fields={fields}
 					key={typeName}
 					mappings={mappings}
-					properties={properties}
+					rows={rows}
 				/>
 			</ClayPanel.Body>
 		</ClayPanel>
@@ -200,17 +255,17 @@ function PropertyMappingPanel({
 function PropertyList({
 	fields,
 	mappings,
-	properties,
+	rows,
 }: {
 	fields: Field[];
 	mappings: SchemaOrgData['mappings'];
-	properties: SchemaOrgTypeProperty[];
+	rows: PropertyRow[];
 }) {
 	const listId = useId();
 
 	return (
 		<ClayList showQuickActionsOnHover={false}>
-			{getPropertyRows(properties).map(({names, property, required}) => {
+			{rows.map(({names, property, required}) => {
 				const depth = names.length - 1;
 
 				const nameIds = names.map(
@@ -265,7 +320,7 @@ function getPropertyRows(
 	properties: SchemaOrgTypeProperty[],
 	parentNames: string[] = [],
 	parentRequired = true
-): {names: string[]; property: SchemaOrgTypeProperty; required: boolean}[] {
+): PropertyRow[] {
 	return [...properties]
 		.sort(
 			(property1, property2) =>

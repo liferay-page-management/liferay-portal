@@ -203,6 +203,15 @@ describe('SchemaOrgTab', () => {
 		]);
 
 		expect(screen.queryByText('mapping-required')).not.toBeInTheDocument();
+
+		expect(
+			screen.getByText('map-all-required-properties')
+		).toBeInTheDocument();
+		expect(
+			screen.getByText(
+				'without-them-entries-of-x-will-not-appear-as-event-rich-results the-json-ld-is-still-generated-with-the-properties-that-are-mapped'
+			)
+		).toBeInTheDocument();
 	});
 
 	it('asks for the mapping of a required property once its picker is closed without a selection', async () => {
@@ -224,6 +233,20 @@ describe('SchemaOrgTab', () => {
 		).not.toHaveAccessibleDescription();
 	});
 
+	it('warns while a required property of a nested type is unmapped', () => {
+		renderComponent({
+			mappings: {
+				name: {fieldUuid: TITLE.uuid},
+				startDate: {fieldUuid: START.uuid},
+			},
+			type: 'Event',
+		});
+
+		expect(
+			screen.getByText('map-all-required-properties')
+		).toBeInTheDocument();
+	});
+
 	it('stops asking for mappings once every required property is mapped', () => {
 		renderComponent({
 			mappings: {
@@ -234,6 +257,9 @@ describe('SchemaOrgTab', () => {
 			type: 'Event',
 		});
 
+		expect(
+			screen.queryByText('map-all-required-properties')
+		).not.toBeInTheDocument();
 		expect(screen.queryByText('mapping-required')).not.toBeInTheDocument();
 	});
 
