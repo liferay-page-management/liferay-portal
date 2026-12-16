@@ -91,4 +91,11 @@ $structureFieldsWidthMobile: 320px;
 	&__help-modal-shortcut {
 		flex-basis: 140px;
 	}
+
+	&__mapping-menu,
+	&__mapping-picker {
+		.reference-mark {
+			font-size: $input-label-reference-mark-font-size;
+		}
+	}
 }

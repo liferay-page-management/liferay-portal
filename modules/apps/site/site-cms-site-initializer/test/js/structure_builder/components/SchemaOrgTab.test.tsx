@@ -102,7 +102,7 @@ function buildField(label: string, type: FieldType = 'text'): Field {
 
 const COVER = buildField('Cover', 'upload');
 const START = buildField('Start', 'datetime');
-const TITLE = buildField('Title');
+const TITLE = {...buildField('Title'), required: true};
 const VENUE = buildField('Venue');
 
 function renderComponent(schemaOrgData?: Structure['schemaOrgData']) {
@@ -171,6 +171,162 @@ describe('SchemaOrgTab', () => {
 		).not.toBeInTheDocument();
 	});
 
+	it('lists the required properties first and warns while they are unmapped', () => {
+		renderComponent({
+			mappings: {name: {fieldUuid: TITLE.uuid}},
+			type: 'Event',
+		});
+
+		expect(
+			screen
+				.getAllByRole<HTMLButtonElement>('combobox')
+				.map((picker) => picker.labels[0].textContent)
+		).toEqual([
+			'schema.org-type',
+			'namerequired',
+			'startDaterequired',
+			'description',
+			'image',
+		]);
+
+		expect(screen.queryByText('mapping-required')).not.toBeInTheDocument();
+	});
+
+	it('asks for the mapping of a required property once its picker is closed without a selection', async () => {
+		renderComponent({mappings: {}, type: 'Event'});
+
+		const closePickerWithoutSelection = async (name: string) => {
+			await userEvent.click(screen.getByRole('combobox', {name}));
+			await userEvent.keyboard('{Escape}');
+		};
+
+		await closePickerWithoutSelection('description');
+		await closePickerWithoutSelection('startDate required');
+
+		expect(
+			screen.getByRole('combobox', {name: 'startDate required'})
+		).toHaveAccessibleDescription('mapping-required');
+		expect(
+			screen.getByLabelText('description')
+		).not.toHaveAccessibleDescription();
+	});
+
+	it('stops asking for mappings once every required property is mapped', () => {
+		renderComponent({
+			mappings: {
+				name: {fieldUuid: TITLE.uuid},
+				startDate: {fieldUuid: START.uuid},
+			},
+			type: 'Event',
+		});
+
+		expect(screen.queryByText('mapping-required')).not.toBeInTheDocument();
+	});
+
+	it('offers only the fields compatible with each property', async () => {
+		renderComponent({mappings: {}, type: 'Event'});
+
+		const getFieldLabels = async (name: string) => {
+			await userEvent.click(screen.getByRole('combobox', {name}));
+
+			const labels = screen
+				.getAllByRole('option')
+				.map((option) => option.textContent);
+
+			await userEvent.keyboard('{Escape}');
+
+			return labels;
+		};
+
+		expect(await getFieldLabels('startDate required')).toEqual([
+			'-- unmapped --',
+			'Start',
+		]);
+		expect(await getFieldLabels('image')).toEqual([
+			'-- unmapped --',
+			'Cover',
+		]);
+		expect(await getFieldLabels('description')).toEqual([
+			'-- unmapped --',
+			'Titlerequired',
+			'Venue',
+		]);
+	});
+
+	it('marks the required field in the picker once it is mapped', () => {
+		renderComponent({
+			mappings: {
+				description: {fieldUuid: TITLE.uuid},
+				name: {fieldUuid: VENUE.uuid},
+			},
+			type: 'Event',
+		});
+
+		expect(screen.getByLabelText('description')).toHaveTextContent(
+			'Titlerequired'
+		);
+		expect(
+			screen.getByRole('combobox', {name: 'name required'})
+		).toHaveTextContent(/^Venue$/);
+	});
+
+	it('maps a property to a field and unmaps it', async () => {
+		const {dispatch} = renderComponent({
+			mappings: {startDate: {fieldUuid: START.uuid}},
+			type: 'Event',
+		});
+
+		await userEvent.click(screen.getByLabelText('image'));
+		await userEvent.click(screen.getByRole('option', {name: 'Cover'}));
+
+		expect(dispatch).toHaveBeenLastCalledWith({
+			mapping: {fieldUuid: COVER.uuid},
+			propertyPath: 'image',
+			type: 'set-schema-org-mapping',
+		});
+
+		await userEvent.click(
+			screen.getByRole('combobox', {name: 'startDate required'})
+		);
+		await userEvent.click(
+			screen.getByRole('option', {name: '-- unmapped --'})
+		);
+
+		expect(dispatch).toHaveBeenLastCalledWith({
+			mapping: undefined,
+			propertyPath: 'startDate',
+			type: 'set-schema-org-mapping',
+		});
+	});
+
+	it('ignores the current option of a property when it is chosen again', async () => {
+		const {dispatch} = renderComponent({
+			mappings: {image: {fieldUuid: COVER.uuid}},
+			type: 'Event',
+		});
+
+		await userEvent.click(screen.getByLabelText('image'));
+		await userEvent.click(screen.getByRole('option', {name: 'Cover'}));
+
+		await userEvent.click(screen.getByLabelText('description'));
+		await userEvent.click(
+			screen.getByRole('option', {name: '-- unmapped --'})
+		);
+
+		expect(dispatch).not.toHaveBeenCalled();
+	});
+
+	it('shows a system property as generated instead of mappable', () => {
+		renderComponent({mappings: {}, type: 'Event'});
+
+		expect(
+			screen.getByText(
+				'this-value-is-generated-from-the-default-display-page'
+			)
+		).toBeInTheDocument();
+		expect(screen.queryByLabelText('url')).not.toBeInTheDocument();
+	});
+
 	it('keeps the compatible mappings when the type change is confirmed', async () => {
 		openConfirmModal.mockResolvedValue(true);
 
@@ -224,6 +380,21 @@ describe('SchemaOrgTab', () => {
 
 		expect(openConfirmModal).not.toHaveBeenCalled();
 		expect(dispatch).not.toHaveBeenCalled();
+	});
+
+	it('changes the type without confirmation when the mapped fields no longer exist', async () => {
+		const {dispatch} = renderComponent({
+			mappings: {image: {fieldUuid: getUuid()}},
+			type: 'Event',
+		});
+
+		await selectType('Article');
+
+		expect(openConfirmModal).not.toHaveBeenCalled();
+		expect(dispatch).toHaveBeenCalledWith({
+			schemaOrgData: {mappings: {}, type: 'Article'},
+			type: 'set-schema-org-data',
+		});
 	});
 
 	it('has no accessibility violations', async () => {

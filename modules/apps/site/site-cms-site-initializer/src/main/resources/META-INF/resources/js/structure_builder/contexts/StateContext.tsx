@@ -25,6 +25,7 @@ import {
 	ReferencedStructure,
 	RelatedContent,
 	RepeatableGroup,
+	SchemaOrgMapping,
 	Structure,
 	StructureChild,
 	StructureType,
@@ -213,6 +214,12 @@ type SetSchemaOrgDataAction = {
 	type: 'set-schema-org-data';
 };
 
+type SetSchemaOrgMappingAction = {
+	mapping?: SchemaOrgMapping;
+	propertyPath: string;
+	type: 'set-schema-org-mapping';
+};
+
 type SetSelectionAction = {
 	selection: State['selection'];
 	type: 'set-selection';
@@ -301,6 +308,7 @@ export type Action =
 	| SaveStructureAction
 	| SetRenamingItemUuidAction
 	| SetSchemaOrgDataAction
+	| SetSchemaOrgMappingAction
 	| SetSelectionAction
 	| SetWorkflowAction
 	| StartOperationAction
@@ -803,6 +811,30 @@ function reducer(state: State, action: Action): State {
 			const {schemaOrgData} = action;
 
 			return {...state, structure: {...state.structure, schemaOrgData}};
+		}
+		case 'set-schema-org-mapping': {
+			const {mapping, propertyPath} = action;
+
+			const {structure} = state;
+
+			if (!structure.schemaOrgData) {
+				return state;
+			}
+
+			const {[propertyPath]: _, ...mappings} =
+				structure.schemaOrgData.mappings;
+
+			if (mapping) {
+				mappings[propertyPath] = mapping;
+			}
+
+			return {
+				...state,
+				structure: {
+					...structure,
+					schemaOrgData: {...structure.schemaOrgData, mappings},
+				},
+			};
 		}
 		case 'set-selection': {
 			const {selection} = action;
