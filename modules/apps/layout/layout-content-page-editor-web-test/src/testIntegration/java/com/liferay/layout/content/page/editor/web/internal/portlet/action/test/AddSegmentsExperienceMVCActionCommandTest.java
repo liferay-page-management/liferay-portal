@@ -209,7 +209,13 @@ public class AddSegmentsExperienceMVCActionCommandTest {
 
 		List<String> fragmentDropZoneItemIds = new ArrayList<>();
 
-		for (String suffix : new String[] {"-deleted", "-drop-zone"}) {
+		for (String fragmentDropZoneId :
+				new String[] {
+					sourceFragmentEntryLink.getNamespace() + "-deleted",
+					sourceFragmentEntryLink.getNamespace() + "-drop-zone",
+					"dz-1"
+				}) {
+
 			FragmentDropZoneLayoutStructureItem
 				fragmentDropZoneLayoutStructureItem =
 					(FragmentDropZoneLayoutStructureItem)
@@ -218,7 +224,7 @@ public class AddSegmentsExperienceMVCActionCommandTest {
 								sourceLayoutStructureItem.getItemId(), 0);
 
 			fragmentDropZoneLayoutStructureItem.setFragmentDropZoneId(
-				sourceFragmentEntryLink.getNamespace() + suffix);
+				fragmentDropZoneId);
 
 			fragmentDropZoneItemIds.add(
 				fragmentDropZoneLayoutStructureItem.getItemId());
@@ -250,7 +256,7 @@ public class AddSegmentsExperienceMVCActionCommandTest {
 		Assert.assertEquals(
 			List.of(
 				targetFragmentEntryLink.getNamespace() + "-deleted",
-				targetFragmentEntryLink.getNamespace() + "-drop-zone"),
+				targetFragmentEntryLink.getNamespace() + "-drop-zone", "dz-1"),
 			TransformUtil.transform(
 				fragmentDropZoneItemIds,
 				fragmentDropZoneItemId -> {
