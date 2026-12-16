@@ -5,7 +5,7 @@
 
 // eslint-disable-next-line @liferay/portal/no-cross-module-deep-import
 import {checkAccessibility} from '@liferay/layout-js-components-web/test/__lib__/index';
-import {render, screen} from '@testing-library/react';
+import {render, screen, within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 
@@ -308,6 +308,24 @@ describe('SchemaOrgTab', () => {
 		expect(
 			screen.getByRole('combobox', {name: 'name required'})
 		).toHaveTextContent(/^Venue$/);
+	});
+
+	it('shows as mapped only the properties mapped to a field', () => {
+		renderComponent({
+			mappings: {startDate: {fieldUuid: START.uuid}},
+			type: 'Event',
+		});
+
+		const mappedRows = screen
+			.getAllByRole('listitem')
+			.filter((row) => within(row).queryByText('mapped'));
+
+		expect(mappedRows).toHaveLength(1);
+		expect(
+			within(mappedRows[0]).getByRole('combobox', {
+				name: 'startDate required',
+			})
+		).toBeInTheDocument();
 	});
 
 	it('maps a property to a field and unmaps it', async () => {

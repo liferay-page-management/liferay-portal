@@ -92,6 +92,27 @@ $structureFieldsWidthMobile: 320px;
 		flex-basis: 140px;
 	}
 
+	&__mapped-field {
+		.form-control {
+			background-color: $pink-l5;
+			border-color: $pink-l2;
+
+			&:active,
+			&:focus,
+			&:hover {
+				background-color: $pink-l5;
+			}
+		}
+
+		.form-feedback-indicator {
+			color: $pink-d2;
+		}
+
+		.form-feedback-item {
+			color: $pink-d3;
+		}
+	}
+
 	&__mapping-menu,
 	&__mapping-picker {
 		.reference-mark {

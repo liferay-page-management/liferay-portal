@@ -432,6 +432,7 @@ function PropertyMapping({
 			<ClayList.ItemField
 				className={classNames('w-50', {
 					'has-warning': mappingRequired,
+					'structure-builder__mapped-field': mappedFieldUuid,
 				})}
 			>
 				<Picker
@@ -491,12 +492,20 @@ function PropertyMapping({
 					) : null}
 				</Picker>
 
-				{mappingRequired ? (
+				{mappedFieldUuid || mappingRequired ? (
 					<ClayForm.FeedbackGroup id={feedbackId}>
 						<ClayForm.FeedbackItem>
-							<ClayForm.FeedbackIndicator symbol="warning-full" />
+							<ClayForm.FeedbackIndicator
+								symbol={
+									mappedFieldUuid
+										? 'dynamic-data-mapping'
+										: 'warning-full'
+								}
+							/>
 
-							{Liferay.Language.get('mapping-required')}
+							{mappedFieldUuid
+								? Liferay.Language.get('mapped')
+								: Liferay.Language.get('mapping-required')}
 						</ClayForm.FeedbackItem>
 					</ClayForm.FeedbackGroup>
 				) : null}
