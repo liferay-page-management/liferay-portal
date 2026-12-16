@@ -5,6 +5,7 @@
 
 import {Option, Picker} from '@clayui/core';
 import ClayForm from '@clayui/form';
+import ClayPanel from '@clayui/panel';
 import {openConfirmModal} from '@liferay/layout-js-components-web';
 import {useId} from 'frontend-js-components-web';
 import React from 'react';
@@ -95,13 +96,31 @@ export default function SchemaOrgTab() {
 				</Picker>
 			</ClayForm.Group>
 
-			{!type ? (
+			{type ? (
+				<PropertyMappingPanel />
+			) : (
 				<p className="text-secondary">
 					{Liferay.Language.get(
 						'no-markup-is-generated-until-a-type-is-chosen'
 					)}
 				</p>
-			) : null}
+			)}
 		</div>
+	);
+}
+
+function PropertyMappingPanel() {
+	return (
+		<ClayPanel
+			collapsable
+			defaultExpanded={true}
+			displayTitle={
+				<ClayPanel.Title className="panel-title text-secondary">
+					{Liferay.Language.get('property-mapping')}
+				</ClayPanel.Title>
+			}
+			displayType="unstyled"
+			showCollapseIcon={true}
+		/>
 	);
 }

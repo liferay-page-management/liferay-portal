@@ -141,12 +141,13 @@ describe('SchemaOrgTab', () => {
 		openConfirmModal.mockReset();
 	});
 
-	it('offers the Schema.org types while no type is chosen', async () => {
+	it('offers the Schema.org types and no mapping until a type is chosen', async () => {
 		const {dispatch} = renderComponent();
 
 		expect(
 			screen.getByText('no-markup-is-generated-until-a-type-is-chosen')
 		).toBeInTheDocument();
+		expect(screen.queryByText('property-mapping')).not.toBeInTheDocument();
 
 		expect(screen.getByLabelText('schema.org-type')).toHaveTextContent(
 			'select-a-type'
@@ -159,6 +160,15 @@ describe('SchemaOrgTab', () => {
 			schemaOrgData: {mappings: {}, type: 'Event'},
 			type: 'set-schema-org-data',
 		});
+	});
+
+	it('shows the property mapping once a type is chosen', () => {
+		renderComponent({mappings: {}, type: 'Event'});
+
+		expect(screen.getByText('property-mapping')).toBeInTheDocument();
+		expect(
+			screen.queryByText('no-markup-is-generated-until-a-type-is-chosen')
+		).not.toBeInTheDocument();
 	});
 
 	it('keeps the compatible mappings when the type change is confirmed', async () => {
