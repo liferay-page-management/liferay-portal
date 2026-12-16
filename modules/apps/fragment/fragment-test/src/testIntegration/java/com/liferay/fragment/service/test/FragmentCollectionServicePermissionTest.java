@@ -118,12 +118,9 @@ public class FragmentCollectionServicePermissionTest {
 		FragmentCollection fragmentCollection =
 			FragmentTestUtil.addFragmentCollection(_group.getGroupId());
 
-		UserTestUtil.setUser(_user);
-
-		_userLocalService.addRoleUser(_role.getRoleId(), _user.getUserId());
-
-		_fragmentCollectionService.fetchFragmentCollection(
-			fragmentCollection.getFragmentCollectionId());
+		_assertRoleGrantsPermission(
+			() -> _fragmentCollectionService.fetchFragmentCollection(
+				fragmentCollection.getFragmentCollectionId()));
 	}
 
 	@Test
@@ -148,8 +145,16 @@ public class FragmentCollectionServicePermissionTest {
 		FragmentTestUtil.addFragmentCollection(_group.getGroupId());
 
 		_assertRoleGrantsPermission(
-			() -> _fragmentCollectionService.getFragmentCollections(
-				_group.getGroupId()));
+			() -> {
+				_fragmentCollectionService.getFragmentCollections(
+					_group.getGroupId());
+
+				_fragmentCollectionService.getFragmentCollections(
+					_group.getGroupId(), 0, 10);
+
+				_fragmentCollectionService.getFragmentCollectionsCount(
+					_group.getGroupId());
+			});
 	}
 
 	@Test
