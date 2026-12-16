@@ -20,6 +20,11 @@ import {
 import getUuid from '../../../../src/main/resources/META-INF/resources/js/structure_builder/utils/getUuid';
 import {MockStateProvider} from '../mocks/MockStateProvider';
 
+jest.mock('@liferay/layout-js-components-web', () => ({
+	...jest.requireActual('@liferay/layout-js-components-web'),
+	openConfirmModal: jest.fn(),
+}));
+
 jest.mock(
 	'../../../../src/main/resources/META-INF/resources/js/structure_builder/config',
 	() => ({
@@ -76,6 +81,9 @@ jest.mock(
 	})
 );
 
+const openConfirmModal = jest.requireMock('@liferay/layout-js-components-web')
+	.openConfirmModal as jest.Mock;
+
 function buildField(label: string, type: FieldType = 'text'): Field {
 	return {
 		erc: `${label}-erc`,
@@ -129,6 +137,10 @@ async function selectType(name: string) {
 }
 
 describe('SchemaOrgTab', () => {
+	beforeEach(() => {
+		openConfirmModal.mockReset();
+	});
+
 	it('offers the Schema.org types while no type is chosen', async () => {
 		const {dispatch} = renderComponent();
 
@@ -142,13 +154,16 @@ describe('SchemaOrgTab', () => {
 
 		await selectType('Event');
 
+		expect(openConfirmModal).not.toHaveBeenCalled();
 		expect(dispatch).toHaveBeenCalledWith({
 			schemaOrgData: {mappings: {}, type: 'Event'},
 			type: 'set-schema-org-data',
 		});
 	});
 
-	it('keeps the compatible mappings when the type changes', async () => {
+	it('keeps the compatible mappings when the type change is confirmed', async () => {
+		openConfirmModal.mockResolvedValue(true);
+
 		const {dispatch} = renderComponent({
 			mappings: {
 				image: {fieldUuid: COVER.uuid},
@@ -159,6 +174,11 @@ describe('SchemaOrgTab', () => {
 
 		await selectType('Article');
 
+		expect(openConfirmModal).toHaveBeenCalledWith(
+			expect.objectContaining({
+				text: 'the-mappings-of-the-properties-that-also-exist-in-the-new-type-are-kept-and-the-rest-are-discarded',
+			})
+		);
 		expect(dispatch).toHaveBeenCalledWith({
 			schemaOrgData: {
 				mappings: {image: {fieldUuid: COVER.uuid}},
@@ -166,6 +186,22 @@ describe('SchemaOrgTab', () => {
 			},
 			type: 'set-schema-org-data',
 		});
+	});
+
+	it('keeps the type and its mappings when the type change is canceled', async () => {
+		openConfirmModal.mockResolvedValue(false);
+
+		const {dispatch} = renderComponent({
+			mappings: {name: {fieldUuid: TITLE.uuid}},
+			type: 'Event',
+		});
+
+		await selectType('Article');
+
+		expect(dispatch).not.toHaveBeenCalled();
+		expect(screen.getByLabelText('schema.org-type')).toHaveTextContent(
+			'Event'
+		);
 	});
 
 	it('ignores the current type when it is chosen again', async () => {
@@ -176,6 +212,7 @@ describe('SchemaOrgTab', () => {
 
 		await selectType('Event');
 
+		expect(openConfirmModal).not.toHaveBeenCalled();
 		expect(dispatch).not.toHaveBeenCalled();
 	});
 

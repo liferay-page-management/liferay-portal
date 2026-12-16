@@ -5,6 +5,7 @@
 
 import {Option, Picker} from '@clayui/core';
 import ClayForm from '@clayui/form';
+import {openConfirmModal} from '@liferay/layout-js-components-web';
 import {useId} from 'frontend-js-components-web';
 import React from 'react';
 
@@ -35,7 +36,7 @@ export default function SchemaOrgTab() {
 
 	const type = types.find(({name}) => name === schemaOrgData?.type);
 
-	const onTypeChange = (name: string) => {
+	const onTypeChange = async (name: string) => {
 		const nextType = types.find((type) => type.name === name);
 
 		if (!nextType || nextType === type) {
@@ -43,6 +44,22 @@ export default function SchemaOrgTab() {
 		}
 
 		const mappings = schemaOrgData?.mappings ?? {};
+
+		if (Object.keys(mappings).length) {
+			const confirmed = await openConfirmModal({
+				buttonLabel: Liferay.Language.get('change'),
+				center: true,
+				status: 'warning',
+				text: Liferay.Language.get(
+					'the-mappings-of-the-properties-that-also-exist-in-the-new-type-are-kept-and-the-rest-are-discarded'
+				),
+				title: Liferay.Language.get('change-type'),
+			});
+
+			if (!confirmed) {
+				return;
+			}
+		}
 
 		dispatch({
 			schemaOrgData: {
