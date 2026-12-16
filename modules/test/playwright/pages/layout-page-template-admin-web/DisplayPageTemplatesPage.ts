@@ -145,6 +145,19 @@ export class DisplayPageTemplatesPage {
 			.click();
 	}
 
+	async clickRowMoreActions(name: string, actionName: string) {
+		await clickAndExpectToBeVisible({
+			autoClick: true,
+			target: this.page.getByRole('menuitem', {
+				exact: true,
+				name: actionName,
+			}),
+			trigger: this.page
+				.getByRole('row', {name})
+				.getByLabel('Show Actions'),
+		});
+	}
+
 	async copyTemplate(name: string) {
 		await clickAndExpectToBeVisible({
 			autoClick: false,
@@ -184,6 +197,10 @@ export class DisplayPageTemplatesPage {
 			.getByLabel('Select All Items on the Page')
 			.setChecked(true);
 
+		await this.deleteSelectedEntries();
+	}
+
+	async deleteSelectedEntries() {
 		await this.page.getByRole('button', {name: 'Delete'}).click();
 
 		const deleteEntriesModal = this.page.getByRole('dialog', {
@@ -193,6 +210,17 @@ export class DisplayPageTemplatesPage {
 		await deleteEntriesModal.waitFor();
 
 		await deleteEntriesModal.getByRole('button', {name: 'Delete'}).click();
+	}
+
+	async deleteTemplateFromRow(name: string) {
+		await this.clickRowMoreActions(name, 'Delete');
+
+		await this.page
+			.getByRole('dialog')
+			.getByRole('button', {name: 'Delete'})
+			.click();
+
+		await waitForAlert(this.page, 'Success:');
 	}
 
 	async editTemplate(name: string) {
@@ -259,6 +287,13 @@ export class DisplayPageTemplatesPage {
 		await this.page.getByRole('button', {name: 'Save'}).click();
 
 		await waitForAlert(this.page);
+	}
+
+	async selectRow(name: string) {
+		await this.page
+			.getByRole('row', {name})
+			.getByRole('checkbox')
+			.setChecked(true);
 	}
 
 	async saveConfiguration() {
