@@ -295,6 +295,11 @@ public class LayoutPageTemplateServiceUpgradeStepRegistrator
 				LayoutPageTemplateStructureRelUpgradeProcess(
 					_depotEntryLocalService, _fragmentEntryLocalService,
 					_groupLocalService));
+
+		registry.register(
+			"6.2.2", "6.2.3",
+			new com.liferay.layout.page.template.internal.upgrade.v6_2_3.
+				LayoutPageTemplateStructureRelUpgradeProcess());
 	}
 
 	@Reference
