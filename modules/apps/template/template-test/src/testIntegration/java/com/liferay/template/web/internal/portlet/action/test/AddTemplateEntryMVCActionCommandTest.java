@@ -8,31 +8,46 @@ package com.liferay.template.web.internal.portlet.action.test;
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.dynamic.data.mapping.exception.TemplateNameException;
 import com.liferay.dynamic.data.mapping.exception.TemplateScriptException;
+import com.liferay.dynamic.data.mapping.model.DDMStructure;
 import com.liferay.dynamic.data.mapping.model.DDMTemplate;
 import com.liferay.dynamic.data.mapping.service.DDMTemplateLocalService;
+import com.liferay.dynamic.data.mapping.test.util.DDMStructureTestUtil;
 import com.liferay.info.item.InfoItemClassDetails;
 import com.liferay.info.item.InfoItemServiceRegistry;
+import com.liferay.journal.model.JournalArticle;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.language.LanguageUtil;
 import com.liferay.portal.kernel.model.Group;
+import com.liferay.portal.kernel.model.ResourceConstants;
+import com.liferay.portal.kernel.model.Role;
+import com.liferay.portal.kernel.model.RoleConstants;
+import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.portlet.bridges.mvc.MVCActionCommand;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactory;
 import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
+import com.liferay.portal.kernel.security.permission.ResourceActionsUtil;
 import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.service.GroupLocalService;
+import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
+import com.liferay.portal.kernel.service.RoleLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.ServiceContextThreadLocal;
+import com.liferay.portal.kernel.service.UserGroupRoleLocalService;
+import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.test.ReflectionTestUtil;
 import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.portlet.MockLiferayPortletActionRequest;
 import com.liferay.portal.kernel.test.portlet.MockLiferayPortletActionResponse;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.Sync;
+import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
+import com.liferay.portal.kernel.test.util.RoleTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
@@ -118,6 +133,8 @@ public class AddTemplateEntryMVCActionCommandTest {
 					templateEntry.getDDMTemplateId());
 			}
 		}
+
+		_testAddTemplateEntryWithStructure();
 	}
 
 	@Test
@@ -273,6 +290,109 @@ public class AddTemplateEntryMVCActionCommandTest {
 		return mockLiferayPortletActionResponse;
 	}
 
+	private JSONObject _invokeStructureActionRequest(DDMStructure ddmStructure)
+		throws Exception {
+
+		MockLiferayPortletActionRequest mockLiferayPortletActionRequest =
+			_getMockLiferayPortletActionRequest();
+
+		mockLiferayPortletActionRequest.addParameter(
+			"infoItemClassName", JournalArticle.class.getName());
+		mockLiferayPortletActionRequest.addParameter(
+			"infoItemFormVariationKey",
+			String.valueOf(ddmStructure.getStructureId()));
+		mockLiferayPortletActionRequest.addParameter(
+			"name", RandomTestUtil.randomString());
+
+		MockLiferayPortletActionResponse mockLiferayPortletActionResponse =
+			new MockLiferayPortletActionResponse();
+
+		ReflectionTestUtil.invoke(
+			_mvcActionCommand, "doTransactionalCommand",
+			new Class<?>[] {ActionRequest.class, ActionResponse.class},
+			mockLiferayPortletActionRequest, mockLiferayPortletActionResponse);
+
+		MockHttpServletResponse mockHttpServletResponse =
+			(MockHttpServletResponse)
+				mockLiferayPortletActionResponse.getHttpServletResponse();
+
+		return JSONFactoryUtil.createJSONObject(
+			mockHttpServletResponse.getContentAsString());
+	}
+
+	private void _testAddTemplateEntryWithStructure() throws Exception {
+		Group group = GroupTestUtil.addGroup();
+
+		DDMStructure ddmStructure = DDMStructureTestUtil.addStructure(
+			group.getGroupId(), JournalArticle.class.getName());
+
+		Role guestRole = _roleLocalService.getRole(
+			_group.getCompanyId(), RoleConstants.GUEST);
+		String resourceName = ResourceActionsUtil.getCompositeModelName(
+			DDMStructure.class.getName(), JournalArticle.class.getName());
+
+		_resourcePermissionLocalService.setResourcePermissions(
+			_group.getCompanyId(), resourceName,
+			ResourceConstants.SCOPE_INDIVIDUAL,
+			String.valueOf(ddmStructure.getStructureId()),
+			guestRole.getRoleId(), new String[0]);
+
+		Role siteAdministratorRole = _roleLocalService.getRole(
+			_group.getCompanyId(), RoleConstants.SITE_ADMINISTRATOR);
+		User user = UserTestUtil.addUser(_group.getGroupId());
+
+		_userGroupRoleLocalService.addUserGroupRole(
+			user.getUserId(), _group.getGroupId(),
+			siteAdministratorRole.getRoleId());
+
+		UserTestUtil.setUser(user);
+
+		JSONObject responseJSONObject = _invokeStructureActionRequest(
+			ddmStructure);
+
+		JSONObject errorJSONObject = responseJSONObject.getJSONObject("error");
+
+		Assert.assertEquals(
+			"you-do-not-have-the-required-permissions",
+			errorJSONObject.getString("other"));
+
+		Role role = RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR);
+
+		_userLocalService.addRoleUser(role.getRoleId(), user);
+
+		_resourcePermissionLocalService.setResourcePermissions(
+			_group.getCompanyId(), resourceName,
+			ResourceConstants.SCOPE_INDIVIDUAL,
+			String.valueOf(ddmStructure.getStructureId()), role.getRoleId(),
+			new String[] {ActionKeys.VIEW});
+
+		UserTestUtil.setUser(user);
+
+		responseJSONObject = _invokeStructureActionRequest(ddmStructure);
+
+		Assert.assertFalse(responseJSONObject.has("error"));
+
+		List<TemplateEntry> templateEntries =
+			_templateEntryLocalService.getTemplateEntries(
+				_group.getGroupId(), JournalArticle.class.getName(),
+				String.valueOf(ddmStructure.getStructureId()),
+				QueryUtil.ALL_POS, QueryUtil.ALL_POS, null);
+
+		TemplateEntry templateEntry = templateEntries.get(0);
+
+		_templateEntryLocalService.deleteTemplateEntry(
+			templateEntry.getTemplateEntryId());
+		_ddmTemplateLocalService.deleteTemplate(
+			templateEntry.getDDMTemplateId());
+
+		Assert.assertEquals(
+			templateEntries.toString(), 1, templateEntries.size());
+
+		_groupLocalService.deleteGroup(group);
+		_roleLocalService.deleteRole(role);
+		_userLocalService.deleteUser(user);
+	}
+
 	@Inject
 	private CompanyLocalService _companyLocalService;
 
@@ -297,6 +417,18 @@ public class AddTemplateEntryMVCActionCommandTest {
 	private PermissionCheckerFactory _permissionCheckerFactory;
 
 	@Inject
+	private ResourcePermissionLocalService _resourcePermissionLocalService;
+
+	@Inject
+	private RoleLocalService _roleLocalService;
+
+	@Inject
 	private TemplateEntryLocalService _templateEntryLocalService;
+
+	@Inject
+	private UserGroupRoleLocalService _userGroupRoleLocalService;
+
+	@Inject
+	private UserLocalService _userLocalService;
 
 }
