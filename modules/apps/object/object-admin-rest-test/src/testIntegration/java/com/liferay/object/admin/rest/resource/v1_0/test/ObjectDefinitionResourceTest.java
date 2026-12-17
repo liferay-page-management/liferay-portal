@@ -3621,7 +3621,11 @@ public class ObjectDefinitionResourceTest
 								).put(
 									"value", "Spain"
 								))
+						).put(
+							"type", "PostalAddress"
 						))
+				).put(
+					"type", "Place"
 				))
 		).put(
 			"type", "Event"
@@ -3649,7 +3653,8 @@ public class ObjectDefinitionResourceTest
 					ObjectDefinitionConstants.SCOPE_COMPANY,
 					structuredDataJSONObject);
 
-			Assert.assertFalse(objectDefinitionJSONObject.has("structuredData"));
+			Assert.assertFalse(
+				objectDefinitionJSONObject.has("structuredData"));
 
 			objectDefinitionResource.deleteObjectDefinition(
 				objectDefinitionJSONObject.getLong("id"));

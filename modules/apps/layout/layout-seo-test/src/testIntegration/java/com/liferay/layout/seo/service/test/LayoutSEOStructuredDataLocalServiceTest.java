@@ -350,6 +350,21 @@ public class LayoutSEOStructuredDataLocalServiceTest {
 					JSONUtil.put(
 						"fieldKey", "title"
 					).put(
+						"name", "name"
+					).put(
+						"type", "Text"
+					))
+			).put(
+				"type", "Event"
+			),
+			"Property name must not have a type");
+		_assertAddOrUpdateLayoutSEOStructuredDataThrows(
+			JSONUtil.put(
+				"structuredDataProperties",
+				JSONUtil.put(
+					JSONUtil.put(
+						"fieldKey", "title"
+					).put(
 						"name", "unknown"
 					))
 			).put(
@@ -391,11 +406,53 @@ public class LayoutSEOStructuredDataLocalServiceTest {
 							).put(
 								"name", "headline"
 							))
+					).put(
+						"type", "Place"
 					))
 			).put(
 				"type", "Event"
 			),
 			"Invalid property headline");
+		_assertAddOrUpdateLayoutSEOStructuredDataThrows(
+			JSONUtil.put(
+				"structuredDataProperties",
+				JSONUtil.put(
+					JSONUtil.put(
+						"name", "location"
+					).put(
+						"structuredDataProperties",
+						JSONUtil.put(
+							JSONUtil.put(
+								"fieldKey", "title"
+							).put(
+								"name", "name"
+							))
+					))
+			).put(
+				"type", "Event"
+			),
+			"Property location must have a type");
+		_assertAddOrUpdateLayoutSEOStructuredDataThrows(
+			JSONUtil.put(
+				"structuredDataProperties",
+				JSONUtil.put(
+					JSONUtil.put(
+						"name", "location"
+					).put(
+						"structuredDataProperties",
+						JSONUtil.put(
+							JSONUtil.put(
+								"fieldKey", "title"
+							).put(
+								"name", "name"
+							))
+					).put(
+						"type", "VirtualLocation"
+					))
+			).put(
+				"type", "Event"
+			),
+			"Invalid type VirtualLocation for property location");
 		_assertAddOrUpdateLayoutSEOStructuredDataThrows(
 			JSONUtil.put(
 				"structuredDataProperties",
@@ -442,7 +499,11 @@ public class LayoutSEOStructuredDataLocalServiceTest {
 								).put(
 									"value", "Spain"
 								))
+						).put(
+							"type", "PostalAddress"
 						))
+				).put(
+					"type", "Place"
 				))
 		).put(
 			"type", "Event"
