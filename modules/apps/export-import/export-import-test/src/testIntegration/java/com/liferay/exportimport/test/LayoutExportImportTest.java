@@ -500,6 +500,64 @@ public class LayoutExportImportTest extends BaseExportImportTestCase {
 	}
 
 	@Test
+	@TestInfo("LPD-105349")
+	public void testExportImportContentLayoutWithDuplicateFriendlyURL()
+		throws Exception {
+
+		Map<Locale, String> friendlyURLMap = HashMapBuilder.put(
+			LocaleUtil.getDefault(),
+			StringPool.SLASH +
+				StringUtil.toLowerCase(RandomTestUtil.randomString())
+		).build();
+
+		Layout contentLayout = LayoutTestUtil.updateFriendlyURL(
+			LayoutTestUtil.addTypeContentLayout(
+				group, RandomTestUtil.randomString()),
+			friendlyURLMap);
+
+		Layout draftLayout = contentLayout.fetchDraftLayout();
+
+		ContentLayoutTestUtil.addFragmentEntryLinkToLayout(
+			StringPool.BLANK, draftLayout,
+			_segmentsExperienceLocalService.fetchDefaultSegmentsExperienceId(
+				draftLayout.getPlid()));
+
+		ContentLayoutTestUtil.publishLayout(draftLayout, contentLayout);
+
+		Layout existingLayout = LayoutTestUtil.addTypePortletLayout(
+			importedGroup.getGroupId(), false,
+			HashMapBuilder.put(
+				LocaleUtil.getDefault(), RandomTestUtil.randomString()
+			).build(),
+			friendlyURLMap);
+
+		exportImportLayouts(
+			new long[] {contentLayout.getLayoutId()}, getImportParameterMap());
+
+		Layout importedLayout =
+			_layoutLocalService.fetchLayoutByExternalReferenceCode(
+				contentLayout.getExternalReferenceCode(),
+				importedGroup.getGroupId());
+
+		Assert.assertTrue(importedLayout.isTypeContent());
+		Assert.assertEquals(
+			existingLayout.getFriendlyURL() + "1",
+			importedLayout.getFriendlyURL());
+		Assert.assertNotNull(_getFragmentEntryLink(importedLayout));
+
+		existingLayout = _layoutLocalService.getLayout(
+			existingLayout.getPlid());
+
+		Assert.assertEquals(
+			friendlyURLMap.get(LocaleUtil.getDefault()),
+			existingLayout.getFriendlyURL());
+
+		_testExportImportContentLayoutWithDuplicateFriendlyURLLocales();
+		_testExportImportContentLayoutWithDuplicateFriendlyURLReimport();
+		_testExportImportContentLayoutWithDuplicateFriendlyURLSuffix();
+	}
+
+	@Test
 	@TestInfo("LPS-98501")
 	public void testExportImportContentLayoutWithGlobalFragmentEntry()
 		throws Exception {
@@ -1691,6 +1749,53 @@ public class LayoutExportImportTest extends BaseExportImportTestCase {
 	}
 
 	@Test
+	@TestInfo("LPD-105349")
+	public void testPublishToLiveKeepsFriendlyURL() throws Exception {
+		GroupTestUtil.enableLocalStaging(group);
+
+		Group stagingGroup = group.getStagingGroup();
+
+		String friendlyURL =
+			StringPool.SLASH +
+				StringUtil.toLowerCase(RandomTestUtil.randomString());
+
+		Layout stagingLayout = LayoutTestUtil.updateFriendlyURL(
+			LayoutTestUtil.addTypeContentLayout(
+				stagingGroup, RandomTestUtil.randomString()),
+			HashMapBuilder.put(
+				LocaleUtil.getDefault(), friendlyURL
+			).build());
+
+		ContentLayoutTestUtil.publishLayout(
+			stagingLayout.fetchDraftLayout(), stagingLayout);
+
+		_publishToLive(stagingGroup);
+
+		Layout liveLayout = _layoutLocalService.getLayoutByUuidAndGroupId(
+			stagingLayout.getUuid(), group.getGroupId(), false);
+
+		Assert.assertEquals(friendlyURL, liveLayout.getFriendlyURL());
+
+		int liveLayoutsCount = _layoutLocalService.getLayoutsCount(
+			group, false);
+
+		_layoutLocalService.updateName(
+			_layoutLocalService.getLayout(stagingLayout.getPlid()),
+			RandomTestUtil.randomString(),
+			LocaleUtil.toLanguageId(LocaleUtil.getDefault()));
+
+		_publishToLive(stagingGroup);
+
+		liveLayout = _layoutLocalService.getLayout(liveLayout.getPlid());
+
+		Assert.assertEquals(friendlyURL, liveLayout.getFriendlyURL());
+
+		Assert.assertEquals(
+			liveLayoutsCount,
+			_layoutLocalService.getLayoutsCount(group, false));
+	}
+
+	@Test
 	@TestInfo("LPD-108615")
 	public void testPublishToLiveKeepsLiveLayoutWithDifferentExternalReferenceCode()
 		throws Exception {
@@ -1786,6 +1891,20 @@ public class LayoutExportImportTest extends BaseExportImportTestCase {
 		}
 	}
 
+	private Layout _addContentLayout(Map<Locale, String> friendlyURLMap)
+		throws Exception {
+
+		Layout contentLayout = LayoutTestUtil.updateFriendlyURL(
+			LayoutTestUtil.addTypeContentLayout(
+				group, RandomTestUtil.randomString()),
+			friendlyURLMap);
+
+		ContentLayoutTestUtil.publishLayout(
+			contentLayout.fetchDraftLayout(), contentLayout);
+
+		return contentLayout;
+	}
+
 	private void _addLayoutLinkFragmentEntryLink(
 			Layout layout, Layout linkedLayout)
 		throws Exception {
@@ -1844,6 +1963,17 @@ public class LayoutExportImportTest extends BaseExportImportTestCase {
 		ContentLayoutTestUtil.publishLayout(draftLayout, layout);
 	}
 
+	private void _addPortletLayout(Map<Locale, String> friendlyURLMap)
+		throws Exception {
+
+		LayoutTestUtil.addTypePortletLayout(
+			importedGroup.getGroupId(), false,
+			HashMapBuilder.put(
+				LocaleUtil.getDefault(), RandomTestUtil.randomString()
+			).build(),
+			friendlyURLMap);
+	}
+
 	private void _assertFriendlyURL(Layout layout, String friendlyURL)
 		throws Exception {
 
@@ -1893,6 +2023,11 @@ public class LayoutExportImportTest extends BaseExportImportTestCase {
 			editableValuesJSONObject.toString(),
 			expectedLinkedLayout.getExternalReferenceCode(),
 			layoutJSONObject.getString("externalReferenceCode"));
+	}
+
+	private Layout _fetchImportedLayout(Layout layout) {
+		return _layoutLocalService.fetchLayoutByExternalReferenceCode(
+			layout.getExternalReferenceCode(), importedGroup.getGroupId());
 	}
 
 	private String _getContent(String fileName) throws Exception {
@@ -1952,6 +2087,113 @@ public class LayoutExportImportTest extends BaseExportImportTestCase {
 				buildDefaultLocalPublishingExportImportConfiguration(
 					TestPropsValues.getUser(), stagingGroup.getGroupId(),
 					stagingGroup.getLiveGroupId(), false));
+	}
+
+	private void _testExportImportContentLayoutWithDuplicateFriendlyURLLocales()
+		throws Exception {
+
+		String friendlyURL =
+			StringPool.SLASH +
+				StringUtil.toLowerCase(RandomTestUtil.randomString());
+		String spanishFriendlyURL =
+			StringPool.SLASH +
+				StringUtil.toLowerCase(RandomTestUtil.randomString());
+
+		Layout contentLayout = _addContentLayout(
+			HashMapBuilder.put(
+				LocaleUtil.SPAIN, spanishFriendlyURL
+			).put(
+				LocaleUtil.US, friendlyURL
+			).build());
+
+		_addPortletLayout(
+			HashMapBuilder.put(
+				LocaleUtil.SPAIN, spanishFriendlyURL
+			).put(
+				LocaleUtil.US, StringPool.SLASH + RandomTestUtil.randomString()
+			).build());
+
+		exportImportLayouts(
+			new long[] {contentLayout.getLayoutId()}, getImportParameterMap());
+
+		Layout importedLayout = _fetchImportedLayout(contentLayout);
+
+		Assert.assertEquals(
+			spanishFriendlyURL + "1",
+			importedLayout.getFriendlyURL(LocaleUtil.SPAIN));
+		Assert.assertEquals(
+			friendlyURL, importedLayout.getFriendlyURL(LocaleUtil.US));
+	}
+
+	private void _testExportImportContentLayoutWithDuplicateFriendlyURLReimport()
+		throws Exception {
+
+		String friendlyURL =
+			StringPool.SLASH +
+				StringUtil.toLowerCase(RandomTestUtil.randomString());
+
+		Layout contentLayout = _addContentLayout(
+			HashMapBuilder.put(
+				LocaleUtil.getDefault(), friendlyURL
+			).build());
+
+		_addPortletLayout(
+			HashMapBuilder.put(
+				LocaleUtil.getDefault(), friendlyURL
+			).build());
+
+		exportImportLayouts(
+			new long[] {contentLayout.getLayoutId()}, getImportParameterMap());
+
+		Layout importedLayout = _fetchImportedLayout(contentLayout);
+
+		Assert.assertEquals(friendlyURL + "1", importedLayout.getFriendlyURL());
+
+		int layoutsCount = _layoutLocalService.getLayoutsCount(
+			importedGroup, false);
+
+		exportImportLayouts(
+			new long[] {contentLayout.getLayoutId()}, getImportParameterMap());
+
+		Layout reimportedLayout = _fetchImportedLayout(contentLayout);
+
+		Assert.assertEquals(
+			importedLayout.getPlid(), reimportedLayout.getPlid());
+		Assert.assertEquals(
+			friendlyURL + "1", reimportedLayout.getFriendlyURL());
+
+		Assert.assertEquals(
+			layoutsCount,
+			_layoutLocalService.getLayoutsCount(importedGroup, false));
+	}
+
+	private void _testExportImportContentLayoutWithDuplicateFriendlyURLSuffix()
+		throws Exception {
+
+		String friendlyURL =
+			StringPool.SLASH +
+				StringUtil.toLowerCase(RandomTestUtil.randomString());
+
+		Layout contentLayout = _addContentLayout(
+			HashMapBuilder.put(
+				LocaleUtil.getDefault(), friendlyURL
+			).build());
+
+		_addPortletLayout(
+			HashMapBuilder.put(
+				LocaleUtil.getDefault(), friendlyURL + "1"
+			).build());
+		_addPortletLayout(
+			HashMapBuilder.put(
+				LocaleUtil.getDefault(), friendlyURL
+			).build());
+
+		exportImportLayouts(
+			new long[] {contentLayout.getLayoutId()}, getImportParameterMap());
+
+		Layout importedLayout = _fetchImportedLayout(contentLayout);
+
+		Assert.assertEquals(friendlyURL + "2", importedLayout.getFriendlyURL());
 	}
 
 	private void _testExportImportLayoutUtilityPageEntryWithPreviewFileEntry()
