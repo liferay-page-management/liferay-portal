@@ -63,6 +63,7 @@ import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.CustomizedPages;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.model.LayoutConstants;
+import com.liferay.portal.kernel.model.LayoutFriendlyURL;
 import com.liferay.portal.kernel.search.BooleanClauseOccur;
 import com.liferay.portal.kernel.search.Field;
 import com.liferay.portal.kernel.search.Sort;
@@ -73,6 +74,7 @@ import com.liferay.portal.kernel.search.filter.TermFilter;
 import com.liferay.portal.kernel.search.filter.TermsFilter;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
+import com.liferay.portal.kernel.service.LayoutFriendlyURLLocalService;
 import com.liferay.portal.kernel.service.LayoutLocalService;
 import com.liferay.portal.kernel.service.LayoutService;
 import com.liferay.portal.kernel.service.ServiceContext;
@@ -81,6 +83,7 @@ import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.ListUtil;
+import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.MapUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.UnicodeProperties;
@@ -683,6 +686,11 @@ public class SitePageResourceImpl
 			groupId, sitePage.getParentSitePageExternalReferenceCode(),
 			privateLayout);
 
+		Map<Locale, String> friendlyURLMap = _getUniqueFriendlyURLMap(
+			LocalizedMapUtil.getLocalizedMap(
+				sitePage.getFriendlyUrlPath_i18n()),
+			groupId, 0, privateLayout);
+
 		if (Objects.equals(sitePage.getType(), SitePage.Type.CONTENT_PAGE)) {
 			layout = LayoutUtil.addContentLayout(
 				_cetManager, _fragmentEntryProcessorRegistry, groupId,
@@ -692,10 +700,8 @@ public class SitePageResourceImpl
 				SitePageTypeUtil.toInternalType(sitePage.getType()),
 				typeSettingsUnicodeProperties,
 				_isHiddenFromNavigation(false, sitePage.getPageSettings()),
-				false,
-				LocalizedMapUtil.getLocalizedMap(
-					sitePage.getFriendlyUrlPath_i18n()),
-				WorkflowConstants.STATUS_APPROVED, serviceContext);
+				false, friendlyURLMap, WorkflowConstants.STATUS_APPROVED,
+				serviceContext);
 		}
 		else if (Objects.equals(
 					sitePage.getType(), SitePage.Type.EMBEDDED_PAGE) ||
@@ -712,8 +718,7 @@ public class SitePageResourceImpl
 				SitePageTypeUtil.toInternalType(sitePage.getType()),
 				typeSettingsUnicodeProperties,
 				_isHiddenFromNavigation(false, sitePage.getPageSettings()),
-				LocalizedMapUtil.getLocalizedMap(
-					sitePage.getFriendlyUrlPath_i18n()),
+				friendlyURLMap,
 				PageSpecificationUtil.getPageSpecification(
 					sitePage.getPageSpecifications()),
 				serviceContext);
@@ -725,9 +730,7 @@ public class SitePageResourceImpl
 				parentLayoutId, nameMap, titleMap, descriptionMap, keywordsMap,
 				robotsMap, typeSettingsUnicodeProperties,
 				_isHiddenFromNavigation(false, sitePage.getPageSettings()),
-				LocalizedMapUtil.getLocalizedMap(
-					sitePage.getFriendlyUrlPath_i18n()),
-				serviceContext,
+				friendlyURLMap, serviceContext,
 				PageSpecificationUtil.getWidgetPageSpecification(
 					sitePage.getPageSpecifications()));
 		}
@@ -1213,6 +1216,44 @@ public class SitePageResourceImpl
 		return unicodePropertiesWrapper.build();
 	}
 
+	private Map<Locale, String> _getUniqueFriendlyURLMap(
+		Map<Locale, String> friendlyURLMap, long groupId, long plid,
+		boolean privateLayout) {
+
+		if (!ExportImportThreadLocal.isImportInProcess() ||
+			(friendlyURLMap == null)) {
+
+			return friendlyURLMap;
+		}
+
+		Map<Locale, String> uniqueFriendlyURLMap = new HashMap<>();
+
+		for (Map.Entry<Locale, String> entry : friendlyURLMap.entrySet()) {
+			String value = entry.getValue();
+
+			String uniqueFriendlyURL = value;
+
+			for (int i = 1;; i++) {
+				LayoutFriendlyURL layoutFriendlyURL =
+					_layoutFriendlyURLLocalService.fetchLayoutFriendlyURL(
+						groupId, privateLayout, uniqueFriendlyURL,
+						LocaleUtil.toLanguageId(entry.getKey()));
+
+				if ((layoutFriendlyURL == null) ||
+					(layoutFriendlyURL.getPlid() == plid)) {
+
+					break;
+				}
+
+				uniqueFriendlyURL = value + i;
+			}
+
+			uniqueFriendlyURLMap.put(entry.getKey(), uniqueFriendlyURL);
+		}
+
+		return uniqueFriendlyURLMap;
+	}
+
 	private boolean _isHiddenFromNavigation(
 		boolean defaultValue, PageSettings pageSettings) {
 
@@ -1288,8 +1329,11 @@ public class SitePageResourceImpl
 		Map<Locale, String> friendlyURLMap = layout.getFriendlyURLMap();
 
 		if (sitePage.getFriendlyUrlPath_i18n() != null) {
-			friendlyURLMap = LocalizedMapUtil.getLocalizedMap(
-				sitePage.getFriendlyUrlPath_i18n());
+			friendlyURLMap = _getUniqueFriendlyURLMap(
+				LocalizedMapUtil.getLocalizedMap(
+					sitePage.getFriendlyUrlPath_i18n()),
+				layout.getGroupId(), layout.getPlid(),
+				layout.isPrivateLayout());
 		}
 
 		serviceContext.setAttribute(
@@ -1673,6 +1717,9 @@ public class SitePageResourceImpl
 
 	@Reference
 	private InfoItemServiceRegistry _infoItemServiceRegistry;
+
+	@Reference
+	private LayoutFriendlyURLLocalService _layoutFriendlyURLLocalService;
 
 	@Reference
 	private LayoutLocalService _layoutLocalService;
