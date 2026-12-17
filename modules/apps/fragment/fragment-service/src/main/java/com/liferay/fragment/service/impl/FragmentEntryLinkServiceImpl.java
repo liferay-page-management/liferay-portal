@@ -5,20 +5,27 @@
 
 package com.liferay.fragment.service.impl;
 
+import com.liferay.depot.group.provider.SiteConnectedGroupGroupProvider;
 import com.liferay.fragment.model.FragmentEntryLink;
 import com.liferay.fragment.service.base.FragmentEntryLinkServiceBaseImpl;
 import com.liferay.layout.page.template.model.LayoutPageTemplateEntry;
 import com.liferay.layout.page.template.service.LayoutPageTemplateEntryLocalService;
 import com.liferay.portal.aop.AopService;
 import com.liferay.portal.kernel.exception.PortalException;
+import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermissionUtil;
+import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.LayoutLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
+import com.liferay.portal.kernel.service.permission.GroupPermissionUtil;
 import com.liferay.portal.kernel.service.permission.LayoutPermission;
+import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.GetterUtil;
+import com.liferay.portal.kernel.util.ScopeUtil;
+import com.liferay.portal.kernel.util.Validator;
 
 import java.util.Objects;
 
@@ -47,6 +54,26 @@ public class FragmentEntryLinkServiceImpl
 		throws PortalException {
 
 		_checkPermission(groupId, plid, false, true);
+
+		if (Validator.isNotNull(fragmentEntryERC) &&
+			Validator.isNotNull(fragmentEntryScopeERC)) {
+
+			Group group = _groupLocalService.getGroup(groupId);
+
+			Long fragmentEntryGroupId = ScopeUtil.getItemGroupId(
+				group.getCompanyId(), fragmentEntryScopeERC, groupId);
+
+			if ((fragmentEntryGroupId != null) &&
+				!ArrayUtil.contains(
+					_siteConnectedGroupGroupProvider.
+						getCurrentAndAncestorSiteAndDepotGroupIds(groupId),
+					fragmentEntryGroupId.longValue())) {
+
+				GroupPermissionUtil.check(
+					getPermissionChecker(), fragmentEntryGroupId,
+					ActionKeys.VIEW);
+			}
+		}
 
 		return fragmentEntryLinkLocalService.addFragmentEntryLink(
 			externalReferenceCode, getUserId(), groupId, fragmentEntryERC,
@@ -208,6 +235,9 @@ public class FragmentEntryLinkServiceImpl
 	}
 
 	@Reference
+	private GroupLocalService _groupLocalService;
+
+	@Reference
 	private LayoutLocalService _layoutLocalService;
 
 	@Reference
@@ -216,5 +246,8 @@ public class FragmentEntryLinkServiceImpl
 
 	@Reference
 	private LayoutPermission _layoutPermission;
+
+	@Reference
+	private SiteConnectedGroupGroupProvider _siteConnectedGroupGroupProvider;
 
 }
