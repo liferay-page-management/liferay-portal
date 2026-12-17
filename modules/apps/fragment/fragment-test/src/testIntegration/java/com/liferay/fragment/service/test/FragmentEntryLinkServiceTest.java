@@ -6,10 +6,15 @@
 package com.liferay.fragment.service.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.depot.constants.DepotConstants;
+import com.liferay.depot.model.DepotEntry;
+import com.liferay.depot.service.DepotEntryGroupRelLocalService;
+import com.liferay.depot.service.DepotEntryService;
 import com.liferay.fragment.exception.NoSuchEntryException;
 import com.liferay.fragment.model.FragmentCollection;
 import com.liferay.fragment.model.FragmentEntry;
 import com.liferay.fragment.model.FragmentEntryLink;
+import com.liferay.fragment.service.FragmentCollectionLocalService;
 import com.liferay.fragment.service.FragmentEntryLinkLocalService;
 import com.liferay.fragment.service.FragmentEntryLinkService;
 import com.liferay.fragment.test.util.FragmentEntryTestUtil;
@@ -18,11 +23,13 @@ import com.liferay.layout.test.util.LayoutTestUtil;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.Group;
+import com.liferay.portal.kernel.model.GroupConstants;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.role.RoleConstants;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
+import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
@@ -63,6 +70,7 @@ public class FragmentEntryLinkServiceTest {
 		_testAddFragmentEntryLinkWithInvalidFragmentEntryERC();
 		_testAddFragmentEntryLinkWithInvalidRendererKey();
 		_testAddFragmentEntryLinkWithoutAddPermission();
+		_testAddFragmentEntryLinkWithoutFragmentEntryGroupView();
 	}
 
 	@Test
@@ -110,6 +118,21 @@ public class FragmentEntryLinkServiceTest {
 
 		return FragmentEntryTestUtil.addFragmentEntry(
 			fragmentCollection.getFragmentCollectionId());
+	}
+
+	private FragmentEntryLink _addFragmentEntryLink(
+			FragmentEntry fragmentEntry, Layout layout)
+		throws Exception {
+
+		return _fragmentEntryLinkService.addFragmentEntryLink(
+			null, layout.getGroupId(), fragmentEntry.getExternalReferenceCode(),
+			ScopeUtil.getItemScopeExternalReferenceCode(
+				fragmentEntry.getGroupId(), layout.getGroupId()),
+			_segmentsExperienceLocalService.fetchDefaultSegmentsExperienceId(
+				layout.getPlid()),
+			layout.getPlid(), StringPool.BLANK, null,
+			ServiceContextTestUtil.getServiceContext(
+				layout.getGroupId(), TestPropsValues.getUserId()));
 	}
 
 	private void _testAddFragmentEntryLink() throws Exception {
@@ -198,6 +221,66 @@ public class FragmentEntryLinkServiceTest {
 					ServiceContextTestUtil.getServiceContext(
 						group, TestPropsValues.getUserId())));
 		}
+	}
+
+	private void _testAddFragmentEntryLinkWithoutFragmentEntryGroupView()
+		throws Exception {
+
+		Group group1 = GroupTestUtil.addGroup();
+
+		Group group2 = GroupTestUtil.addGroupWithType(
+			GroupConstants.TYPE_SITE_PRIVATE);
+
+		FragmentEntry fragmentEntry1 = _addFragmentEntry(group2);
+
+		FragmentEntry fragmentEntry2 = _addFragmentEntry(
+			_groupLocalService.getCompanyGroup(group1.getCompanyId()));
+
+		DepotEntry depotEntry = _depotEntryService.addDepotEntry(
+			RandomTestUtil.randomLocaleStringMap(), null,
+			DepotConstants.TYPE_DESIGN_LIBRARY,
+			ServiceContextTestUtil.getServiceContext());
+
+		_depotEntryGroupRelLocalService.addDepotEntryGroupRel(
+			depotEntry.getDepotEntryId(), group1.getGroupId());
+
+		FragmentEntry fragmentEntry3 = _addFragmentEntry(depotEntry.getGroup());
+
+		Layout layout = LayoutTestUtil.addTypeContentLayout(group1);
+
+		try (ContextUserReplace contextUserReplace = new ContextUserReplace(
+				UserTestUtil.addGroupUser(
+					group1, RoleConstants.SITE_ADMINISTRATOR))) {
+
+			PrincipalException.MustHavePermission principalException =
+				Assert.assertThrows(
+					PrincipalException.MustHavePermission.class,
+					() -> _addFragmentEntryLink(fragmentEntry1, layout));
+
+			Assert.assertArrayEquals(
+				new String[] {ActionKeys.VIEW}, principalException.actionId);
+
+			FragmentEntryLink fragmentEntryLink = _addFragmentEntryLink(
+				fragmentEntry2, layout);
+
+			Assert.assertEquals(
+				fragmentEntry2.getExternalReferenceCode(),
+				fragmentEntryLink.getFragmentEntryERC());
+
+			fragmentEntryLink = _addFragmentEntryLink(fragmentEntry3, layout);
+
+			Assert.assertEquals(
+				fragmentEntry3.getExternalReferenceCode(),
+				fragmentEntryLink.getFragmentEntryERC());
+		}
+
+		_depotEntryService.deleteDepotEntry(depotEntry.getDepotEntryId());
+
+		_groupLocalService.deleteGroup(group1);
+		_groupLocalService.deleteGroup(group2);
+
+		_fragmentCollectionLocalService.deleteFragmentCollection(
+			fragmentEntry2.getFragmentCollectionId());
 	}
 
 	private void _testDeleteFragmentEntryLink() throws Exception {
@@ -379,10 +462,22 @@ public class FragmentEntryLinkServiceTest {
 	}
 
 	@Inject
+	private DepotEntryGroupRelLocalService _depotEntryGroupRelLocalService;
+
+	@Inject
+	private DepotEntryService _depotEntryService;
+
+	@Inject
+	private FragmentCollectionLocalService _fragmentCollectionLocalService;
+
+	@Inject
 	private FragmentEntryLinkLocalService _fragmentEntryLinkLocalService;
 
 	@Inject
 	private FragmentEntryLinkService _fragmentEntryLinkService;
+
+	@Inject
+	private GroupLocalService _groupLocalService;
 
 	@Inject
 	private SegmentsExperienceLocalService _segmentsExperienceLocalService;
