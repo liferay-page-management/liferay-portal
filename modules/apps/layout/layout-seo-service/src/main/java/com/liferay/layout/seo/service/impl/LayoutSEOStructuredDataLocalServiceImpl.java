@@ -11,6 +11,7 @@ import com.liferay.layout.seo.service.base.LayoutSEOStructuredDataLocalServiceBa
 import com.liferay.layout.seo.structured.data.LayoutSEOStructuredDataProperty;
 import com.liferay.layout.seo.structured.data.LayoutSEOStructuredDataType;
 import com.liferay.layout.seo.structured.data.LayoutSEOStructuredDataTypeRegistry;
+import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.aop.AopService;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.json.JSONArray;
@@ -185,10 +186,29 @@ public class LayoutSEOStructuredDataLocalServiceImpl
 							" must not have a field key or a value");
 				}
 
+				if (!jsonObject.has("type")) {
+					throw new LayoutSEOStructuredDataDataException(
+						"Property " + name + " must have a type");
+				}
+
+				if (!Objects.equals(
+						jsonObject.getString("type"),
+						layoutSEOStructuredDataProperty.getType())) {
+
+					throw new LayoutSEOStructuredDataDataException(
+						StringBundler.concat(
+							"Invalid type ", jsonObject.getString("type"),
+							" for property ", name));
+				}
+
 				_validateProperties(
 					jsonObject.getJSONArray("structuredDataProperties"),
 					layoutSEOStructuredDataProperty.
 						getLayoutSEOStructuredDataProperties());
+			}
+			else if (jsonObject.has("type")) {
+				throw new LayoutSEOStructuredDataDataException(
+					"Property " + name + " must not have a type");
 			}
 			else if (jsonObject.has("fieldKey") == jsonObject.has("value")) {
 				throw new LayoutSEOStructuredDataDataException(
