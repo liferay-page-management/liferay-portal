@@ -59,6 +59,10 @@ public class UpdateLayoutUtilityPageEntryPreviewMVCActionCommand
 
 		FileEntry fileEntry = _dlAppService.getFileEntry(fileEntryId);
 
+		_fileEntryModelResourcePermission.check(
+			themeDisplay.getPermissionChecker(), fileEntry,
+			ActionKeys.DOWNLOAD);
+
 		LayoutUtilityPageEntry layoutUtilityPageEntry =
 			_layoutUtilityPageEntryService.fetchLayoutUtilityPageEntry(
 				layoutUtilityPageEntryId);
@@ -117,6 +121,12 @@ public class UpdateLayoutUtilityPageEntryPreviewMVCActionCommand
 
 	@Reference
 	private DLFileEntryLocalService _dlFileEntryLocalService;
+
+	@Reference(
+		target = "(model.class.name=com.liferay.portal.kernel.repository.model.FileEntry)"
+	)
+	private ModelResourcePermission<FileEntry>
+		_fileEntryModelResourcePermission;
 
 	@Reference(
 		target = "(model.class.name=com.liferay.layout.utility.page.model.LayoutUtilityPageEntry)"
