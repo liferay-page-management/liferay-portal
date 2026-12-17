@@ -4196,6 +4196,11 @@ components:
                     items:
                         $ref: "#/components/schemas/StructuredDataProperty"
                     type: array
+                type:
+                    # @review
+                    description:
+                        The Schema.org type of the property's value, for properties that have their own properties.
+                    type: string
                 value:
                     # @review
                     description:
