@@ -83,4 +83,4 @@ public interface FragmentEntryLinkService extends BaseService {
 		throws PortalException;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1908837253
+// LIFERAY-SERVICE-BUILDER-HASH:659409645
