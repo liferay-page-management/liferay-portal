@@ -504,6 +504,8 @@ public class ObjectDefinitionExportImportTest extends BaseExportImportTestCase {
 					true, "LPD-114736")) {
 
 			JSONObject structuredDataJSONObject = JSONUtil.put(
+				"enabled", true
+			).put(
 				"structuredDataProperties",
 				JSONUtil.put(
 					JSONUtil.put(

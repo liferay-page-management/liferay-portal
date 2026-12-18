@@ -3293,6 +3293,8 @@ public class ObjectDefinitionResourceTest
 						objectDefinition.getId(),
 					Http.Method.PATCH);
 
+			structuredDataJSONObject.put("enabled", false);
+
 			JSONAssert.assertEquals(
 				structuredDataJSONObject.toString(),
 				String.valueOf(
@@ -3599,6 +3601,8 @@ public class ObjectDefinitionResourceTest
 		throws Exception {
 
 		JSONObject structuredDataJSONObject = JSONUtil.put(
+			"enabled", true
+		).put(
 			"structuredDataProperties",
 			JSONUtil.putAll(
 				JSONUtil.put(
@@ -4541,6 +4545,8 @@ public class ObjectDefinitionResourceTest
 				randomObjectDefinition);
 
 			JSONObject structuredDataJSONObject = JSONUtil.put(
+				"enabled", true
+			).put(
 				"structuredDataProperties",
 				JSONUtil.put(
 					JSONUtil.put(
@@ -4595,6 +4601,43 @@ public class ObjectDefinitionResourceTest
 				String.valueOf(
 					objectDefinitionJSONObject.getJSONObject("structuredData")),
 				JSONCompareMode.STRICT);
+
+			objectDefinitionJSONObject = _putObjectDefinitionWithStructuredData(
+				objectDefinition,
+				JSONUtil.put(
+					"structuredDataProperties",
+					JSONUtil.put(
+						JSONUtil.put(
+							"fieldKey", "title"
+						).put(
+							"name", "headline"
+						))
+				).put(
+					"type", "Article"
+				));
+
+			JSONAssert.assertEquals(
+				structuredDataJSONObject.toString(),
+				String.valueOf(
+					objectDefinitionJSONObject.getJSONObject("structuredData")),
+				JSONCompareMode.STRICT);
+
+			structuredDataJSONObject.put("enabled", false);
+
+			objectDefinitionJSONObject = _putObjectDefinitionWithStructuredData(
+				objectDefinition, structuredDataJSONObject);
+
+			JSONAssert.assertEquals(
+				structuredDataJSONObject.toString(),
+				String.valueOf(
+					objectDefinitionJSONObject.getJSONObject("structuredData")),
+				JSONCompareMode.STRICT);
+
+			objectDefinitionJSONObject = _putObjectDefinitionWithStructuredData(
+				objectDefinition, JSONUtil.put("enabled", false));
+
+			Assert.assertEquals(
+				"BAD_REQUEST", objectDefinitionJSONObject.getString("status"));
 		}
 	}
 
