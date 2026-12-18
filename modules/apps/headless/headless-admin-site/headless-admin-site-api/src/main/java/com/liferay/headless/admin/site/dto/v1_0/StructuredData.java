@@ -20,6 +20,7 @@ import com.liferay.portal.vulcan.util.ObjectMapperUtil;
 import jakarta.annotation.Generated;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
 
 import jakarta.xml.bind.annotation.XmlRootElement;
 
@@ -43,7 +44,8 @@ import java.util.function.Supplier;
 	value = "StructuredData"
 )
 @io.swagger.v3.oas.annotations.media.Schema(
-	description = "The Schema.org structured data configuration."
+	description = "The Schema.org structured data configuration.",
+	requiredProperties = {"type"}
 )
 @JsonFilter("Liferay.Vulcan")
 @XmlRootElement(name = "StructuredData")
@@ -143,6 +145,7 @@ public class StructuredData implements Serializable {
 
 	@GraphQLField(description = "The Schema.org type of the structured data.")
 	@JsonProperty(access = JsonProperty.Access.READ_WRITE)
+	@NotEmpty
 	protected String type;
 
 	@JsonIgnore
@@ -336,4 +339,4 @@ public class StructuredData implements Serializable {
 	private Map<String, Serializable> _extendedProperties;
 
 }
-// LIFERAY-REST-BUILDER-HASH:-1138181686
+// LIFERAY-REST-BUILDER-HASH:-408692919

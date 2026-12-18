@@ -20,6 +20,7 @@ import com.liferay.portal.vulcan.util.ObjectMapperUtil;
 import jakarta.annotation.Generated;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
 
 import jakarta.xml.bind.annotation.XmlRootElement;
 
@@ -43,7 +44,8 @@ import java.util.function.Supplier;
 	value = "StructuredDataProperty"
 )
 @io.swagger.v3.oas.annotations.media.Schema(
-	description = "A Schema.org property of the structured data."
+	description = "A Schema.org property of the structured data.",
+	requiredProperties = {"name"}
 )
 @JsonFilter("Liferay.Vulcan")
 @XmlRootElement(name = "StructuredDataProperty")
@@ -139,6 +141,7 @@ public class StructuredDataProperty implements Serializable {
 
 	@GraphQLField(description = "The Schema.org name of the property.")
 	@JsonProperty(access = JsonProperty.Access.READ_WRITE)
+	@NotEmpty
 	protected String name;
 
 	@JsonIgnore
@@ -193,6 +196,49 @@ public class StructuredDataProperty implements Serializable {
 	@JsonIgnore
 	private Supplier<StructuredDataProperty[]>
 		_structuredDataPropertiesSupplier;
+
+	@io.swagger.v3.oas.annotations.media.Schema(
+		description = "The Schema.org type of the property's value, for properties that have their own properties."
+	)
+	public String getType() {
+		if (_typeSupplier != null) {
+			type = _typeSupplier.get();
+
+			_typeSupplier = null;
+		}
+
+		return type;
+	}
+
+	public void setType(String type) {
+		this.type = type;
+
+		_typeSupplier = null;
+	}
+
+	@JsonIgnore
+	public void setType(UnsafeSupplier<String, Exception> typeUnsafeSupplier) {
+		_typeSupplier = () -> {
+			try {
+				return typeUnsafeSupplier.get();
+			}
+			catch (RuntimeException runtimeException) {
+				throw runtimeException;
+			}
+			catch (Exception exception) {
+				throw new RuntimeException(exception);
+			}
+		};
+	}
+
+	@GraphQLField(
+		description = "The Schema.org type of the property's value, for properties that have their own properties."
+	)
+	@JsonProperty(access = JsonProperty.Access.READ_WRITE)
+	protected String type;
+
+	@JsonIgnore
+	private Supplier<String> _typeSupplier;
 
 	@io.swagger.v3.oas.annotations.media.Schema(
 		description = "The fixed value of the property."
@@ -318,6 +364,22 @@ public class StructuredDataProperty implements Serializable {
 			}
 
 			sb.append("]");
+		}
+
+		String type = getType();
+
+		if (type != null) {
+			if (sb.length() > 1) {
+				sb.append(", ");
+			}
+
+			sb.append("\"type\": ");
+
+			sb.append("\"");
+
+			sb.append(_escape(type));
+
+			sb.append("\"");
 		}
 
 		String value = getValue();
@@ -458,4 +520,4 @@ public class StructuredDataProperty implements Serializable {
 	private Map<String, Serializable> _extendedProperties;
 
 }
-// LIFERAY-REST-BUILDER-HASH:-324556953
+// LIFERAY-REST-BUILDER-HASH:771792475

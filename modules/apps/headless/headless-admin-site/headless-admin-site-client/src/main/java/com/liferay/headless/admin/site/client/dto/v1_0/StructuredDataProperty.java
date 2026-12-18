@@ -90,6 +90,25 @@ public class StructuredDataProperty implements Cloneable, Serializable {
 
 	protected StructuredDataProperty[] structuredDataProperties;
 
+	public String getType() {
+		return type;
+	}
+
+	public void setType(String type) {
+		this.type = type;
+	}
+
+	public void setType(UnsafeSupplier<String, Exception> typeUnsafeSupplier) {
+		try {
+			type = typeUnsafeSupplier.get();
+		}
+		catch (Exception e) {
+			throw new RuntimeException(e);
+		}
+	}
+
+	protected String type;
+
 	public String getValue() {
 		return value;
 	}
@@ -144,4 +163,4 @@ public class StructuredDataProperty implements Cloneable, Serializable {
 	}
 
 }
-// LIFERAY-REST-BUILDER-HASH:1320091879
+// LIFERAY-REST-BUILDER-HASH:1226164064

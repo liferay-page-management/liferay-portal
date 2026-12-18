@@ -105,6 +105,20 @@ public class StructuredDataPropertySerDes {
 			sb.append("]");
 		}
 
+		if (structuredDataProperty.getType() != null) {
+			if (sb.length() > 1) {
+				sb.append(", ");
+			}
+
+			sb.append("\"type\": ");
+
+			sb.append("\"");
+
+			sb.append(_escape(structuredDataProperty.getType()));
+
+			sb.append("\"");
+		}
+
 		if (structuredDataProperty.getValue() != null) {
 			if (sb.length() > 1) {
 				sb.append(", ");
@@ -166,6 +180,13 @@ public class StructuredDataPropertySerDes {
 					structuredDataProperty.getStructuredDataProperties()));
 		}
 
+		if (structuredDataProperty.getType() == null) {
+			map.put("type", null);
+		}
+		else {
+			map.put("type", String.valueOf(structuredDataProperty.getType()));
+		}
+
 		if (structuredDataProperty.getValue() == null) {
 			map.put("value", null);
 		}
@@ -200,6 +221,9 @@ public class StructuredDataPropertySerDes {
 			else if (Objects.equals(
 						jsonParserFieldName, "structuredDataProperties")) {
 
+				return false;
+			}
+			else if (Objects.equals(jsonParserFieldName, "type")) {
 				return false;
 			}
 			else if (Objects.equals(jsonParserFieldName, "value")) {
@@ -247,6 +271,12 @@ public class StructuredDataPropertySerDes {
 
 					structuredDataProperty.setStructuredDataProperties(
 						structuredDataPropertiesArray);
+				}
+			}
+			else if (Objects.equals(jsonParserFieldName, "type")) {
+				if (jsonParserFieldValue != null) {
+					structuredDataProperty.setType(
+						(String)jsonParserFieldValue);
 				}
 			}
 			else if (Objects.equals(jsonParserFieldName, "value")) {
@@ -342,4 +372,4 @@ public class StructuredDataPropertySerDes {
 	}
 
 }
-// LIFERAY-REST-BUILDER-HASH:-1663796858
+// LIFERAY-REST-BUILDER-HASH:1352421230

@@ -16,6 +16,7 @@
 			"fieldKey"?: string;
 			"name"?: string;
 			"structuredDataProperties"?: Array<StructuredDataProperty>;
+			"type"?: string;
 			"value"?: string;
 
 		static "discriminator": string | undefined = undefined;
@@ -39,6 +40,11 @@
 			baseName: "structuredDataProperties",
 			name: "structuredDataProperties",
 			type: "Array<StructuredDataProperty>",
+		},
+		{
+			baseName: "type",
+			name: "type",
+			type: "string",
 		},
 		{
 			baseName: "value",
