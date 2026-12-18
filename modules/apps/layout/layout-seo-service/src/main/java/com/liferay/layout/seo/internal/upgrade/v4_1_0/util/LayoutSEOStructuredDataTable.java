@@ -30,6 +30,6 @@ public class LayoutSEOStructuredDataTable {
 	private static final String _TABLE_NAME = "LayoutSEOStructuredData";
 
 	private static final String _TABLE_SQL_CREATE =
-		"create table LayoutSEOStructuredData (mvccVersion LONG default 0 not null,ctCollectionId LONG default 0 not null,layoutSEOStructuredDataId LONG not null,groupId LONG,companyId LONG,userId LONG,userName VARCHAR(75) null,createDate DATE null,modifiedDate DATE null,classNameId LONG,classPK LONG,data_ TEXT null,primary key (layoutSEOStructuredDataId, ctCollectionId))";
+		"create table LayoutSEOStructuredData (mvccVersion LONG default 0 not null,ctCollectionId LONG default 0 not null,layoutSEOStructuredDataId LONG not null,groupId LONG,companyId LONG,userId LONG,userName VARCHAR(75) null,createDate DATE null,modifiedDate DATE null,classNameId LONG,classPK LONG,data_ TEXT null,enabled BOOLEAN,primary key (layoutSEOStructuredDataId, ctCollectionId))";
 
 }
