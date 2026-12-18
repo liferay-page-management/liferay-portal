@@ -59,10 +59,13 @@ public class LayoutSEOStructuredDataTable
 		createColumn("classPK", Long.class, Types.BIGINT, Column.FLAG_DEFAULT);
 	public final Column<LayoutSEOStructuredDataTable, Clob> data = createColumn(
 		"data_", Clob.class, Types.CLOB, Column.FLAG_DEFAULT);
+	public final Column<LayoutSEOStructuredDataTable, Boolean> enabled =
+		createColumn(
+			"enabled", Boolean.class, Types.BOOLEAN, Column.FLAG_DEFAULT);
 
 	private LayoutSEOStructuredDataTable() {
 		super("LayoutSEOStructuredData", LayoutSEOStructuredDataTable::new);
 	}
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1122080626
+// LIFERAY-SERVICE-BUILDER-HASH:-748311305

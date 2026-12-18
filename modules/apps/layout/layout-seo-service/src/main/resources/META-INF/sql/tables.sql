@@ -66,5 +66,6 @@ create table LayoutSEOStructuredData (
 	classNameId LONG,
 	classPK LONG,
 	data_ TEXT null,
+	enabled BOOLEAN,
 	primary key (layoutSEOStructuredDataId, ctCollectionId)
 );

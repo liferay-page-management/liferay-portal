@@ -434,6 +434,7 @@ public class LayoutSEOStructuredDataPersistenceImpl
 		ctStrictColumnNames.add("classNameId");
 		ctStrictColumnNames.add("classPK");
 		ctMergeColumnNames.add("data_");
+		ctMergeColumnNames.add("enabled");
 
 		_ctColumnNamesMap.put(
 			CTColumnResolutionType.CONTROL, ctControlColumnNames);
@@ -539,4 +540,4 @@ public class LayoutSEOStructuredDataPersistenceImpl
 	}
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-341594131
+// LIFERAY-SERVICE-BUILDER-HASH:45700887

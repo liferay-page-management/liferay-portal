@@ -70,5 +70,6 @@
 		<field name="data" type="String">
 			<hint-collection name="CLOB" />
 		</field>
+		<field name="enabled" type="boolean" />
 	</model>
 </model-hints>

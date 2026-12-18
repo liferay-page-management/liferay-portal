@@ -272,6 +272,27 @@ public interface LayoutSEOStructuredDataModel
 	 */
 	public void setData(String data);
 
+	/**
+	 * Returns the enabled of this layout seo structured data.
+	 *
+	 * @return the enabled of this layout seo structured data
+	 */
+	public boolean getEnabled();
+
+	/**
+	 * Returns <code>true</code> if this layout seo structured data is enabled.
+	 *
+	 * @return <code>true</code> if this layout seo structured data is enabled; <code>false</code> otherwise
+	 */
+	public boolean isEnabled();
+
+	/**
+	 * Sets whether this layout seo structured data is enabled.
+	 *
+	 * @param enabled the enabled of this layout seo structured data
+	 */
+	public void setEnabled(boolean enabled);
+
 	@Override
 	public LayoutSEOStructuredData cloneWithOriginalValues();
 
@@ -280,4 +301,4 @@ public interface LayoutSEOStructuredDataModel
 	}
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-627304500
+// LIFERAY-SERVICE-BUILDER-HASH:1199797852

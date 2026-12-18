@@ -69,7 +69,7 @@ public class LayoutSEOStructuredDataCacheModel
 
 	@Override
 	public String toString() {
-		StringBundler sb = new StringBundler(25);
+		StringBundler sb = new StringBundler(27);
 
 		sb.append("{mvccVersion=");
 		sb.append(mvccVersion);
@@ -95,6 +95,8 @@ public class LayoutSEOStructuredDataCacheModel
 		sb.append(classPK);
 		sb.append(", data=");
 		sb.append(data);
+		sb.append(", enabled=");
+		sb.append(enabled);
 		sb.append("}");
 
 		return sb.toString();
@@ -144,6 +146,8 @@ public class LayoutSEOStructuredDataCacheModel
 			layoutSEOStructuredDataImpl.setData(data);
 		}
 
+		layoutSEOStructuredDataImpl.setEnabled(enabled);
+
 		layoutSEOStructuredDataImpl.resetOriginalValues();
 
 		return layoutSEOStructuredDataImpl;
@@ -172,6 +176,8 @@ public class LayoutSEOStructuredDataCacheModel
 
 		classPK = objectInput.readLong();
 		data = (String)objectInput.readObject();
+
+		enabled = objectInput.readBoolean();
 	}
 
 	@Override
@@ -208,6 +214,8 @@ public class LayoutSEOStructuredDataCacheModel
 		else {
 			objectOutput.writeObject(data);
 		}
+
+		objectOutput.writeBoolean(enabled);
 	}
 
 	public long mvccVersion;
@@ -222,6 +230,7 @@ public class LayoutSEOStructuredDataCacheModel
 	public long classNameId;
 	public long classPK;
 	public String data;
+	public boolean enabled;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1790142845
+// LIFERAY-SERVICE-BUILDER-HASH:-941918630

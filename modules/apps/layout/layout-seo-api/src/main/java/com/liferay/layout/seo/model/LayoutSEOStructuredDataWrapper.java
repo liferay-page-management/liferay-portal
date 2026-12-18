@@ -50,6 +50,7 @@ public class LayoutSEOStructuredDataWrapper
 		attributes.put("classNameId", getClassNameId());
 		attributes.put("classPK", getClassPK());
 		attributes.put("data", getData());
+		attributes.put("enabled", isEnabled());
 
 		return attributes;
 	}
@@ -128,6 +129,12 @@ public class LayoutSEOStructuredDataWrapper
 		if (data != null) {
 			setData(data);
 		}
+
+		Boolean enabled = (Boolean)attributes.get("enabled");
+
+		if (enabled != null) {
+			setEnabled(enabled);
+		}
 	}
 
 	@Override
@@ -203,6 +210,16 @@ public class LayoutSEOStructuredDataWrapper
 	@Override
 	public String getData() {
 		return model.getData();
+	}
+
+	/**
+	 * Returns the enabled of this layout seo structured data.
+	 *
+	 * @return the enabled of this layout seo structured data
+	 */
+	@Override
+	public boolean getEnabled() {
+		return model.getEnabled();
 	}
 
 	/**
@@ -285,6 +302,16 @@ public class LayoutSEOStructuredDataWrapper
 		return model.getUserUuid();
 	}
 
+	/**
+	 * Returns <code>true</code> if this layout seo structured data is enabled.
+	 *
+	 * @return <code>true</code> if this layout seo structured data is enabled; <code>false</code> otherwise
+	 */
+	@Override
+	public boolean isEnabled() {
+		return model.isEnabled();
+	}
+
 	@Override
 	public void persist() {
 		model.persist();
@@ -353,6 +380,16 @@ public class LayoutSEOStructuredDataWrapper
 	@Override
 	public void setData(String data) {
 		model.setData(data);
+	}
+
+	/**
+	 * Sets whether this layout seo structured data is enabled.
+	 *
+	 * @param enabled the enabled of this layout seo structured data
+	 */
+	@Override
+	public void setEnabled(boolean enabled) {
+		model.setEnabled(enabled);
 	}
 
 	/**
@@ -462,4 +499,4 @@ public class LayoutSEOStructuredDataWrapper
 	}
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:106030060
+// LIFERAY-SERVICE-BUILDER-HASH:-1859060367

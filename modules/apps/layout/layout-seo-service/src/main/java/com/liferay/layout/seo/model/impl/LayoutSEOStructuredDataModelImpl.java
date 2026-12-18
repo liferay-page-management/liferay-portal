@@ -68,7 +68,8 @@ public class LayoutSEOStructuredDataModelImpl
 		{"companyId", Types.BIGINT}, {"userId", Types.BIGINT},
 		{"userName", Types.VARCHAR}, {"createDate", Types.TIMESTAMP},
 		{"modifiedDate", Types.TIMESTAMP}, {"classNameId", Types.BIGINT},
-		{"classPK", Types.BIGINT}, {"data_", Types.CLOB}
+		{"classPK", Types.BIGINT}, {"data_", Types.CLOB},
+		{"enabled", Types.BOOLEAN}
 	};
 
 	public static final Map<String, Integer> TABLE_COLUMNS_MAP =
@@ -87,10 +88,11 @@ public class LayoutSEOStructuredDataModelImpl
 		TABLE_COLUMNS_MAP.put("classNameId", Types.BIGINT);
 		TABLE_COLUMNS_MAP.put("classPK", Types.BIGINT);
 		TABLE_COLUMNS_MAP.put("data_", Types.CLOB);
+		TABLE_COLUMNS_MAP.put("enabled", Types.BOOLEAN);
 	}
 
 	public static final String TABLE_SQL_CREATE =
-		"create table LayoutSEOStructuredData (mvccVersion LONG default 0 not null,ctCollectionId LONG default 0 not null,layoutSEOStructuredDataId LONG not null,groupId LONG,companyId LONG,userId LONG,userName VARCHAR(75) null,createDate DATE null,modifiedDate DATE null,classNameId LONG,classPK LONG,data_ TEXT null,primary key (layoutSEOStructuredDataId, ctCollectionId))";
+		"create table LayoutSEOStructuredData (mvccVersion LONG default 0 not null,ctCollectionId LONG default 0 not null,layoutSEOStructuredDataId LONG not null,groupId LONG,companyId LONG,userId LONG,userName VARCHAR(75) null,createDate DATE null,modifiedDate DATE null,classNameId LONG,classPK LONG,data_ TEXT null,enabled BOOLEAN,primary key (layoutSEOStructuredDataId, ctCollectionId))";
 
 	public static final String TABLE_SQL_DROP =
 		"drop table LayoutSEOStructuredData";
@@ -271,6 +273,8 @@ public class LayoutSEOStructuredDataModelImpl
 				"classPK", LayoutSEOStructuredData::getClassPK);
 			attributeGetterFunctions.put(
 				"data", LayoutSEOStructuredData::getData);
+			attributeGetterFunctions.put(
+				"enabled", LayoutSEOStructuredData::getEnabled);
 
 			_attributeGetterFunctions = Collections.unmodifiableMap(
 				attributeGetterFunctions);
@@ -338,6 +342,10 @@ public class LayoutSEOStructuredDataModelImpl
 				"data",
 				(BiConsumer<LayoutSEOStructuredData, String>)
 					LayoutSEOStructuredData::setData);
+			attributeSetterBiConsumers.put(
+				"enabled",
+				(BiConsumer<LayoutSEOStructuredData, Boolean>)
+					LayoutSEOStructuredData::setEnabled);
 
 			_attributeSetterBiConsumers = Collections.unmodifiableMap(
 				(Map)attributeSetterBiConsumers);
@@ -594,6 +602,25 @@ public class LayoutSEOStructuredDataModelImpl
 		_data = data;
 	}
 
+	@Override
+	public boolean getEnabled() {
+		return _enabled;
+	}
+
+	@Override
+	public boolean isEnabled() {
+		return _enabled;
+	}
+
+	@Override
+	public void setEnabled(boolean enabled) {
+		if (_columnOriginalValues == Collections.EMPTY_MAP) {
+			_setColumnOriginalValues();
+		}
+
+		_enabled = enabled;
+	}
+
 	public long getColumnBitmask() {
 		if (_columnBitmask > 0) {
 			return _columnBitmask;
@@ -665,6 +692,7 @@ public class LayoutSEOStructuredDataModelImpl
 		layoutSEOStructuredDataImpl.setClassNameId(getClassNameId());
 		layoutSEOStructuredDataImpl.setClassPK(getClassPK());
 		layoutSEOStructuredDataImpl.setData(getData());
+		layoutSEOStructuredDataImpl.setEnabled(isEnabled());
 
 		layoutSEOStructuredDataImpl.resetOriginalValues();
 
@@ -700,6 +728,8 @@ public class LayoutSEOStructuredDataModelImpl
 			this.<Long>getColumnOriginalValue("classPK"));
 		layoutSEOStructuredDataImpl.setData(
 			this.<String>getColumnOriginalValue("data_"));
+		layoutSEOStructuredDataImpl.setEnabled(
+			this.<Boolean>getColumnOriginalValue("enabled"));
 
 		return layoutSEOStructuredDataImpl;
 	}
@@ -831,6 +861,8 @@ public class LayoutSEOStructuredDataModelImpl
 			layoutSEOStructuredDataCacheModel.data = null;
 		}
 
+		layoutSEOStructuredDataCacheModel.enabled = isEnabled();
+
 		return layoutSEOStructuredDataCacheModel;
 	}
 
@@ -907,6 +939,7 @@ public class LayoutSEOStructuredDataModelImpl
 	private long _classNameId;
 	private long _classPK;
 	private String _data;
+	private boolean _enabled;
 
 	public <T> T getColumnValue(String columnName) {
 		columnName = _attributeNames.getOrDefault(columnName, columnName);
@@ -951,6 +984,7 @@ public class LayoutSEOStructuredDataModelImpl
 		_columnOriginalValues.put("classNameId", _classNameId);
 		_columnOriginalValues.put("classPK", _classPK);
 		_columnOriginalValues.put("data_", _data);
+		_columnOriginalValues.put("enabled", _enabled);
 	}
 
 	private static final Map<String, String> _attributeNames;
@@ -998,6 +1032,8 @@ public class LayoutSEOStructuredDataModelImpl
 
 		columnBitmasks.put("data_", 2048L);
 
+		columnBitmasks.put("enabled", 4096L);
+
 		_columnBitmasks = Collections.unmodifiableMap(columnBitmasks);
 	}
 
@@ -1005,4 +1041,4 @@ public class LayoutSEOStructuredDataModelImpl
 	private LayoutSEOStructuredData _escapedModel;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1098586906
+// LIFERAY-SERVICE-BUILDER-HASH:1520517989

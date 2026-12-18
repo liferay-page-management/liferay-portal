@@ -138,6 +138,8 @@ public class LayoutSEOStructuredDataPersistenceTest {
 
 		newLayoutSEOStructuredData.setData(RandomTestUtil.randomString());
 
+		newLayoutSEOStructuredData.setEnabled(RandomTestUtil.randomBoolean());
+
 		newLayoutSEOStructuredData = _persistence.update(
 			newLayoutSEOStructuredData);
 
@@ -186,6 +188,9 @@ public class LayoutSEOStructuredDataPersistenceTest {
 		Assert.assertEquals(
 			existingLayoutSEOStructuredData.getData(),
 			newLayoutSEOStructuredData.getData());
+		Assert.assertEquals(
+			existingLayoutSEOStructuredData.isEnabled(),
+			newLayoutSEOStructuredData.isEnabled());
 	}
 
 	@Test
@@ -230,7 +235,8 @@ public class LayoutSEOStructuredDataPersistenceTest {
 			"LayoutSEOStructuredData", "mvccVersion", true, "ctCollectionId",
 			true, "layoutSEOStructuredDataId", true, "groupId", true,
 			"companyId", true, "userId", true, "userName", true, "createDate",
-			true, "modifiedDate", true, "classNameId", true, "classPK", true);
+			true, "modifiedDate", true, "classNameId", true, "classPK", true,
+			"enabled", true);
 	}
 
 	@Test
@@ -571,6 +577,8 @@ public class LayoutSEOStructuredDataPersistenceTest {
 
 		layoutSEOStructuredData.setData(RandomTestUtil.randomString());
 
+		layoutSEOStructuredData.setEnabled(RandomTestUtil.randomBoolean());
+
 		_layoutSEOStructuredDatas.add(
 			_persistence.update(layoutSEOStructuredData));
 
@@ -583,4 +591,4 @@ public class LayoutSEOStructuredDataPersistenceTest {
 	private ClassLoader _dynamicQueryClassLoader;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-1365359741
+// LIFERAY-SERVICE-BUILDER-HASH:-1083928041
