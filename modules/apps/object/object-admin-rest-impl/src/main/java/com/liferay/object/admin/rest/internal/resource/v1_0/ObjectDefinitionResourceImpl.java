@@ -10,6 +10,7 @@ import com.liferay.exportimport.constants.ExportImportConstants;
 import com.liferay.exportimport.kernel.lar.PortletDataContext;
 import com.liferay.exportimport.vulcan.batch.engine.ExportImportVulcanBatchEngineTaskItemDelegate;
 import com.liferay.headless.admin.site.dto.v1_0.StructuredData;
+import com.liferay.layout.seo.model.LayoutSEOStructuredData;
 import com.liferay.layout.seo.service.LayoutSEOStructuredDataLocalService;
 import com.liferay.list.type.service.ListTypeDefinitionLocalService;
 import com.liferay.list.type.service.ListTypeEntryLocalService;
@@ -1433,12 +1434,32 @@ public class ObjectDefinitionResourceImpl
 			return;
 		}
 
+		long classNameId = _portal.getClassNameId(
+			com.liferay.object.model.ObjectDefinition.class);
+
+		Boolean enabled = structuredData.getEnabled();
+
+		if (enabled == null) {
+			LayoutSEOStructuredData layoutSEOStructuredData =
+				_layoutSEOStructuredDataLocalService.
+					fetchLayoutSEOStructuredData(
+						contextCompany.getCompanyId(), classNameId,
+						serviceBuilderObjectDefinition.getObjectDefinitionId());
+
+			enabled =
+				(layoutSEOStructuredData != null) &&
+				layoutSEOStructuredData.isEnabled();
+		}
+
+		JSONObject structuredDataJSONObject = _jsonFactory.createJSONObject(
+			structuredData.toString());
+
+		structuredDataJSONObject.remove("enabled");
+
 		_layoutSEOStructuredDataLocalService.addOrUpdateLayoutSEOStructuredData(
-			contextUser.getUserId(), 0,
-			_portal.getClassNameId(
-				com.liferay.object.model.ObjectDefinition.class),
+			contextUser.getUserId(), 0, classNameId,
 			serviceBuilderObjectDefinition.getObjectDefinitionId(),
-			structuredData.toString(), new ServiceContext());
+			structuredDataJSONObject.toString(), enabled, new ServiceContext());
 	}
 
 	private ServiceContext _createServiceContext(

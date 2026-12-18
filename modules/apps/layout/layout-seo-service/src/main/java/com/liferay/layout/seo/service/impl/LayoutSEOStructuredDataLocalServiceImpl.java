@@ -45,7 +45,7 @@ public class LayoutSEOStructuredDataLocalServiceImpl
 	@Override
 	public LayoutSEOStructuredData addOrUpdateLayoutSEOStructuredData(
 			long userId, long groupId, long classNameId, long classPK,
-			String data, ServiceContext serviceContext)
+			String data, boolean enabled, ServiceContext serviceContext)
 		throws PortalException {
 
 		_validate(data);
@@ -73,6 +73,7 @@ public class LayoutSEOStructuredDataLocalServiceImpl
 		layoutSEOStructuredData.setModifiedDate(
 			serviceContext.getModifiedDate(new Date()));
 		layoutSEOStructuredData.setData(data);
+		layoutSEOStructuredData.setEnabled(enabled);
 
 		return layoutSEOStructuredDataPersistence.update(
 			layoutSEOStructuredData);
