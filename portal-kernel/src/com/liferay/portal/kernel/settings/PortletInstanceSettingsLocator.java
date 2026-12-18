@@ -7,6 +7,7 @@ package com.liferay.portal.kernel.settings;
 
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.portlet.PortletIdCodec;
+import com.liferay.portal.kernel.service.LayoutLocalServiceUtil;
 import com.liferay.portal.kernel.service.PortletPreferencesLocalServiceUtil;
 import com.liferay.portal.kernel.util.PortletKeys;
 import com.liferay.portal.kernel.util.PrefsPropsUtil;
@@ -38,7 +39,7 @@ public class PortletInstanceSettingsLocator implements SettingsLocator {
 	}
 
 	public long getOwnerId() {
-		if (isEmbeddedPortlet()) {
+		if (!_isMasterLayoutInDifferentGroup() && isEmbeddedPortlet()) {
 			return _layout.getGroupId();
 		}
 
@@ -46,6 +47,10 @@ public class PortletInstanceSettingsLocator implements SettingsLocator {
 	}
 
 	public long getPlid() {
+		if (_isMasterLayoutInDifferentGroup()) {
+			return _layout.getMasterLayoutPlid();
+		}
+
 		if (isEmbeddedPortlet()) {
 			return PortletKeys.PREFS_PLID_SHARED;
 		}
@@ -87,9 +92,44 @@ public class PortletInstanceSettingsLocator implements SettingsLocator {
 		return _embeddedPortlet;
 	}
 
+	private boolean _isMasterLayoutInDifferentGroup() {
+		if (_masterLayoutInDifferentGroup != null) {
+			return _masterLayoutInDifferentGroup;
+		}
+
+		_masterLayoutInDifferentGroup = false;
+
+		long masterLayoutPlid = _layout.getMasterLayoutPlid();
+
+		if (masterLayoutPlid <= 0) {
+			return _masterLayoutInDifferentGroup;
+		}
+
+		long portletPreferencesCount =
+			PortletPreferencesLocalServiceUtil.getPortletPreferencesCount(
+				PortletKeys.PREFS_OWNER_TYPE_LAYOUT, masterLayoutPlid,
+				_portletInstanceKey);
+
+		if (portletPreferencesCount == 0) {
+			return _masterLayoutInDifferentGroup;
+		}
+
+		Layout masterLayout = LayoutLocalServiceUtil.fetchLayout(
+			masterLayoutPlid);
+
+		if ((masterLayout != null) &&
+			(masterLayout.getGroupId() != _layout.getGroupId())) {
+
+			_masterLayoutInDifferentGroup = true;
+		}
+
+		return _masterLayoutInDifferentGroup;
+	}
+
 	private final String _configurationPid;
 	private Boolean _embeddedPortlet;
 	private final Layout _layout;
+	private Boolean _masterLayoutInDifferentGroup;
 	private final String _portletInstanceKey;
 
 }

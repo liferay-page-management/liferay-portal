@@ -76,7 +76,11 @@ public class FragmentPortletRendererUtil {
 		}
 
 		if (fragmentEntryLink.getPlid() == layout.getMasterLayoutPlid()) {
-			return true;
+			if (fragmentEntryLink.getGroupId() == layout.getGroupId()) {
+				return true;
+			}
+
+			return false;
 		}
 
 		if (_log.isWarnEnabled()) {
