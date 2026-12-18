@@ -436,6 +436,7 @@ public class ObjectDefinitionResourceTest
 
 		_testPatchObjectDefinitionWithObjectFields();
 		_testPatchObjectDefinitionWithPermissions();
+		_testPatchObjectDefinitionWithStructuredData();
 	}
 
 	@FeatureFlag("LPD-108620")
@@ -781,6 +782,7 @@ public class ObjectDefinitionResourceTest
 		_testPostObjectDefinitionWithAssigneeObjectField();
 		_testPostObjectDefinitionWithPermissions();
 		_testPostObjectDefinitionWithRelationshipObjectField();
+		_testPostObjectDefinitionWithStructuredData();
 		_testPostObjectDefinitionWithSystemAggregationObjectField();
 		_testPostObjectDefinitionWithWorkflowDefinitionLinks();
 	}
@@ -1657,6 +1659,7 @@ public class ObjectDefinitionResourceTest
 
 		_testPutObjectDefinitionDescription(Collections.emptyMap());
 		_testPutObjectDefinitionDescription(null);
+		_testPutObjectDefinitionWithStructuredData();
 	}
 
 	@Override
@@ -2642,6 +2645,29 @@ public class ObjectDefinitionResourceTest
 			endpoint, Http.Method.POST);
 	}
 
+	private JSONObject _postObjectDefinitionWithStructuredData(
+			String objectFolderExternalReferenceCode, String scope,
+			JSONObject structuredDataJSONObject)
+		throws Exception {
+
+		return HTTPTestUtil.invokeToJSONObject(
+			JSONUtil.put(
+				"label", RandomTestUtil.randomLocaleStringMap()
+			).put(
+				"name", ObjectDefinitionTestUtil.getRandomName()
+			).put(
+				"objectFolderExternalReferenceCode",
+				objectFolderExternalReferenceCode
+			).put(
+				"pluralLabel", RandomTestUtil.randomLocaleStringMap()
+			).put(
+				"scope", scope
+			).put(
+				"structuredData", structuredDataJSONObject
+			).toString(),
+			"object-admin/v1.0/object-definitions", Http.Method.POST);
+	}
+
 	private JSONObject
 			_putByExternalReferenceCodeObjectDefinitionWithPermissions(
 				boolean nestedFields, JSONObject objectDefinitionJSONObject,
@@ -2661,6 +2687,21 @@ public class ObjectDefinitionResourceTest
 				"permissions", permissionsJSONArray
 			).toString(),
 			endpoint, Http.Method.PUT);
+	}
+
+	private JSONObject _putObjectDefinitionWithStructuredData(
+			ObjectDefinition objectDefinition,
+			JSONObject structuredDataJSONObject)
+		throws Exception {
+
+		return HTTPTestUtil.invokeToJSONObject(
+			JSONFactoryUtil.createJSONObject(
+				objectDefinition.toString()
+			).put(
+				"structuredData", structuredDataJSONObject
+			).toString(),
+			"object-admin/v1.0/object-definitions/" + objectDefinition.getId(),
+			Http.Method.PUT);
 	}
 
 	private ObjectDefinition _randomModifiableSystemObjectDefinition(
@@ -3212,6 +3253,68 @@ public class ObjectDefinitionResourceTest
 			ActionKeys.DELETE);
 	}
 
+	private void _testPatchObjectDefinitionWithStructuredData()
+		throws Exception {
+
+		try (SafeCloseable safeCloseable =
+				FeatureFlagTestUtil.setFeatureFlagsWithSafeCloseable(
+					true, "LPD-114736")) {
+
+			ObjectDefinition randomObjectDefinition = randomObjectDefinition();
+
+			randomObjectDefinition.setObjectFolderExternalReferenceCode(
+				ObjectFolderConstants.
+					EXTERNAL_REFERENCE_CODE_CONTENT_STRUCTURES);
+			randomObjectDefinition.setPanelCategoryKey(StringPool.BLANK);
+			randomObjectDefinition.setScope(
+				ObjectDefinitionConstants.SCOPE_DEPOT);
+
+			ObjectDefinition objectDefinition = _addObjectDefinition(
+				randomObjectDefinition);
+
+			JSONObject structuredDataJSONObject = JSONUtil.put(
+				"structuredDataProperties",
+				JSONUtil.put(
+					JSONUtil.put(
+						"fieldKey", "title"
+					).put(
+						"name", "headline"
+					))
+			).put(
+				"type", "Article"
+			);
+
+			JSONObject objectDefinitionJSONObject =
+				HTTPTestUtil.invokeToJSONObject(
+					JSONUtil.put(
+						"structuredData", structuredDataJSONObject
+					).toString(),
+					"object-admin/v1.0/object-definitions/" +
+						objectDefinition.getId(),
+					Http.Method.PATCH);
+
+			JSONAssert.assertEquals(
+				structuredDataJSONObject.toString(),
+				String.valueOf(
+					objectDefinitionJSONObject.getJSONObject("structuredData")),
+				JSONCompareMode.STRICT);
+
+			objectDefinitionJSONObject = HTTPTestUtil.invokeToJSONObject(
+				JSONUtil.put(
+					"label", RandomTestUtil.randomLocaleStringMap()
+				).toString(),
+				"object-admin/v1.0/object-definitions/" +
+					objectDefinition.getId(),
+				Http.Method.PATCH);
+
+			JSONAssert.assertEquals(
+				structuredDataJSONObject.toString(),
+				String.valueOf(
+					objectDefinitionJSONObject.getJSONObject("structuredData")),
+				JSONCompareMode.STRICT);
+		}
+	}
+
 	private void _testPostObjectDefinitionBatch() throws Exception {
 		String externalReferenceCode1 = RandomTestUtil.randomString();
 		String externalReferenceCode2 = RandomTestUtil.randomString();
@@ -3490,6 +3593,100 @@ public class ObjectDefinitionResourceTest
 		Assert.assertEquals(
 			expectedObjectRelationshipType,
 			serviceBuilderObjectRelationship.getType());
+	}
+
+	private void _testPostObjectDefinitionWithStructuredData()
+		throws Exception {
+
+		JSONObject structuredDataJSONObject = JSONUtil.put(
+			"structuredDataProperties",
+			JSONUtil.putAll(
+				JSONUtil.put(
+					"fieldKey", "title"
+				).put(
+					"name", "name"
+				),
+				JSONUtil.put(
+					"name", "location"
+				).put(
+					"structuredDataProperties",
+					JSONUtil.put(
+						JSONUtil.put(
+							"name", "address"
+						).put(
+							"structuredDataProperties",
+							JSONUtil.put(
+								JSONUtil.put(
+									"name", "addressCountry"
+								).put(
+									"value", "Spain"
+								))
+						).put(
+							"type", "PostalAddress"
+						))
+				).put(
+					"type", "Place"
+				))
+		).put(
+			"type", "Event"
+		);
+
+		JSONObject objectDefinitionJSONObject =
+			_postObjectDefinitionWithStructuredData(
+				ObjectFolderConstants.
+					EXTERNAL_REFERENCE_CODE_CONTENT_STRUCTURES,
+				ObjectDefinitionConstants.SCOPE_DEPOT,
+				structuredDataJSONObject);
+
+		Assert.assertFalse(objectDefinitionJSONObject.has("structuredData"));
+
+		objectDefinitionResource.deleteObjectDefinition(
+			objectDefinitionJSONObject.getLong("id"));
+
+		try (SafeCloseable safeCloseable =
+				FeatureFlagTestUtil.setFeatureFlagsWithSafeCloseable(
+					true, "LPD-114736")) {
+
+			objectDefinitionJSONObject =
+				_postObjectDefinitionWithStructuredData(
+					ObjectFolderConstants.EXTERNAL_REFERENCE_CODE_DEFAULT,
+					ObjectDefinitionConstants.SCOPE_COMPANY,
+					structuredDataJSONObject);
+
+			Assert.assertFalse(
+				objectDefinitionJSONObject.has("structuredData"));
+
+			objectDefinitionResource.deleteObjectDefinition(
+				objectDefinitionJSONObject.getLong("id"));
+
+			objectDefinitionJSONObject =
+				_postObjectDefinitionWithStructuredData(
+					ObjectFolderConstants.
+						EXTERNAL_REFERENCE_CODE_CONTENT_STRUCTURES,
+					ObjectDefinitionConstants.SCOPE_DEPOT,
+					structuredDataJSONObject);
+
+			JSONAssert.assertEquals(
+				structuredDataJSONObject.toString(),
+				String.valueOf(
+					objectDefinitionJSONObject.getJSONObject("structuredData")),
+				JSONCompareMode.STRICT);
+
+			objectDefinitionJSONObject = HTTPTestUtil.invokeToJSONObject(
+				null,
+				"object-admin/v1.0/object-definitions/" +
+					objectDefinitionJSONObject.getLong("id"),
+				Http.Method.GET);
+
+			JSONAssert.assertEquals(
+				structuredDataJSONObject.toString(),
+				String.valueOf(
+					objectDefinitionJSONObject.getJSONObject("structuredData")),
+				JSONCompareMode.STRICT);
+
+			objectDefinitionResource.deleteObjectDefinition(
+				objectDefinitionJSONObject.getLong("id"));
+		}
 	}
 
 	private void _testPostObjectDefinitionWithSystemAggregationObjectField()
@@ -4324,6 +4521,81 @@ public class ObjectDefinitionResourceTest
 			ResourceConstants.SCOPE_COMPANY,
 			String.valueOf(TestPropsValues.getCompanyId()), role1.getRoleId(),
 			ActionKeys.DELETE);
+	}
+
+	private void _testPutObjectDefinitionWithStructuredData() throws Exception {
+		try (SafeCloseable safeCloseable =
+				FeatureFlagTestUtil.setFeatureFlagsWithSafeCloseable(
+					true, "LPD-114736")) {
+
+			ObjectDefinition randomObjectDefinition = randomObjectDefinition();
+
+			randomObjectDefinition.setObjectFolderExternalReferenceCode(
+				ObjectFolderConstants.
+					EXTERNAL_REFERENCE_CODE_CONTENT_STRUCTURES);
+			randomObjectDefinition.setPanelCategoryKey(StringPool.BLANK);
+			randomObjectDefinition.setScope(
+				ObjectDefinitionConstants.SCOPE_DEPOT);
+
+			ObjectDefinition objectDefinition = _addObjectDefinition(
+				randomObjectDefinition);
+
+			JSONObject structuredDataJSONObject = JSONUtil.put(
+				"structuredDataProperties",
+				JSONUtil.put(
+					JSONUtil.put(
+						"fieldKey", "title"
+					).put(
+						"name", "headline"
+					))
+			).put(
+				"type", "Article"
+			);
+
+			JSONObject objectDefinitionJSONObject =
+				_putObjectDefinitionWithStructuredData(
+					objectDefinition, structuredDataJSONObject);
+
+			JSONAssert.assertEquals(
+				structuredDataJSONObject.toString(),
+				String.valueOf(
+					objectDefinitionJSONObject.getJSONObject("structuredData")),
+				JSONCompareMode.STRICT);
+
+			objectDefinitionJSONObject = _putObjectDefinitionWithStructuredData(
+				objectDefinition,
+				JSONUtil.put(
+					"structuredDataProperties",
+					JSONUtil.put(
+						JSONUtil.put(
+							"fieldKey", "title"
+						).put(
+							"name", "headline"
+						).put(
+							"value", "Headline"
+						))
+				).put(
+					"type", "Article"
+				));
+
+			Assert.assertEquals(
+				"BAD_REQUEST", objectDefinitionJSONObject.getString("status"));
+			Assert.assertEquals(
+				"Property headline must have either a field key or a value",
+				objectDefinitionJSONObject.getString("title"));
+
+			objectDefinitionJSONObject = HTTPTestUtil.invokeToJSONObject(
+				null,
+				"object-admin/v1.0/object-definitions/" +
+					objectDefinition.getId(),
+				Http.Method.GET);
+
+			JSONAssert.assertEquals(
+				structuredDataJSONObject.toString(),
+				String.valueOf(
+					objectDefinitionJSONObject.getJSONObject("structuredData")),
+				JSONCompareMode.STRICT);
+		}
 	}
 
 	private void _testPutObjectDefinitionWithoutObjectViewExternalReferenceCode()

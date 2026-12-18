@@ -5,7 +5,10 @@
 
 package com.liferay.object.admin.rest.internal.dto.v1_0.converter;
 
+import com.liferay.headless.admin.site.dto.v1_0.StructuredData;
 import com.liferay.headless.delivery.dto.v1_0.util.CreatorUtil;
+import com.liferay.layout.seo.model.LayoutSEOStructuredData;
+import com.liferay.layout.seo.service.LayoutSEOStructuredDataLocalService;
 import com.liferay.notification.service.NotificationTemplateLocalService;
 import com.liferay.object.admin.rest.dto.v1_0.ObjectAction;
 import com.liferay.object.admin.rest.dto.v1_0.ObjectDefinition;
@@ -367,6 +370,34 @@ public class ObjectDefinitionDTOConverter
 
 						return serviceBuilderObjectDefinition.getStorageType();
 					});
+				setStructuredData(
+					() -> {
+						if (!FeatureFlagManagerUtil.isEnabled(
+								serviceBuilderObjectDefinition.getCompanyId(),
+								"LPD-114736") ||
+							!serviceBuilderObjectDefinition.isCMS()) {
+
+							return null;
+						}
+
+						LayoutSEOStructuredData layoutSEOStructuredData =
+							_layoutSEOStructuredDataLocalService.
+								fetchLayoutSEOStructuredData(
+									serviceBuilderObjectDefinition.
+										getCompanyId(),
+									_portal.getClassNameId(
+										com.liferay.object.model.
+											ObjectDefinition.class),
+									serviceBuilderObjectDefinition.
+										getObjectDefinitionId());
+
+						if (layoutSEOStructuredData == null) {
+							return null;
+						}
+
+						return StructuredData.toDTO(
+							layoutSEOStructuredData.getData());
+					});
 				setSystem(serviceBuilderObjectDefinition::isSystem);
 				setTitleObjectFieldName(
 					() -> {
@@ -588,6 +619,10 @@ public class ObjectDefinitionDTOConverter
 
 	@Reference
 	private GroupLocalService _groupLocalService;
+
+	@Reference
+	private LayoutSEOStructuredDataLocalService
+		_layoutSEOStructuredDataLocalService;
 
 	@Reference
 	private Localization _localization;

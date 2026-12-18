@@ -7,6 +7,7 @@ package com.liferay.site.cms.site.initializer.internal.model.listener;
 
 import com.liferay.layout.page.template.model.LayoutPageTemplateEntry;
 import com.liferay.layout.page.template.service.LayoutPageTemplateEntryLocalService;
+import com.liferay.layout.seo.service.LayoutSEOStructuredDataLocalService;
 import com.liferay.object.constants.ObjectDefinitionConstants;
 import com.liferay.object.exception.ObjectDefinitionObjectFolderIdException;
 import com.liferay.object.exception.ObjectDefinitionScopeException;
@@ -42,6 +43,11 @@ public class ObjectDefinitionModelListener
 	@Override
 	public void onBeforeRemove(ObjectDefinition objectDefinition)
 		throws ModelListenerException {
+
+		_layoutSEOStructuredDataLocalService.deleteLayoutSEOStructuredData(
+			objectDefinition.getCompanyId(),
+			_portal.getClassNameId(ObjectDefinition.class),
+			objectDefinition.getObjectDefinitionId());
 
 		if (!objectDefinition.isCMS()) {
 			return;
@@ -127,6 +133,10 @@ public class ObjectDefinitionModelListener
 	@Reference
 	private LayoutPageTemplateEntryLocalService
 		_layoutPageTemplateEntryLocalService;
+
+	@Reference
+	private LayoutSEOStructuredDataLocalService
+		_layoutSEOStructuredDataLocalService;
 
 	@Reference
 	private Portal _portal;

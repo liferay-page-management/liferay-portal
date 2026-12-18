@@ -705,6 +705,16 @@ public class ObjectDefinitionSerDes {
 			sb.append("\"");
 		}
 
+		if (objectDefinition.getStructuredData() != null) {
+			if (sb.length() > 1) {
+				sb.append(", ");
+			}
+
+			sb.append("\"structuredData\": ");
+
+			sb.append(objectDefinition.getStructuredData());
+		}
+
 		if (objectDefinition.getSystem() != null) {
 			if (sb.length() > 1) {
 				sb.append(", ");
@@ -1187,6 +1197,15 @@ public class ObjectDefinitionSerDes {
 				String.valueOf(objectDefinition.getStorageType()));
 		}
 
+		if (objectDefinition.getStructuredData() == null) {
+			map.put("structuredData", null);
+		}
+		else {
+			map.put(
+				"structuredData",
+				String.valueOf(objectDefinition.getStructuredData()));
+		}
+
 		if (objectDefinition.getSystem() == null) {
 			map.put("system", null);
 		}
@@ -1404,6 +1423,9 @@ public class ObjectDefinitionSerDes {
 				return false;
 			}
 			else if (Objects.equals(jsonParserFieldName, "storageType")) {
+				return false;
+			}
+			else if (Objects.equals(jsonParserFieldName, "structuredData")) {
 				return false;
 			}
 			else if (Objects.equals(jsonParserFieldName, "system")) {
@@ -1833,6 +1855,13 @@ public class ObjectDefinitionSerDes {
 						(String)jsonParserFieldValue);
 				}
 			}
+			else if (Objects.equals(jsonParserFieldName, "structuredData")) {
+				if (jsonParserFieldValue != null) {
+					objectDefinition.setStructuredData(
+						StructuredDataSerDes.toDTO(
+							(String)jsonParserFieldValue));
+				}
+			}
 			else if (Objects.equals(jsonParserFieldName, "system")) {
 				if (jsonParserFieldValue != null) {
 					objectDefinition.setSystem((Boolean)jsonParserFieldValue);
@@ -1956,4 +1985,4 @@ public class ObjectDefinitionSerDes {
 	}
 
 }
-// LIFERAY-REST-BUILDER-HASH:1328519094
+// LIFERAY-REST-BUILDER-HASH:1442213626
