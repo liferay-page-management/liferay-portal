@@ -11,6 +11,7 @@ import com.liferay.headless.admin.list.type.resource.v1_0.ListTypeDefinitionReso
 import com.liferay.object.admin.rest.dto.v1_0.ObjectDefinition;
 import com.liferay.object.admin.rest.dto.v1_0.Status;
 import com.liferay.object.constants.ObjectDefinitionConstants;
+import com.liferay.object.constants.ObjectFolderConstants;
 import com.liferay.object.model.ObjectFolder;
 import com.liferay.object.model.ObjectRelationship;
 import com.liferay.object.service.ObjectFieldLocalService;
@@ -30,6 +31,7 @@ import com.liferay.portal.kernel.security.auth.CompanyThreadLocal;
 import com.liferay.portal.kernel.security.auth.PrincipalThreadLocal;
 import com.liferay.portal.kernel.test.portlet.MockLiferayPortletActionResponse;
 import com.liferay.portal.kernel.test.util.CompanyTestUtil;
+import com.liferay.portal.kernel.test.util.FeatureFlagTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.util.LocaleThreadLocal;
@@ -491,6 +493,74 @@ public class ObjectDefinitionExportImportTest extends BaseExportImportTestCase {
 			objectFolder1.getObjectFolderId());
 		_objectFolderLocalService.deleteObjectFolder(
 			objectFolder2.getObjectFolderId());
+	}
+
+	@Test
+	public void testImportObjectDefinitionWithStructuredData()
+		throws Exception {
+
+		try (SafeCloseable safeCloseable =
+				FeatureFlagTestUtil.setFeatureFlagsWithSafeCloseable(
+					true, "LPD-114736")) {
+
+			JSONObject structuredDataJSONObject = JSONUtil.put(
+				"structuredDataProperties",
+				JSONUtil.put(
+					JSONUtil.put(
+						"name", "location"
+					).put(
+						"structuredDataProperties",
+						JSONUtil.put(
+							JSONUtil.put(
+								"name", "address"
+							).put(
+								"structuredDataProperties",
+								JSONUtil.put(
+									JSONUtil.put(
+										"name", "addressCountry"
+									).put(
+										"value", "Spain"
+									))
+							).put(
+								"type", "PostalAddress"
+							))
+					).put(
+						"type", "Place"
+					))
+			).put(
+				"type", "Event"
+			);
+
+			importJSON(
+				false, "TESTIMPORTOBJECTDEFINITION",
+				JSONUtil.toString(
+					JSONUtil.putAll(
+						_getObjectDefinitionJSONObject(
+							false, "TESTIMPORTOBJECTDEFINITION",
+							"TestImportObjectDefinition",
+							ObjectFolderConstants.
+								EXTERNAL_REFERENCE_CODE_CONTENT_STRUCTURES
+						).put(
+							"scope", ObjectDefinitionConstants.SCOPE_DEPOT
+						).put(
+							"structuredData", structuredDataJSONObject
+						))),
+				"TestImportObjectDefinition",
+				ObjectFolderConstants.
+					EXTERNAL_REFERENCE_CODE_CONTENT_STRUCTURES);
+
+			JSONObject exportJSONObject = jsonFactory.createJSONObject(
+				getExportJSON("TestImportObjectDefinition"));
+
+			JSONAssert.assertEquals(
+				structuredDataJSONObject.toString(),
+				String.valueOf(
+					exportJSONObject.getJSONObject("structuredData")),
+				JSONCompareMode.STRICT);
+
+			objectDefinitionResource.deleteObjectDefinition(
+				getId("TestImportObjectDefinition"));
+		}
 	}
 
 	@Override
