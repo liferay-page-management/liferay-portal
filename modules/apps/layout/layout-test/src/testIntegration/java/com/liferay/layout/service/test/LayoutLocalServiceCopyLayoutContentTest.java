@@ -71,6 +71,7 @@ import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Image;
 import com.liferay.portal.kernel.model.Layout;
+import com.liferay.portal.kernel.model.PortletPreferencesIds;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.ResourcePermission;
 import com.liferay.portal.kernel.model.Role;
@@ -89,6 +90,8 @@ import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.ServiceContextThreadLocal;
 import com.liferay.portal.kernel.service.permission.PortletPermissionUtil;
+import com.liferay.portal.kernel.settings.PortletInstanceSettingsLocator;
+import com.liferay.portal.kernel.settings.Settings;
 import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
@@ -109,6 +112,7 @@ import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.LoggingTimer;
 import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.util.PortalUtil;
+import com.liferay.portal.kernel.util.PortletKeys;
 import com.liferay.portal.kernel.util.ScopeUtil;
 import com.liferay.portal.kernel.util.SetUtil;
 import com.liferay.portal.kernel.util.StringUtil;
@@ -895,6 +899,116 @@ public class LayoutLocalServiceCopyLayoutContentTest {
 				_ctCollectionLocalService.deleteCTCollection(ctCollection);
 			}
 		}
+	}
+
+	@FeatureFlag("LPD-57283")
+	@Test
+	@TestInfo("LPD-123000")
+	public void testCopyLayoutContentWithDesignLibraryMasterLayout()
+		throws Exception {
+
+		FeatureFlagTestUtil.invokeFeatureFlagListeners(
+			_group.getCompanyId(), true, "LPD-57283");
+
+		Group designLibraryGroup = DesignLibraryTestUtil.addDesignLibraryGroup(
+			_group.getGroupId(), true);
+
+		LayoutPageTemplateEntry masterLayoutPageTemplateEntry =
+			LayoutPageTemplateTestUtil.addLayoutPageTemplateEntry(
+				designLibraryGroup.getGroupId(),
+				LayoutPageTemplateEntryTypeConstants.MASTER_LAYOUT,
+				WorkflowConstants.STATUS_APPROVED);
+
+		Layout masterLayout = _layoutLocalService.getLayout(
+			masterLayoutPageTemplateEntry.getPlid());
+
+		Layout masterDraftLayout = masterLayout.fetchDraftLayout();
+
+		String portletId = _getAddedPortletId(
+			ContentLayoutTestUtil.addPortletToLayout(
+				masterDraftLayout, LayoutPortletKeys.LAYOUT_TEST_PORTLET));
+
+		ContentLayoutTestUtil.publishLayout(masterDraftLayout, masterLayout);
+
+		Layout layout = LayoutTestUtil.addTypeContentLayout(_group);
+
+		Layout draftLayout = layout.fetchDraftLayout();
+
+		draftLayout = _layoutLocalService.updateMasterLayoutPageTemplateEntry(
+			draftLayout.getGroupId(), draftLayout.isPrivateLayout(),
+			draftLayout.getLayoutId(),
+			masterLayoutPageTemplateEntry.getExternalReferenceCode(),
+			designLibraryGroup.getExternalReferenceCode());
+
+		layout = _layoutLocalService.copyLayoutContent(draftLayout, layout);
+
+		ContentLayoutTestUtil.getRenderLayoutHTML(
+			layout, _layoutServiceContextHelper, _layoutStructureProvider,
+			_segmentsExperienceLocalService.fetchDefaultSegmentsExperienceId(
+				layout.getPlid()));
+
+		Assert.assertNull(
+			_portletPreferencesLocalService.fetchPortletPreferences(
+				layout.getGroupId(), PortletKeys.PREFS_OWNER_TYPE_LAYOUT,
+				PortletKeys.PREFS_PLID_SHARED, portletId));
+
+		String name = RandomTestUtil.randomString();
+		String value1 = RandomTestUtil.randomString();
+
+		_addPortletPreferenceValue(name, masterDraftLayout, portletId, value1);
+
+		ContentLayoutTestUtil.publishLayout(masterDraftLayout, masterLayout);
+
+		_assertPortletPreferences(value1, name, portletId, masterLayout);
+
+		PortletInstanceSettingsLocator portletInstanceSettingsLocator =
+			new PortletInstanceSettingsLocator(layout, portletId);
+
+		Settings settings = portletInstanceSettingsLocator.getSettings();
+
+		Assert.assertEquals(value1, settings.getValue(name, null));
+
+		PortletPreferences portletPreferences =
+			_portletPreferencesFactory.getStrictLayoutPortletSetup(
+				layout, portletId);
+
+		Assert.assertEquals(value1, portletPreferences.getValue(name, null));
+
+		portletPreferences = _portletPreferencesFactory.getLayoutPortletSetup(
+			layout.getCompanyId(), layout.getGroupId(),
+			PortletKeys.PREFS_OWNER_TYPE_LAYOUT, PortletKeys.PREFS_PLID_SHARED,
+			portletId, null);
+
+		portletPreferences.setValue(name, RandomTestUtil.randomString());
+
+		portletPreferences.store();
+
+		_portletPreferencesFactory.getLayoutPortletSetup(
+			layout, portletId, null);
+
+		String value2 = RandomTestUtil.randomString();
+
+		_addPortletPreferenceValue(name, masterDraftLayout, portletId, value2);
+
+		ContentLayoutTestUtil.publishLayout(masterDraftLayout, masterLayout);
+
+		PortletPreferencesIds portletPreferencesIds =
+			_portletPreferencesFactory.getPortletPreferencesIds(
+				layout.getGroupId(), TestPropsValues.getUserId(), layout,
+				portletId, false);
+
+		Assert.assertEquals(
+			PortletKeys.PREFS_OWNER_ID_DEFAULT,
+			portletPreferencesIds.getOwnerId());
+		Assert.assertEquals(
+			masterLayout.getPlid(), portletPreferencesIds.getPlid());
+
+		portletInstanceSettingsLocator = new PortletInstanceSettingsLocator(
+			layout, portletId);
+
+		settings = portletInstanceSettingsLocator.getSettings();
+
+		Assert.assertEquals(value2, settings.getValue(name, null));
 	}
 
 	@Test
