@@ -14,16 +14,24 @@ import com.liferay.layout.constants.LayoutTypeSettingsConstants;
 import com.liferay.layout.service.LayoutClassedModelUsageLocalService;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.configuration.module.configuration.ConfigurationProvider;
+import com.liferay.portal.kernel.cookies.constants.CookiesConstants;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.servlet.HttpMethods;
+import com.liferay.portal.kernel.servlet.MetaInfoCacheServletResponse;
 import com.liferay.portal.kernel.test.ReflectionTestUtil;
 import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
+import com.liferay.portal.kernel.util.LocaleUtil;
+import com.liferay.portal.kernel.util.PrefsProps;
+import com.liferay.portal.kernel.util.PropsKeys;
 import com.liferay.portal.kernel.util.WebKeys;
 import com.liferay.portal.test.rule.FeatureFlag;
 import com.liferay.portal.test.rule.LiferayUnitTestRule;
 import com.liferay.segments.service.SegmentsExperienceLocalService;
+
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletResponse;
 
 import java.util.Collections;
 
@@ -69,8 +77,17 @@ public class CDNCacheTagLayoutResponseHeaderContributorTest {
 			"_layoutClassedModelUsageLocalService",
 			_layoutClassedModelUsageLocalService);
 		ReflectionTestUtil.setFieldValue(
+			_cdnCacheTagLayoutResponseHeaderContributor, "_prefsProps",
+			_prefsProps);
+		ReflectionTestUtil.setFieldValue(
 			_cdnCacheTagLayoutResponseHeaderContributor,
 			"_segmentsExperienceLocalService", _segmentsExperienceLocalService);
+
+		_mockHttpServletRequest.setAttribute(
+			WebKeys.THEME_DISPLAY, _themeDisplay);
+
+		_themeDisplay.setLanguageId("en_US");
+		_themeDisplay.setSiteDefaultLocale(LocaleUtil.US);
 
 		Mockito.when(
 			_layoutClassedModelUsageLocalService.
@@ -78,6 +95,8 @@ public class CDNCacheTagLayoutResponseHeaderContributorTest {
 		).thenReturn(
 			Collections.emptyList()
 		);
+
+		_setLocalePrependFriendlyURLStyle(3);
 
 		Mockito.when(
 			_segmentsExperienceLocalService.getSegmentsExperiencesCount(
@@ -146,6 +165,245 @@ public class CDNCacheTagLayoutResponseHeaderContributorTest {
 		);
 
 		Assert.assertNull(_contribute(HttpMethods.GET, false));
+	}
+
+	@Test
+	@TestInfo("LPD-118071")
+	public void testContributeCDNCacheControlHeader() throws Exception {
+		int cacheControlMaxAge = RandomTestUtil.randomInt();
+
+		Mockito.when(
+			_cdnConfiguration.cacheControlMaxAge()
+		).thenReturn(
+			cacheControlMaxAge
+		);
+
+		String cdnCacheControlHeaderValue = "max-age=" + cacheControlMaxAge;
+
+		Assert.assertEquals(
+			cdnCacheControlHeaderValue,
+			_getCDNCacheControlHeaderValue(new MockHttpServletResponse()));
+
+		_setLocalePrependFriendlyURLStyle(0);
+
+		Assert.assertNull(
+			_getCDNCacheControlHeaderValue(new MockHttpServletResponse()));
+
+		_themeDisplay.setI18nLanguageId("es_ES");
+		_themeDisplay.setLanguageId("es_ES");
+
+		Assert.assertEquals(
+			cdnCacheControlHeaderValue,
+			_getCDNCacheControlHeaderValue(new MockHttpServletResponse()));
+
+		_setLocalePrependFriendlyURLStyle(3);
+
+		_themeDisplay.setI18nLanguageId("en_US");
+
+		Assert.assertNull(
+			_getCDNCacheControlHeaderValue(new MockHttpServletResponse()));
+
+		_themeDisplay.setI18nLanguageId(null);
+
+		Assert.assertNull(
+			_getCDNCacheControlHeaderValue(new MockHttpServletResponse()));
+
+		_themeDisplay.setLanguageId("en_US");
+		_themeDisplay.setSignedIn(true);
+
+		Assert.assertNull(
+			_getCDNCacheControlHeaderValue(new MockHttpServletResponse()));
+
+		_themeDisplay.setSignedIn(false);
+
+		MockHttpServletResponse mockHttpServletResponse =
+			new MockHttpServletResponse();
+
+		mockHttpServletResponse.setStatus(HttpServletResponse.SC_NOT_FOUND);
+
+		Assert.assertNull(
+			_getCDNCacheControlHeaderValue(mockHttpServletResponse));
+
+		mockHttpServletResponse = new MockHttpServletResponse();
+
+		mockHttpServletResponse.setStatus(
+			HttpServletResponse.SC_MOVED_TEMPORARILY);
+
+		Assert.assertNull(
+			_getCDNCacheControlHeaderValue(mockHttpServletResponse));
+
+		mockHttpServletResponse = new MockHttpServletResponse();
+
+		mockHttpServletResponse.addCookie(
+			new Cookie(
+				RandomTestUtil.randomString(), RandomTestUtil.randomString()));
+
+		Assert.assertNull(
+			_getCDNCacheControlHeaderValue(mockHttpServletResponse));
+		Assert.assertNull(
+			_getCDNCacheControlHeaderValue(
+				new MetaInfoCacheServletResponse(mockHttpServletResponse)));
+
+		mockHttpServletResponse = new MockHttpServletResponse();
+
+		mockHttpServletResponse.addCookie(
+			new Cookie(
+				CookiesConstants.NAME_JSESSIONID,
+				RandomTestUtil.randomString()));
+
+		MetaInfoCacheServletResponse metaInfoCacheServletResponse =
+			new MetaInfoCacheServletResponse(mockHttpServletResponse);
+
+		metaInfoCacheServletResponse.addCookie(
+			new Cookie(
+				CookiesConstants.NAME_COOKIE_SUPPORT,
+				RandomTestUtil.randomString()));
+		metaInfoCacheServletResponse.addCookie(
+			new Cookie(
+				CookiesConstants.NAME_GUEST_LANGUAGE_ID,
+				RandomTestUtil.randomString()));
+
+		Assert.assertEquals(
+			cdnCacheControlHeaderValue,
+			_getCDNCacheControlHeaderValue(metaInfoCacheServletResponse));
+
+		mockHttpServletResponse = new MockHttpServletResponse();
+
+		mockHttpServletResponse.addCookie(
+			new Cookie(
+				CookiesConstants.NAME_JSESSIONID,
+				RandomTestUtil.randomString()));
+		mockHttpServletResponse.addCookie(
+			new Cookie(
+				RandomTestUtil.randomString(), RandomTestUtil.randomString()));
+
+		Assert.assertNull(
+			_getCDNCacheControlHeaderValue(
+				new MetaInfoCacheServletResponse(mockHttpServletResponse)));
+
+		_themeDisplay.setAddSessionIdToURL(true);
+
+		Assert.assertNull(
+			_getCDNCacheControlHeaderValue(new MockHttpServletResponse()));
+
+		_themeDisplay.setAddSessionIdToURL(false);
+
+		Mockito.when(
+			_cdnConfiguration.emitCacheTags()
+		).thenReturn(
+			false
+		);
+
+		mockHttpServletResponse = new MockHttpServletResponse();
+
+		Assert.assertNull(
+			_getCDNCacheControlHeaderValue(mockHttpServletResponse));
+
+		Mockito.when(
+			_cdnConfiguration.emitCacheTags()
+		).thenReturn(
+			true
+		);
+
+		Mockito.when(
+			_cdnConfiguration.cacheControlMaxAge()
+		).thenReturn(
+			0
+		);
+
+		Assert.assertNull(
+			_getCDNCacheControlHeaderValue(new MockHttpServletResponse()));
+
+		Mockito.when(
+			_cdnConfiguration.cacheControlMaxAge()
+		).thenReturn(
+			cacheControlMaxAge
+		);
+
+		Mockito.when(
+			_cdnProviderRegistry.fetchCDNProvider(_COMPANY_ID)
+		).thenReturn(
+			null
+		);
+
+		Assert.assertNull(
+			_getCDNCacheControlHeaderValue(new MockHttpServletResponse()));
+	}
+
+	@Test
+	@TestInfo("LPD-118085")
+	public void testContributeCDNCacheControlHeaderWithStaleDirectives()
+		throws Exception {
+
+		int cacheControlMaxAge = RandomTestUtil.randomInt();
+
+		Mockito.when(
+			_cdnConfiguration.cacheControlMaxAge()
+		).thenReturn(
+			cacheControlMaxAge
+		);
+
+		int cacheControlStaleIfError = RandomTestUtil.randomInt();
+
+		Mockito.when(
+			_cdnConfiguration.cacheControlStaleIfError()
+		).thenReturn(
+			cacheControlStaleIfError
+		);
+
+		int cacheControlStaleWhileRevalidate = RandomTestUtil.randomInt();
+
+		Mockito.when(
+			_cdnConfiguration.cacheControlStaleWhileRevalidate()
+		).thenReturn(
+			cacheControlStaleWhileRevalidate
+		);
+
+		Assert.assertEquals(
+			StringBundler.concat(
+				"max-age=", cacheControlMaxAge, ", stale-while-revalidate=",
+				cacheControlStaleWhileRevalidate, ", stale-if-error=",
+				cacheControlStaleIfError),
+			_getCDNCacheControlHeaderValue(new MockHttpServletResponse()));
+
+		Mockito.when(
+			_cdnConfiguration.cacheControlStaleWhileRevalidate()
+		).thenReturn(
+			0
+		);
+
+		Assert.assertEquals(
+			StringBundler.concat(
+				"max-age=", cacheControlMaxAge, ", stale-if-error=",
+				cacheControlStaleIfError),
+			_getCDNCacheControlHeaderValue(new MockHttpServletResponse()));
+
+		Mockito.when(
+			_cdnConfiguration.cacheControlStaleIfError()
+		).thenReturn(
+			0
+		);
+
+		Mockito.when(
+			_cdnConfiguration.cacheControlStaleWhileRevalidate()
+		).thenReturn(
+			cacheControlStaleWhileRevalidate
+		);
+
+		Assert.assertEquals(
+			StringBundler.concat(
+				"max-age=", cacheControlMaxAge, ", stale-while-revalidate=",
+				cacheControlStaleWhileRevalidate),
+			_getCDNCacheControlHeaderValue(new MockHttpServletResponse()));
+
+		Mockito.when(
+			_cdnConfiguration.cacheControlMaxAge()
+		).thenReturn(
+			0
+		);
+
+		Assert.assertNull(
+			_getCDNCacheControlHeaderValue(new MockHttpServletResponse()));
 	}
 
 	@Test
@@ -250,6 +508,16 @@ public class CDNCacheTagLayoutResponseHeaderContributorTest {
 		return mockHttpServletResponse.getHeader(_CACHE_TAG_HEADER_NAME);
 	}
 
+	private String _getCDNCacheControlHeaderValue(
+			HttpServletResponse httpServletResponse)
+		throws Exception {
+
+		_cdnCacheTagLayoutResponseHeaderContributor.contribute(
+			_mockHttpServletRequest, httpServletResponse, _layout);
+
+		return httpServletResponse.getHeader(_CDN_CACHE_CONTROL_HEADER_NAME);
+	}
+
 	private ClassedModelCDNCacheTagProviderRegistry
 		_mockClassedModelCDNCacheTagProviderRegistry() {
 
@@ -293,6 +561,12 @@ public class CDNCacheTagLayoutResponseHeaderContributorTest {
 		);
 
 		Mockito.when(
+			_cdnProvider.getCDNCacheControlHeaderName()
+		).thenReturn(
+			_CDN_CACHE_CONTROL_HEADER_NAME
+		);
+
+		Mockito.when(
 			_cdnProviderRegistry.fetchCDNProvider(_COMPANY_ID)
 		).thenReturn(
 			_cdnProvider
@@ -303,6 +577,18 @@ public class CDNCacheTagLayoutResponseHeaderContributorTest {
 				CDNConfiguration.class, _COMPANY_ID)
 		).thenReturn(
 			_cdnConfiguration
+		);
+	}
+
+	private void _setLocalePrependFriendlyURLStyle(
+		int localePrependFriendlyURLStyle) {
+
+		Mockito.when(
+			_prefsProps.getInteger(
+				Mockito.anyLong(),
+				Mockito.eq(PropsKeys.LOCALE_PREPEND_FRIENDLY_URL_STYLE))
+		).thenReturn(
+			localePrependFriendlyURLStyle
 		);
 	}
 
@@ -350,6 +636,9 @@ public class CDNCacheTagLayoutResponseHeaderContributorTest {
 	private static final String _CACHE_TAG_HEADER_NAME =
 		RandomTestUtil.randomString();
 
+	private static final String _CDN_CACHE_CONTROL_HEADER_NAME =
+		RandomTestUtil.randomString();
+
 	private static final long _COMPANY_ID = RandomTestUtil.randomLong();
 
 	private static final long _GROUP_ID = RandomTestUtil.randomLong();
@@ -372,8 +661,13 @@ public class CDNCacheTagLayoutResponseHeaderContributorTest {
 	private final LayoutClassedModelUsageLocalService
 		_layoutClassedModelUsageLocalService = Mockito.mock(
 			LayoutClassedModelUsageLocalService.class);
+	private final MockHttpServletRequest _mockHttpServletRequest =
+		new MockHttpServletRequest(
+			HttpMethods.GET, RandomTestUtil.randomString());
+	private final PrefsProps _prefsProps = Mockito.mock(PrefsProps.class);
 	private final SegmentsExperienceLocalService
 		_segmentsExperienceLocalService = Mockito.mock(
 			SegmentsExperienceLocalService.class);
+	private final ThemeDisplay _themeDisplay = new ThemeDisplay();
 
 }
