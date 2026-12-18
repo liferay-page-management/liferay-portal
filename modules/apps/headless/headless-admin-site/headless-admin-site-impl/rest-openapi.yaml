@@ -4161,6 +4161,11 @@ components:
             description:
                 The Schema.org structured data configuration.
             properties:
+                enabled:
+                    # @review
+                    description:
+                        Whether the Schema.org structured data is enabled.
+                    type: boolean
                 structuredDataProperties:
                     # @review
                     description:
