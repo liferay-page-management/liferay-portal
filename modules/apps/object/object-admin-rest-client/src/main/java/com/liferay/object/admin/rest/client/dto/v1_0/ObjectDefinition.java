@@ -1045,6 +1045,28 @@ public class ObjectDefinition implements Cloneable, Serializable {
 
 	protected String storageType;
 
+	public StructuredData getStructuredData() {
+		return structuredData;
+	}
+
+	public void setStructuredData(StructuredData structuredData) {
+		this.structuredData = structuredData;
+	}
+
+	public void setStructuredData(
+		UnsafeSupplier<StructuredData, Exception>
+			structuredDataUnsafeSupplier) {
+
+		try {
+			structuredData = structuredDataUnsafeSupplier.get();
+		}
+		catch (Exception e) {
+			throw new RuntimeException(e);
+		}
+	}
+
+	protected StructuredData structuredData;
+
 	public Boolean getSystem() {
 		return system;
 	}
@@ -1144,4 +1166,4 @@ public class ObjectDefinition implements Cloneable, Serializable {
 	}
 
 }
-// LIFERAY-REST-BUILDER-HASH:-852775071
+// LIFERAY-REST-BUILDER-HASH:-295228880
