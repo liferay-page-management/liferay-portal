@@ -138,15 +138,17 @@ public class FragmentEntryLinkStagingTest {
 			_stagingGroup.getGroupId());
 
 		FragmentEntry stagingFragmentEntry =
-			_fragmentEntryLocalService.fetchFragmentEntryByUuidAndGroupId(
-				liveFragmentEntry.getUuid(), _stagingGroup.getGroupId());
+			_fragmentEntryLocalService.
+				fetchFragmentEntryByExternalReferenceCode(
+					liveFragmentEntry.getExternalReferenceCode(),
+					_stagingGroup.getGroupId());
 
 		_fragmentEntryLocalService.deleteFragmentEntry(stagingFragmentEntry);
 
 		FragmentCollection stagingFragmentCollection =
 			_fragmentCollectionLocalService.
-				getFragmentCollectionByUuidAndGroupId(
-					liveFragmentCollection.getUuid(),
+				getFragmentCollectionByExternalReferenceCode(
+					liveFragmentCollection.getExternalReferenceCode(),
 					_stagingGroup.getGroupId());
 
 		FragmentEntry newStagingFragmentEntry =
@@ -168,7 +170,7 @@ public class FragmentEntryLinkStagingTest {
 			_fragmentEntryLinkLocalService.fetchFragmentEntryLink(
 				liveFragmentEntryLink.getFragmentEntryLinkId());
 
-		Assert.assertNull(liveFragmentEntryLink);
+		Assert.assertNotNull(liveFragmentEntryLink);
 
 		liveFragmentEntry = _fragmentEntryLocalService.fetchFragmentEntry(
 			liveFragmentEntry.getFragmentEntryId());
