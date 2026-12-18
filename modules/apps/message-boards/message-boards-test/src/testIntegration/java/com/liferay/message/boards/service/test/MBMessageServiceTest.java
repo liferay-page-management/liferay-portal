@@ -8,6 +8,7 @@ package com.liferay.message.boards.service.test;
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.message.boards.constants.MBCategoryConstants;
 import com.liferay.message.boards.constants.MBMessageConstants;
+import com.liferay.message.boards.exception.NoSuchCategoryException;
 import com.liferay.message.boards.exception.NoSuchMessageException;
 import com.liferay.message.boards.exception.NoSuchThreadException;
 import com.liferay.message.boards.model.MBCategory;
@@ -17,6 +18,7 @@ import com.liferay.message.boards.service.MBCategoryServiceUtil;
 import com.liferay.message.boards.service.MBMessageLocalServiceUtil;
 import com.liferay.message.boards.service.MBMessageServiceUtil;
 import com.liferay.message.boards.test.util.MBTestUtil;
+import com.liferay.petra.io.unsync.UnsyncByteArrayInputStream;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.kernel.dao.db.DBManagerUtil;
 import com.liferay.portal.kernel.dao.db.DBType;
@@ -136,6 +138,19 @@ public class MBMessageServiceTest {
 	}
 
 	@Test
+	@TestInfo("LPD-121189")
+	public void testAddMessage() throws Exception {
+		Assert.assertThrows(
+			NoSuchCategoryException.class,
+			() -> MBMessageServiceUtil.addMessage(
+				TestPropsValues.getGroupId(), _category.getCategoryId(),
+				RandomTestUtil.randomString(), RandomTestUtil.randomString(),
+				MBMessageConstants.DEFAULT_FORMAT, new ArrayList<>(), false,
+				0.0, false,
+				ServiceContextTestUtil.getServiceContext(_group.getGroupId())));
+	}
+
+	@Test
 	public void testAddMessageAttachment() throws Exception {
 		MBMessage message = _addMessage();
 		User user = _users[0];
@@ -230,6 +245,19 @@ public class MBMessageServiceTest {
 			successCount == _users.length);
 	}
 
+	@Test
+	@TestInfo("LPD-121189")
+	public void testAddTempAttachment() throws Exception {
+		Assert.assertThrows(
+			NoSuchCategoryException.class,
+			() -> MBMessageServiceUtil.addTempAttachment(
+				TestPropsValues.getGroupId(), _category.getCategoryId(),
+				MBMessageConstants.TEMP_FOLDER_NAME,
+				RandomTestUtil.randomString(),
+				new UnsyncByteArrayInputStream(RandomTestUtil.randomBytes()),
+				ContentTypes.TEXT_PLAIN));
+	}
+
 	@Test(expected = PrincipalException.MustHavePermission.class)
 	public void testBannedUserCannotAddMessageInCategory() throws Exception {
 		User user = _users[0];
@@ -273,6 +301,17 @@ public class MBMessageServiceTest {
 				MBMessageConstants.DEFAULT_FORMAT, new ArrayList<>(), false,
 				0.0, false, serviceContext);
 		}
+	}
+
+	@Test
+	@TestInfo("LPD-121189")
+	public void testDeleteTempAttachment() throws Exception {
+		Assert.assertThrows(
+			NoSuchCategoryException.class,
+			() -> MBMessageServiceUtil.deleteTempAttachment(
+				TestPropsValues.getGroupId(), _category.getCategoryId(),
+				MBMessageConstants.TEMP_FOLDER_NAME,
+				RandomTestUtil.randomString()));
 	}
 
 	@Test

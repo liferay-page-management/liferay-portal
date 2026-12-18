@@ -7,8 +7,9 @@ package com.liferay.site.cms.site.initializer.util;
 
 import com.liferay.object.model.ObjectDefinition;
 import com.liferay.object.service.ObjectDefinitionLocalService;
+import com.liferay.portal.kernel.license.AppEntitlement;
 import com.liferay.portal.kernel.license.util.App;
-import com.liferay.portal.kernel.license.util.LicenseManagerUtil;
+import com.liferay.portal.kernel.license.util.EntitlementManagerUtil;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.GroupConstants;
 import com.liferay.portal.kernel.model.Layout;
@@ -103,15 +104,18 @@ public class CMPLicenseUtil {
 	}
 
 	private static boolean _isAppEnabled() {
-		if (!LicenseManagerUtil.isAppEnabled(App.CMP)) {
+		if (!EntitlementManagerUtil.isAppEnabled(App.CMP)) {
 			return false;
 		}
 
-		Date expirationDate = LicenseManagerUtil.getAppExpirationDate(App.CMP);
+		AppEntitlement appEntitlement =
+			EntitlementManagerUtil.getAppEntitlement(App.CMP);
 
-		if (expirationDate == null) {
+		if (appEntitlement == null) {
 			return true;
 		}
+
+		Date expirationDate = appEntitlement.getExpirationDate();
 
 		Calendar calendar = CalendarFactoryUtil.getCalendar();
 

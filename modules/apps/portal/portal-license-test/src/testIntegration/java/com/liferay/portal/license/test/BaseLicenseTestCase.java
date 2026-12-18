@@ -10,8 +10,9 @@ import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
+import com.liferay.portal.kernel.license.PortalEntitlement;
 import com.liferay.portal.kernel.license.util.App;
-import com.liferay.portal.kernel.license.util.LicenseManagerUtil;
+import com.liferay.portal.kernel.license.util.EntitlementManagerUtil;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.module.util.SystemBundleUtil;
@@ -369,20 +370,12 @@ public abstract class BaseLicenseTestCase implements Serializable {
 			bundleSymbolicNames.containsAll(SetUtil.fromArray(bundleNames)));
 	}
 
-	public void assertLicensePropertiesExisted(String productId) {
-		Map<String, String> licenseProperties =
-			LicenseManagerUtil.getLicenseProperties(productId);
-
-		Assert.assertFalse(
-			licenseProperties.toString(), licenseProperties.isEmpty());
+	public void assertEntitlementExisted(String productId) {
+		Assert.assertTrue(_hasEntitlement(productId));
 	}
 
-	public void assertLicensePropertiesNotExisted(String productId) {
-		Map<String, String> licenseProperties =
-			LicenseManagerUtil.getLicenseProperties(productId);
-
-		Assert.assertTrue(
-			licenseProperties.toString(), licenseProperties.isEmpty());
+	public void assertEntitlementNotExisted(String productId) {
+		Assert.assertFalse(_hasEntitlement(productId));
 	}
 
 	public void assertPortalLicenseExpired() throws Exception {
@@ -720,8 +713,8 @@ public abstract class BaseLicenseTestCase implements Serializable {
 				_licensePackageName, LoggerTestUtil.ALL)) {
 
 			ReflectionTestUtil.invoke(
-				LicenseManagerUtil.getLicenseManager(), "registerLicense",
-				new Class<?>[] {JSONObject.class},
+				EntitlementManagerUtil.getEntitlementManager(),
+				"registerLicense", new Class<?>[] {JSONObject.class},
 				JSONUtil.put(
 					"licenseXML", "<?xml version=\"1.0\"?>" + licenseXML));
 
@@ -780,6 +773,27 @@ public abstract class BaseLicenseTestCase implements Serializable {
 		}
 
 		return bundleSymbolicNames;
+	}
+
+	private boolean _hasEntitlement(String productId) {
+		if (Objects.equals(productId, getPortalProductId())) {
+			PortalEntitlement portalEntitlement =
+				EntitlementManagerUtil.getPortalEntitlement();
+
+			if ((portalEntitlement != null) &&
+				Objects.equals(portalEntitlement.getProductId(), productId)) {
+
+				return true;
+			}
+
+			return false;
+		}
+
+		if (EntitlementManagerUtil.getAppEntitlement(productId) != null) {
+			return true;
+		}
+
+		return false;
 	}
 
 	private static final String _APP_LICENSE_TYPE = "production";

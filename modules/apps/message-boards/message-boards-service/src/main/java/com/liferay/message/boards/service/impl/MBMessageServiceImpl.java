@@ -9,6 +9,7 @@ import com.liferay.message.boards.constants.MBCategoryConstants;
 import com.liferay.message.boards.constants.MBMessageConstants;
 import com.liferay.message.boards.constants.MBThreadConstants;
 import com.liferay.message.boards.exception.LockedThreadException;
+import com.liferay.message.boards.exception.NoSuchCategoryException;
 import com.liferay.message.boards.exception.NoSuchThreadException;
 import com.liferay.message.boards.internal.util.MBUtil;
 import com.liferay.message.boards.model.MBCategory;
@@ -124,9 +125,7 @@ public class MBMessageServiceImpl extends MBMessageServiceBaseImpl {
 			ServiceContext serviceContext)
 		throws PortalException {
 
-		ModelResourcePermissionUtil.check(
-			_categoryModelResourcePermission, getPermissionChecker(), groupId,
-			categoryId, ActionKeys.ADD_MESSAGE);
+		_checkCategoryPermission(ActionKeys.ADD_MESSAGE, categoryId, groupId);
 
 		if (!ModelResourcePermissionUtil.contains(
 				_categoryModelResourcePermission, getPermissionChecker(),
@@ -314,9 +313,7 @@ public class MBMessageServiceImpl extends MBMessageServiceBaseImpl {
 			InputStream inputStream, String mimeType)
 		throws PortalException {
 
-		ModelResourcePermissionUtil.check(
-			_categoryModelResourcePermission, getPermissionChecker(), groupId,
-			categoryId, ActionKeys.ADD_FILE);
+		_checkCategoryPermission(ActionKeys.ADD_FILE, categoryId, groupId);
 
 		return mbMessageLocalService.addTempAttachment(
 			groupId, getUserId(), folderName, fileName, inputStream, mimeType);
@@ -363,9 +360,7 @@ public class MBMessageServiceImpl extends MBMessageServiceBaseImpl {
 			long groupId, long categoryId, String folderName, String fileName)
 		throws PortalException {
 
-		ModelResourcePermissionUtil.check(
-			_categoryModelResourcePermission, getPermissionChecker(), groupId,
-			categoryId, ActionKeys.ADD_FILE);
+		_checkCategoryPermission(ActionKeys.ADD_FILE, categoryId, groupId);
 
 		mbMessageLocalService.deleteTempAttachment(
 			groupId, getUserId(), folderName, fileName);
@@ -888,6 +883,25 @@ public class MBMessageServiceImpl extends MBMessageServiceBaseImpl {
 		return mbMessageLocalService.updateMessage(
 			getGuestOrUserId(), messageId, subject, body, inputStreamOVPs,
 			priority, allowPingbacks, serviceContext);
+	}
+
+	private void _checkCategoryPermission(
+			String actionId, long categoryId, long groupId)
+		throws PortalException {
+
+		if (categoryId != MBCategoryConstants.DEFAULT_PARENT_CATEGORY_ID) {
+			MBCategory category = _mbCategoryPersistence.findByPrimaryKey(
+				categoryId);
+
+			if (category.getGroupId() != groupId) {
+				throw new NoSuchCategoryException(
+					"{categoryId=" + categoryId + "}");
+			}
+		}
+
+		ModelResourcePermissionUtil.check(
+			_categoryModelResourcePermission, getPermissionChecker(), groupId,
+			categoryId, actionId);
 	}
 
 	private void _checkPermissionAndRestrictQueryDefinition(

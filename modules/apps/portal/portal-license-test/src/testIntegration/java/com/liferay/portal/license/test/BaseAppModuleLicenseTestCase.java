@@ -6,8 +6,9 @@
 package com.liferay.portal.license.test;
 
 import com.liferay.petra.lang.SafeCloseable;
+import com.liferay.portal.kernel.license.AppEntitlement;
 import com.liferay.portal.kernel.license.util.App;
-import com.liferay.portal.kernel.license.util.LicenseManagerUtil;
+import com.liferay.portal.kernel.license.util.EntitlementManagerUtil;
 import com.liferay.portal.kernel.util.Time;
 
 import java.util.Date;
@@ -40,22 +41,26 @@ public abstract class BaseAppModuleLicenseTestCase extends BaseLicenseTestCase {
 			try (SafeCloseable safeCloseable =
 					resetLicenseDataWithSafeCloseble()) {
 
-				assertLicensePropertiesNotExisted(getProductId(app));
+				assertEntitlementNotExisted(getProductId(app));
 
-				Assert.assertFalse(LicenseManagerUtil.isAppEnabled(app));
-				Assert.assertNull(LicenseManagerUtil.getAppExpirationDate(app));
+				Assert.assertFalse(EntitlementManagerUtil.isAppEnabled(app));
+				Assert.assertNull(
+					EntitlementManagerUtil.getAppEntitlement(app));
 
 				long startTime = System.currentTimeMillis();
 
 				deployAppLicense(app, startTime, Time.HOUR);
 
-				assertLicensePropertiesExisted(getProductId(app));
+				assertEntitlementExisted(getProductId(app));
 
-				Assert.assertTrue(LicenseManagerUtil.isAppEnabled(app));
+				Assert.assertTrue(EntitlementManagerUtil.isAppEnabled(app));
+
+				AppEntitlement appEntitlement =
+					EntitlementManagerUtil.getAppEntitlement(app);
+
 				Assert.assertEquals(
 					getDateString(new Date(startTime + Time.HOUR)),
-					getDateString(
-						LicenseManagerUtil.getAppExpirationDate(app)));
+					getDateString(appEntitlement.getExpirationDate()));
 			}
 		}
 	}

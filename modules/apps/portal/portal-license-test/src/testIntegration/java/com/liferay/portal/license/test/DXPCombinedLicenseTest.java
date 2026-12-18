@@ -8,7 +8,7 @@ package com.liferay.portal.license.test;
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.portal.kernel.license.util.App;
-import com.liferay.portal.kernel.license.util.LicenseManagerUtil;
+import com.liferay.portal.kernel.license.util.EntitlementManagerUtil;
 import com.liferay.portal.kernel.util.Time;
 
 import org.junit.Assert;
@@ -31,7 +31,7 @@ public class DXPCombinedLicenseTest extends BaseCombinedLicenseTestCase {
 		try (SafeCloseable safeCloseable = resetLicenseDataWithSafeCloseble()) {
 			testAppLicensesWithPortalLicense(FREE_TIER_LICENSE_TYPE);
 
-			Assert.assertTrue(LicenseManagerUtil.isFreeTier());
+			Assert.assertTrue(EntitlementManagerUtil.isFreeTier());
 		}
 	}
 
@@ -46,11 +46,11 @@ public class DXPCombinedLicenseTest extends BaseCombinedLicenseTestCase {
 					{FREE_TIER_LICENSE_TYPE, String.valueOf(Time.HOUR)}
 				});
 
-			assertLicensePropertiesExisted(getPortalProductId());
+			assertEntitlementExisted(getPortalProductId());
 
 			assertPortalLicenseRegistered();
 
-			Assert.assertFalse(LicenseManagerUtil.isFreeTier());
+			Assert.assertFalse(EntitlementManagerUtil.isFreeTier());
 		}
 	}
 

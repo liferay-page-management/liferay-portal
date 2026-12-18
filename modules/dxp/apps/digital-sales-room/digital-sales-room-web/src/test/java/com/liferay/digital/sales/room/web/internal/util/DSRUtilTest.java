@@ -5,8 +5,9 @@
 
 package com.liferay.digital.sales.room.web.internal.util;
 
+import com.liferay.portal.kernel.license.AppEntitlement;
 import com.liferay.portal.kernel.license.util.App;
-import com.liferay.portal.kernel.license.util.LicenseManagerUtil;
+import com.liferay.portal.kernel.license.util.EntitlementManagerUtil;
 import com.liferay.portal.kernel.util.CalendarFactoryUtil;
 import com.liferay.portal.kernel.util.Time;
 import com.liferay.portal.test.rule.LiferayUnitTestRule;
@@ -47,7 +48,7 @@ public class DSRUtilTest {
 	@After
 	public void tearDown() {
 		_calendarFactoryUtilMockedStatic.close();
-		_licenseManagerUtilMockedStatic.close();
+		_entitlementManagerUtilMockedStatic.close();
 	}
 
 	@Test
@@ -65,67 +66,72 @@ public class DSRUtilTest {
 		_testIsExpiredWhenLicenseIsUnlimited();
 	}
 
-	private void _setUpLicenseManagerUtil(
+	private void _setUpEntitlementManagerUtil(
 		boolean appEnabled, Long timeToExpiration) {
 
-		_licenseManagerUtilMockedStatic.when(
-			() -> LicenseManagerUtil.isAppEnabled(App.DSR)
+		_entitlementManagerUtilMockedStatic.when(
+			() -> EntitlementManagerUtil.isAppEnabled(App.DSR)
 		).thenReturn(
 			appEnabled
 		);
 
-		Date expirationDate = null;
+		AppEntitlement appEntitlement = null;
 
 		if (timeToExpiration != null) {
-			expirationDate = new Date(
-				_calendar.getTimeInMillis() + timeToExpiration);
+			appEntitlement = Mockito.mock(AppEntitlement.class);
+
+			Mockito.when(
+				appEntitlement.getExpirationDate()
+			).thenReturn(
+				new Date(_calendar.getTimeInMillis() + timeToExpiration)
+			);
 		}
 
-		_licenseManagerUtilMockedStatic.when(
-			() -> LicenseManagerUtil.getAppExpirationDate(App.DSR)
+		_entitlementManagerUtilMockedStatic.when(
+			() -> EntitlementManagerUtil.getAppEntitlement(App.DSR)
 		).thenReturn(
-			expirationDate
+			appEntitlement
 		);
 	}
 
 	private void _testGetExpirationDaysWhenExpired() {
-		_setUpLicenseManagerUtil(true, -Time.DAY);
+		_setUpEntitlementManagerUtil(true, -Time.DAY);
 
 		Assert.assertNull(DSRUtil.getExpirationDays());
 	}
 
 	private void _testGetExpirationDaysWhenExpiringInLessThanADay() {
-		_setUpLicenseManagerUtil(true, 12 * Time.HOUR);
+		_setUpEntitlementManagerUtil(true, 12 * Time.HOUR);
 
 		Assert.assertEquals(Integer.valueOf(0), DSRUtil.getExpirationDays());
 	}
 
 	private void _testGetExpirationDaysWhenExpiringSoon() {
-		_setUpLicenseManagerUtil(true, 30 * Time.DAY);
+		_setUpEntitlementManagerUtil(true, 30 * Time.DAY);
 
 		Assert.assertEquals(Integer.valueOf(30), DSRUtil.getExpirationDays());
 	}
 
 	private void _testIsExpiredWhenAppIsDisabled() {
-		_setUpLicenseManagerUtil(false, null);
+		_setUpEntitlementManagerUtil(false, null);
 
 		Assert.assertTrue(DSRUtil.isExpired());
 	}
 
 	private void _testIsExpiredWhenExpired() {
-		_setUpLicenseManagerUtil(true, -Time.DAY);
+		_setUpEntitlementManagerUtil(true, -Time.DAY);
 
 		Assert.assertTrue(DSRUtil.isExpired());
 	}
 
 	private void _testIsExpiredWhenExpiringSoon() {
-		_setUpLicenseManagerUtil(true, 25 * Time.DAY);
+		_setUpEntitlementManagerUtil(true, 25 * Time.DAY);
 
 		Assert.assertFalse(DSRUtil.isExpired());
 	}
 
 	private void _testIsExpiredWhenLicenseIsUnlimited() {
-		_setUpLicenseManagerUtil(true, null);
+		_setUpEntitlementManagerUtil(true, null);
 
 		Assert.assertFalse(DSRUtil.isExpired());
 	}
@@ -135,8 +141,8 @@ public class DSRUtilTest {
 	private final MockedStatic<CalendarFactoryUtil>
 		_calendarFactoryUtilMockedStatic = Mockito.mockStatic(
 			CalendarFactoryUtil.class);
-	private final MockedStatic<LicenseManagerUtil>
-		_licenseManagerUtilMockedStatic = Mockito.mockStatic(
-			LicenseManagerUtil.class);
+	private final MockedStatic<EntitlementManagerUtil>
+		_entitlementManagerUtilMockedStatic = Mockito.mockStatic(
+			EntitlementManagerUtil.class);
 
 }

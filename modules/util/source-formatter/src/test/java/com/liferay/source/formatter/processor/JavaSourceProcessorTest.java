@@ -1537,6 +1537,11 @@ public class JavaSourceProcessorTest extends BaseSourceProcessorTestCase {
 	}
 
 	@Test
+	public void testScreenNavigationEntryKey() throws Exception {
+		test("ScreenNavigationEntryKey.testjava");
+	}
+
+	@Test
 	public void testSealedModifierUsage() throws Exception {
 		test(
 			"SealedModifierUsage.testjava",

@@ -9,10 +9,8 @@ import com.liferay.petra.concurrent.DefaultNoticeableFuture;
 import com.liferay.petra.string.CharPool;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
-import com.liferay.portal.kernel.license.util.LicenseManagerUtil;
 import com.liferay.portal.kernel.test.ReflectionTestUtil;
 import com.liferay.portal.kernel.test.rule.TomcatClusterTestRule;
-import com.liferay.portal.kernel.util.PortalClassLoaderUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Time;
 import com.liferay.portal.test.cluster.tomcat.TomcatCluster;
@@ -149,13 +147,13 @@ public abstract class BaseClusterLicenseTestCase extends BaseLicenseTestCase {
 				deployLicenseClusterExecutable)
 		throws Throwable {
 
-		assertLicensePropertiesNotExisted(getPortalProductId());
+		assertEntitlementNotExisted(getPortalProductId());
 
 		assertPortalLicenseNotRegistered();
 
 		deployLicenseClusterExecutable.execute();
 
-		assertLicensePropertiesExisted(getPortalProductId());
+		assertEntitlementExisted(getPortalProductId());
 
 		assertPortalLicenseRegistered();
 
@@ -239,7 +237,7 @@ public abstract class BaseClusterLicenseTestCase extends BaseLicenseTestCase {
 
 		beyondTomcatNode.syncExecute(
 			() -> {
-				assertLicensePropertiesNotExisted(getPortalProductId());
+				assertEntitlementNotExisted(getPortalProductId());
 
 				assertPortalLicenseNotRegistered();
 
@@ -274,8 +272,6 @@ public abstract class BaseClusterLicenseTestCase extends BaseLicenseTestCase {
 		tomcatNode1.syncExecute(
 			() -> deployAndAssertClusterLicense(
 				deployLicenseClusterExecutable));
-
-		tomcatNode1.syncExecute(this::_writeBinaryLicense);
 
 		tomcatNode1.stop();
 
@@ -529,53 +525,6 @@ public abstract class BaseClusterLicenseTestCase extends BaseLicenseTestCase {
 
 			tomcatNode.syncExecute(clusterExecutable);
 		}
-	}
-
-	private String _encryptLicenseProperties(Map<String, String> properties)
-		throws Exception {
-
-		ClassLoader classLoader = PortalClassLoaderUtil.getClassLoader();
-
-		Class<?> clazz = classLoader.loadClass(
-			getProperty("key.generator.class"));
-
-		Method encryptMethod = null;
-
-		for (Method method : clazz.getDeclaredMethods()) {
-			Class<?>[] parameterTypes = method.getParameterTypes();
-
-			if ((parameterTypes.length == 1) &&
-				Map.class.isAssignableFrom(parameterTypes[0])) {
-
-				method.setAccessible(true);
-
-				encryptMethod = method;
-
-				break;
-			}
-		}
-
-		return (String)encryptMethod.invoke(null, properties);
-	}
-
-	private Serializable _writeBinaryLicense() throws Exception {
-		Method getLicenseMethod = findMethod("get.license.method");
-
-		Object license = getLicenseMethod.invoke(null, getPortalProductId());
-
-		Method setKeyMethod = findMethod("set.key.method");
-
-		setKeyMethod.invoke(
-			license,
-			_encryptLicenseProperties(
-				LicenseManagerUtil.getLicenseProperties(getPortalProductId())));
-
-		Method writeBinaryLicenseMethod = findMethod(
-			"write.binary.license.method");
-
-		writeBinaryLicenseMethod.invoke(null, license);
-
-		return null;
 	}
 
 	private static final String _CONSOLE_KEY_BEYOND_TEMPORARY_NODE =

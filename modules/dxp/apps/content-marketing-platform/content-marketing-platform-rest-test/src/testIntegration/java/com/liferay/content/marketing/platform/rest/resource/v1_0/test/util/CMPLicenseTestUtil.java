@@ -5,9 +5,10 @@
 
 package com.liferay.content.marketing.platform.rest.resource.v1_0.test.util;
 
+import com.liferay.portal.kernel.license.AppEntitlement;
 import com.liferay.portal.kernel.license.util.App;
-import com.liferay.portal.kernel.license.util.LicenseManager;
-import com.liferay.portal.kernel.license.util.LicenseManagerUtil;
+import com.liferay.portal.kernel.license.util.EntitlementManager;
+import com.liferay.portal.kernel.license.util.EntitlementManagerUtil;
 import com.liferay.portal.kernel.test.ReflectionTestUtil;
 import com.liferay.portal.kernel.util.ProxyUtil;
 import com.liferay.portal.kernel.util.Time;
@@ -28,23 +29,41 @@ public class CMPLicenseTestUtil {
 		return _withApp(true, new Date(System.currentTimeMillis() - Time.DAY));
 	}
 
+	private static AppEntitlement _getAppEntitlement(Date expirationDate) {
+		return (AppEntitlement)ProxyUtil.newProxyInstance(
+			AppEntitlement.class.getClassLoader(),
+			new Class<?>[] {AppEntitlement.class},
+			(proxy, method, arguments) -> {
+				if (Objects.equals(method.getName(), "getExpirationDate")) {
+					return expirationDate;
+				}
+
+				throw new UnsupportedOperationException();
+			});
+	}
+
 	private static AutoCloseable _withApp(
 		boolean appEnabled, Date expirationDate) {
 
-		LicenseManager licenseManager = LicenseManagerUtil.getLicenseManager();
+		EntitlementManager entitlementManager =
+			EntitlementManagerUtil.getEntitlementManager();
 
 		return ReflectionTestUtil.setFieldValueWithAutoCloseable(
-			LicenseManagerUtil.class, "_licenseManager",
+			EntitlementManagerUtil.class, "_entitlementManager",
 			ProxyUtil.newProxyInstance(
-				LicenseManager.class.getClassLoader(),
-				new Class<?>[] {LicenseManager.class},
+				EntitlementManager.class.getClassLoader(),
+				new Class<?>[] {EntitlementManager.class},
 				(proxy, method, arguments) -> {
 					String methodName = method.getName();
 
-					if (Objects.equals(methodName, "getAppExpirationDate") &&
+					if (Objects.equals(methodName, "getAppEntitlement") &&
 						Objects.equals(arguments[0], App.CMP)) {
 
-						return expirationDate;
+						if (expirationDate == null) {
+							return null;
+						}
+
+						return _getAppEntitlement(expirationDate);
 					}
 
 					if (Objects.equals(methodName, "isAppEnabled") &&
@@ -53,7 +72,7 @@ public class CMPLicenseTestUtil {
 						return appEnabled;
 					}
 
-					return method.invoke(licenseManager, arguments);
+					return method.invoke(entitlementManager, arguments);
 				}));
 	}
 

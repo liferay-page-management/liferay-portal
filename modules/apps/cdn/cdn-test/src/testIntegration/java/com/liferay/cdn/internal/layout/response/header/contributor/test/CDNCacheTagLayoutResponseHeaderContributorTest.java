@@ -6,6 +6,7 @@
 package com.liferay.cdn.internal.layout.response.header.contributor.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.dynamic.data.mapping.constants.DDMPortletKeys;
 import com.liferay.fragment.entry.processor.constants.FragmentEntryProcessorConstants;
 import com.liferay.fragment.model.FragmentEntryLink;
 import com.liferay.fragment.renderer.FragmentRenderer;
@@ -20,6 +21,7 @@ import com.liferay.layout.test.util.LayoutTestUtil;
 import com.liferay.layout.utility.page.kernel.constants.LayoutUtilityPageEntryConstants;
 import com.liferay.layout.utility.page.model.LayoutUtilityPageEntry;
 import com.liferay.layout.utility.page.service.LayoutUtilityPageEntryLocalService;
+import com.liferay.petra.lang.SafeCloseable;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.configuration.test.util.CompanyConfigurationTemporarySwapper;
 import com.liferay.portal.kernel.json.JSONObject;
@@ -37,6 +39,7 @@ import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
+import com.liferay.portal.kernel.test.util.PrefsPropsTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
@@ -48,6 +51,7 @@ import com.liferay.portal.kernel.util.Http;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.util.PortalUtil;
+import com.liferay.portal.kernel.util.PropsKeys;
 import com.liferay.portal.kernel.util.SetUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.Validator;
@@ -59,6 +63,7 @@ import com.liferay.portal.test.rule.FeatureFlag;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.segments.service.SegmentsExperienceLocalService;
+import com.liferay.segments.test.util.SegmentsTestUtil;
 import com.liferay.site.navigation.constants.SiteNavigationConstants;
 import com.liferay.site.navigation.constants.SiteNavigationMenuPortletKeys;
 import com.liferay.site.navigation.model.SiteNavigationMenu;
@@ -127,6 +132,66 @@ public class CDNCacheTagLayoutResponseHeaderContributorTest {
 		_testContributeContentLayout();
 		_testContributeContentLayoutWithoutDraft();
 		_testContributeUtilityLayout();
+	}
+
+	@Test
+	@TestInfo({"LPD-118071", "LPD-118085"})
+	public void testContributeCDNCacheControlHeader() throws Exception {
+		Layout layout = LayoutTestUtil.addTypeContentPublishedLayout(
+			_group, RandomTestUtil.randomString(),
+			WorkflowConstants.STATUS_APPROVED);
+
+		String location = StringBundler.concat(
+			"http://localhost:", PortalUtil.getPortalServerPort(false), "/web",
+			_group.getFriendlyURL(), layout.getFriendlyURL());
+
+		Http.Response response = _getResponse(location, false);
+
+		Assert.assertEquals(
+			"max-age=300, stale-while-revalidate=86400, stale-if-error=86400",
+			response.getHeader("CDN-Cache-Control"));
+
+		try (SafeCloseable safeCloseable =
+				PrefsPropsTestUtil.swapWithSafeCloseable(
+					TestPropsValues.getCompanyId(),
+					PropsKeys.LOCALE_PREPEND_FRIENDLY_URL_STYLE, "0")) {
+
+			response = _getResponse(location, false);
+
+			Assert.assertNull(response.getHeader("CDN-Cache-Control"));
+		}
+
+		SegmentsTestUtil.addSegmentsExperience(
+			_group.getGroupId(), layout.getPlid());
+
+		response = _getResponse(location, false);
+
+		Assert.assertNull(response.getHeader("Cache-Tag"));
+		Assert.assertNull(response.getHeader("CDN-Cache-Control"));
+	}
+
+	@Test
+	@TestInfo("LPD-118085")
+	public void testContributeCDNCacheControlHeaderWithForms()
+		throws Exception {
+
+		Layout layout = LayoutTestUtil.addTypeContentLayout(_group);
+
+		Layout draftLayout = layout.fetchDraftLayout();
+
+		ContentLayoutTestUtil.addPortletToLayout(
+			draftLayout, DDMPortletKeys.DYNAMIC_DATA_MAPPING_FORM);
+
+		ContentLayoutTestUtil.publishLayout(draftLayout, layout);
+
+		Http.Response response = _getResponse(
+			StringBundler.concat(
+				"http://localhost:", PortalUtil.getPortalServerPort(false),
+				"/web", _group.getFriendlyURL(), layout.getFriendlyURL()),
+			false);
+
+		Assert.assertNotNull(response.getHeader("Cache-Tag"));
+		Assert.assertNull(response.getHeader("CDN-Cache-Control"));
 	}
 
 	@FeatureFlag(enable = false, value = "LPD-107638")
@@ -209,6 +274,20 @@ public class CDNCacheTagLayoutResponseHeaderContributorTest {
 	private Set<String> _getCacheTags(String location, boolean signedIn)
 		throws Exception {
 
+		Http.Response response = _getResponse(location, signedIn);
+
+		String cacheTagHeaderValue = response.getHeader("Cache-Tag");
+
+		if (cacheTagHeaderValue == null) {
+			return null;
+		}
+
+		return SetUtil.fromArray(StringUtil.split(cacheTagHeaderValue));
+	}
+
+	private Http.Response _getResponse(String location, boolean signedIn)
+		throws Exception {
+
 		Http.Options options = new Http.Options();
 
 		options.setCookieSpec(Http.CookieSpec.IGNORE_COOKIES);
@@ -222,15 +301,7 @@ public class CDNCacheTagLayoutResponseHeaderContributorTest {
 
 		_http.URLtoString(options);
 
-		Http.Response response = options.getResponse();
-
-		String cacheTagHeaderValue = response.getHeader("Cache-Tag");
-
-		if (cacheTagHeaderValue == null) {
-			return null;
-		}
-
-		return SetUtil.fromArray(StringUtil.split(cacheTagHeaderValue));
+		return options.getResponse();
 	}
 
 	private void _testContributeAssetDisplayLayout() throws Exception {

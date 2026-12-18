@@ -10,9 +10,10 @@ import com.liferay.content.marketing.platform.test.util.CMPTestUtil;
 import com.liferay.object.model.ObjectDefinition;
 import com.liferay.object.model.ObjectEntry;
 import com.liferay.object.service.ObjectDefinitionLocalService;
+import com.liferay.portal.kernel.license.AppEntitlement;
 import com.liferay.portal.kernel.license.util.App;
-import com.liferay.portal.kernel.license.util.LicenseManager;
-import com.liferay.portal.kernel.license.util.LicenseManagerUtil;
+import com.liferay.portal.kernel.license.util.EntitlementManager;
+import com.liferay.portal.kernel.license.util.EntitlementManagerUtil;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.security.permission.resource.ModelResourcePermission;
@@ -108,28 +109,46 @@ public class CMPLicenseUtilTest {
 			_objectDefinitionLocalService);
 	}
 
+	private AppEntitlement _getAppEntitlement(Date expirationDate) {
+		return (AppEntitlement)ProxyUtil.newProxyInstance(
+			AppEntitlement.class.getClassLoader(),
+			new Class<?>[] {AppEntitlement.class},
+			(proxy, method, arguments) -> {
+				if (Objects.equals(method.getName(), "getExpirationDate")) {
+					return expirationDate;
+				}
+
+				throw new UnsupportedOperationException();
+			});
+	}
+
 	private void _testCheckResources(
 			boolean appEnabled, boolean expectedAppEnabled, Date expirationDate)
 		throws Exception {
 
 		// Read before the stub replaces it
 
-		LicenseManager licenseManager = LicenseManagerUtil.getLicenseManager();
+		EntitlementManager entitlementManager =
+			EntitlementManagerUtil.getEntitlementManager();
 
 		try (AutoCloseable autoCloseable =
 				ReflectionTestUtil.setFieldValueWithAutoCloseable(
-					LicenseManagerUtil.class, "_licenseManager",
+					EntitlementManagerUtil.class, "_entitlementManager",
 					ProxyUtil.newProxyInstance(
-						LicenseManager.class.getClassLoader(),
-						new Class<?>[] {LicenseManager.class},
+						EntitlementManager.class.getClassLoader(),
+						new Class<?>[] {EntitlementManager.class},
 						(proxy, method, arguments) -> {
 							String methodName = method.getName();
 
 							if (Objects.equals(
-									methodName, "getAppExpirationDate") &&
+									methodName, "getAppEntitlement") &&
 								Objects.equals(arguments[0], App.CMP)) {
 
-								return expirationDate;
+								if (expirationDate == null) {
+									return null;
+								}
+
+								return _getAppEntitlement(expirationDate);
 							}
 
 							if (Objects.equals(methodName, "isAppEnabled") &&
@@ -138,7 +157,7 @@ public class CMPLicenseUtilTest {
 								return appEnabled;
 							}
 
-							return method.invoke(licenseManager, arguments);
+							return method.invoke(entitlementManager, arguments);
 						}))) {
 
 			_checkResources();
