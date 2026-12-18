@@ -58,6 +58,7 @@ public class LayoutSEOStructuredDataLocalServiceTest {
 					JSONUtil.put(
 						"type", "Article"
 					).toString(),
+					true,
 					ServiceContextTestUtil.getServiceContext(
 						TestPropsValues.getGroupId()));
 
@@ -69,6 +70,7 @@ public class LayoutSEOStructuredDataLocalServiceTest {
 				"type", "Article"
 			).toString(),
 			layoutSEOStructuredData.getData());
+		Assert.assertTrue(layoutSEOStructuredData.isEnabled());
 		Assert.assertEquals(
 			TestPropsValues.getGroupId(), layoutSEOStructuredData.getGroupId());
 
@@ -80,6 +82,7 @@ public class LayoutSEOStructuredDataLocalServiceTest {
 					JSONUtil.put(
 						"type", "Event"
 					).toString(),
+					false,
 					ServiceContextTestUtil.getServiceContext(
 						TestPropsValues.getGroupId()));
 
@@ -88,6 +91,7 @@ public class LayoutSEOStructuredDataLocalServiceTest {
 				"type", "Event"
 			).toString(),
 			_getData(_portal.getClassNameId(Layout.class), layout.getPlid()));
+		Assert.assertFalse(updatedLayoutSEOStructuredData.isEnabled());
 		Assert.assertEquals(
 			layoutSEOStructuredData.getLayoutSEOStructuredDataId(),
 			updatedLayoutSEOStructuredData.getLayoutSEOStructuredDataId());
@@ -110,6 +114,7 @@ public class LayoutSEOStructuredDataLocalServiceTest {
 			JSONUtil.put(
 				"type", "Article"
 			).toString(),
+			true,
 			ServiceContextTestUtil.getServiceContext(
 				TestPropsValues.getGroupId()));
 
@@ -139,6 +144,7 @@ public class LayoutSEOStructuredDataLocalServiceTest {
 							TestPropsValues.getUserId(), 0,
 							RandomTestUtil.randomLong(),
 							RandomTestUtil.randomLong(), jsonObject.toString(),
+							true,
 							ServiceContextTestUtil.getServiceContext(
 								TestPropsValues.getGroupId())));
 
@@ -175,6 +181,7 @@ public class LayoutSEOStructuredDataLocalServiceTest {
 					JSONUtil.put(
 						"type", "Event"
 					).toString(),
+					true,
 					ServiceContextTestUtil.getServiceContext(
 						TestPropsValues.getGroupId()));
 
@@ -222,6 +229,7 @@ public class LayoutSEOStructuredDataLocalServiceTest {
 			JSONUtil.put(
 				"type", "Article"
 			).toString(),
+			true,
 			ServiceContextTestUtil.getServiceContext(
 				TestPropsValues.getGroupId()));
 
@@ -231,6 +239,7 @@ public class LayoutSEOStructuredDataLocalServiceTest {
 			JSONUtil.put(
 				"type", "Event"
 			).toString(),
+			true,
 			ServiceContextTestUtil.getServiceContext(
 				TestPropsValues.getGroupId()));
 
@@ -261,7 +270,7 @@ public class LayoutSEOStructuredDataLocalServiceTest {
 							TestPropsValues.getUserId(),
 							TestPropsValues.getGroupId(),
 							_portal.getClassNameId(Layout.class),
-							RandomTestUtil.randomLong(), "{\"type\": ",
+							RandomTestUtil.randomLong(), "{\"type\": ", true,
 							ServiceContextTestUtil.getServiceContext(
 								TestPropsValues.getGroupId())));
 
@@ -277,7 +286,7 @@ public class LayoutSEOStructuredDataLocalServiceTest {
 						TestPropsValues.getUserId(),
 						TestPropsValues.getGroupId(),
 						_portal.getClassNameId(Layout.class),
-						RandomTestUtil.randomLong(), null,
+						RandomTestUtil.randomLong(), null, true,
 						ServiceContextTestUtil.getServiceContext(
 							TestPropsValues.getGroupId())));
 
@@ -296,6 +305,7 @@ public class LayoutSEOStructuredDataLocalServiceTest {
 						JSONUtil.put(
 							"type", "Thing"
 						).toString(),
+						true,
 						ServiceContextTestUtil.getServiceContext(
 							TestPropsValues.getGroupId())));
 
@@ -513,7 +523,7 @@ public class LayoutSEOStructuredDataLocalServiceTest {
 			_layoutSEOStructuredDataLocalService.
 				addOrUpdateLayoutSEOStructuredData(
 					TestPropsValues.getUserId(), 0, RandomTestUtil.randomLong(),
-					RandomTestUtil.randomLong(), dataJSON,
+					RandomTestUtil.randomLong(), dataJSON, true,
 					ServiceContextTestUtil.getServiceContext(
 						TestPropsValues.getGroupId()));
 

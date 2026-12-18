@@ -154,7 +154,7 @@ public class ObjectDefinitionModelListenerTest {
 			JSONUtil.put(
 				"type", "Article"
 			).toString(),
-			ServiceContextTestUtil.getServiceContext());
+			true, ServiceContextTestUtil.getServiceContext());
 
 		_objectDefinitionLocalService.deleteObjectDefinition(_objectDefinition);
 
