@@ -930,17 +930,9 @@ public class LayoutLocalServiceCopyLayoutContentTest {
 
 		ContentLayoutTestUtil.publishLayout(masterDraftLayout, masterLayout);
 
-		Layout layout = LayoutTestUtil.addTypeContentLayout(_group);
-
-		Layout draftLayout = layout.fetchDraftLayout();
-
-		draftLayout = _layoutLocalService.updateMasterLayoutPageTemplateEntry(
-			draftLayout.getGroupId(), draftLayout.isPrivateLayout(),
-			draftLayout.getLayoutId(),
-			masterLayoutPageTemplateEntry.getExternalReferenceCode(),
-			designLibraryGroup.getExternalReferenceCode());
-
-		layout = _layoutLocalService.copyLayoutContent(draftLayout, layout);
+		Layout layout = _copyLayoutContent(
+			designLibraryGroup, LayoutTestUtil.addTypeContentLayout(_group),
+			masterLayoutPageTemplateEntry);
 
 		ContentLayoutTestUtil.getRenderLayoutHTML(
 			layout, _layoutServiceContextHelper, _layoutStructureProvider,
@@ -961,23 +953,13 @@ public class LayoutLocalServiceCopyLayoutContentTest {
 
 		_assertPortletPreferences(value1, name, portletId, masterLayout);
 
-		PortletInstanceSettingsLocator portletInstanceSettingsLocator =
-			new PortletInstanceSettingsLocator(layout, portletId);
-
-		Settings settings = portletInstanceSettingsLocator.getSettings();
-
-		Assert.assertEquals(value1, settings.getValue(name, null));
+		_assertPortletInstanceSettings(value1, name, portletId, layout);
 
 		PortletPreferences portletPreferences =
-			_portletPreferencesFactory.getStrictLayoutPortletSetup(
-				layout, portletId);
-
-		Assert.assertEquals(value1, portletPreferences.getValue(name, null));
-
-		portletPreferences = _portletPreferencesFactory.getLayoutPortletSetup(
-			layout.getCompanyId(), layout.getGroupId(),
-			PortletKeys.PREFS_OWNER_TYPE_LAYOUT, PortletKeys.PREFS_PLID_SHARED,
-			portletId, null);
+			_portletPreferencesFactory.getLayoutPortletSetup(
+				layout.getCompanyId(), layout.getGroupId(),
+				PortletKeys.PREFS_OWNER_TYPE_LAYOUT,
+				PortletKeys.PREFS_PLID_SHARED, portletId, null);
 
 		portletPreferences.setValue(name, RandomTestUtil.randomString());
 
@@ -1003,12 +985,7 @@ public class LayoutLocalServiceCopyLayoutContentTest {
 		Assert.assertEquals(
 			masterLayout.getPlid(), portletPreferencesIds.getPlid());
 
-		portletInstanceSettingsLocator = new PortletInstanceSettingsLocator(
-			layout, portletId);
-
-		settings = portletInstanceSettingsLocator.getSettings();
-
-		Assert.assertEquals(value2, settings.getValue(name, null));
+		_assertPortletInstanceSettings(value2, name, portletId, layout);
 	}
 
 	@Test
@@ -1217,28 +1194,22 @@ public class LayoutLocalServiceCopyLayoutContentTest {
 		Group designLibraryGroup = DesignLibraryTestUtil.addDesignLibraryGroup(
 			_group.getGroupId(), true);
 
-		Layout layout = LayoutTestUtil.addTypeContentLayout(_group);
-
-		Layout draftLayout = layout.fetchDraftLayout();
-
 		LayoutPageTemplateEntry masterLayoutPageTemplateEntry =
 			LayoutPageTemplateTestUtil.addLayoutPageTemplateEntry(
 				designLibraryGroup.getGroupId(),
 				LayoutPageTemplateEntryTypeConstants.MASTER_LAYOUT,
 				WorkflowConstants.STATUS_APPROVED);
 
-		draftLayout = _layoutLocalService.updateMasterLayoutPageTemplateEntry(
-			draftLayout.getGroupId(), draftLayout.isPrivateLayout(),
-			draftLayout.getLayoutId(),
-			masterLayoutPageTemplateEntry.getExternalReferenceCode(),
-			designLibraryGroup.getExternalReferenceCode());
-
-		layout = _layoutLocalService.copyLayoutContent(draftLayout, layout);
+		Layout layout = _copyLayoutContent(
+			designLibraryGroup, LayoutTestUtil.addTypeContentLayout(_group),
+			masterLayoutPageTemplateEntry);
 
 		LayoutTestUtil.assertMasterLayout(
 			layout, masterLayoutPageTemplateEntry.getExternalReferenceCode(),
 			designLibraryGroup.getExternalReferenceCode(),
 			masterLayoutPageTemplateEntry.getPlid());
+
+		Layout draftLayout = layout.fetchDraftLayout();
 
 		layout = _layoutLocalService.copyLayoutContent(draftLayout, layout);
 
@@ -2157,6 +2128,25 @@ public class LayoutLocalServiceCopyLayoutContentTest {
 			_getLayoutContent(_layoutLocalService.getLayout(plid), locale));
 	}
 
+	private void _assertPortletInstanceSettings(
+			String expectedValue, String name, String portletId, Layout layout)
+		throws Exception {
+
+		PortletInstanceSettingsLocator portletInstanceSettingsLocator =
+			new PortletInstanceSettingsLocator(layout, portletId);
+
+		Settings settings = portletInstanceSettingsLocator.getSettings();
+
+		Assert.assertEquals(expectedValue, settings.getValue(name, null));
+
+		PortletPreferences portletPreferences =
+			_portletPreferencesFactory.getStrictLayoutPortletSetup(
+				layout, portletId);
+
+		Assert.assertEquals(
+			expectedValue, portletPreferences.getValue(name, null));
+	}
+
 	private void _assertPortletPreferences(long count, String portletId) {
 		List<com.liferay.portal.kernel.model.PortletPreferences>
 			portletPreferences =
@@ -2230,6 +2220,22 @@ public class LayoutLocalServiceCopyLayoutContentTest {
 				targetSegmentsExperience.getPriority(),
 				sourceSegmentsExperience.getPriority());
 		}
+	}
+
+	private Layout _copyLayoutContent(
+			Group designLibraryGroup, Layout layout,
+			LayoutPageTemplateEntry masterLayoutPageTemplateEntry)
+		throws Exception {
+
+		Layout draftLayout = layout.fetchDraftLayout();
+
+		draftLayout = _layoutLocalService.updateMasterLayoutPageTemplateEntry(
+			draftLayout.getGroupId(), draftLayout.isPrivateLayout(),
+			draftLayout.getLayoutId(),
+			masterLayoutPageTemplateEntry.getExternalReferenceCode(),
+			designLibraryGroup.getExternalReferenceCode());
+
+		return _layoutLocalService.copyLayoutContent(draftLayout, layout);
 	}
 
 	private String _getAddedPortletId(JSONObject processAddPortletJSONObject) {
