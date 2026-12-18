@@ -14,6 +14,7 @@
 	* The Schema.org structured data configuration.
 	*/
 	export class StructuredData {
+			"enabled"?: boolean;
 			"structuredDataProperties"?: Array<StructuredDataProperty>;
 			"type"?: string;
 
@@ -24,6 +25,11 @@
 		name: string;
 		type: string;
 	}> = [
+		{
+			baseName: "enabled",
+			name: "enabled",
+			type: "boolean",
+		},
 		{
 			baseName: "structuredDataProperties",
 			name: "structuredDataProperties",

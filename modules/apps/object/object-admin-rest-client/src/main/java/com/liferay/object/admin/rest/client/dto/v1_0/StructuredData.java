@@ -25,6 +25,27 @@ public class StructuredData implements Cloneable, Serializable {
 		return StructuredDataSerDes.toDTO(json);
 	}
 
+	public Boolean getEnabled() {
+		return enabled;
+	}
+
+	public void setEnabled(Boolean enabled) {
+		this.enabled = enabled;
+	}
+
+	public void setEnabled(
+		UnsafeSupplier<Boolean, Exception> enabledUnsafeSupplier) {
+
+		try {
+			enabled = enabledUnsafeSupplier.get();
+		}
+		catch (Exception e) {
+			throw new RuntimeException(e);
+		}
+	}
+
+	protected Boolean enabled;
+
 	public StructuredDataProperty[] getStructuredDataProperties() {
 		return structuredDataProperties;
 	}
@@ -101,4 +122,4 @@ public class StructuredData implements Cloneable, Serializable {
 	}
 
 }
-// LIFERAY-REST-BUILDER-HASH:-1175482177
+// LIFERAY-REST-BUILDER-HASH:589044577
