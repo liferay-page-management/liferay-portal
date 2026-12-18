@@ -1005,4 +1005,4 @@ public class LayoutSEOStructuredDataModelImpl
 	private LayoutSEOStructuredData _escapedModel;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:-128520812
+// LIFERAY-SERVICE-BUILDER-HASH:1098586906
