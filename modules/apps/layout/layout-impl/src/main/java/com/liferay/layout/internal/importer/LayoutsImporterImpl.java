@@ -371,7 +371,8 @@ public class LayoutsImporterImpl implements LayoutsImporter {
 		_addLayoutStructureItemImporter(
 			new FormStepItemLayoutStructureItemImporter());
 		_addLayoutStructureItemImporter(
-			new FragmentDropZoneLayoutStructureItemImporter());
+			new FragmentDropZoneLayoutStructureItemImporter(
+				_fragmentEntryLinkLocalService));
 
 		PortletConfigurationImporterHelper portletConfigurationImporterHelper =
 			new PortletConfigurationImporterHelper(

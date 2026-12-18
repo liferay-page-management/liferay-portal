@@ -31,6 +31,7 @@ import com.liferay.layout.page.template.service.LayoutPageTemplateCollectionLoca
 import com.liferay.layout.page.template.service.LayoutPageTemplateEntryLocalService;
 import com.liferay.layout.page.template.service.LayoutPageTemplateStructureLocalService;
 import com.liferay.layout.test.util.ContentLayoutTestUtil;
+import com.liferay.layout.util.LayoutServiceContextHelper;
 import com.liferay.layout.util.constants.LayoutDataItemTypeConstants;
 import com.liferay.layout.util.structure.CollectionStyledLayoutStructureItem;
 import com.liferay.layout.util.structure.ColumnLayoutStructureItem;
@@ -686,6 +687,7 @@ public class PageTemplatesImporterTest {
 	}
 
 	@Test
+	@TestInfo("LPD-122251")
 	public void testImportLayoutPageTemplateEntryDropZoneFragmentWithIds()
 		throws Exception {
 
@@ -723,6 +725,7 @@ public class PageTemplatesImporterTest {
 
 			String dropZoneId1 = RandomTestUtil.randomString();
 			String dropZoneId2 = RandomTestUtil.randomString();
+			String dropZoneId3 = "dyn-[$NAMESPACE$]";
 
 			FragmentEntry fragmentEntry =
 				_fragmentEntryLocalService.addFragmentEntry(
@@ -735,7 +738,10 @@ public class PageTemplatesImporterTest {
 						"<lfr-drop-zone data-lfr-drop-zone-id=\"", dropZoneId1,
 						"\"></lfr-drop-zone><h1> Drop Zone 2 </h1>",
 						"<lfr-drop-zone data-lfr-drop-zone-id=\"", dropZoneId2,
-						"\"></lfr-drop-zone></div>"),
+						"\"></lfr-drop-zone><h1> Drop Zone 3 </h1>",
+						"<lfr-drop-zone data-lfr-drop-zone-id=\"dyn-",
+						"${fragmentEntryLinkNamespace}\">",
+						"</lfr-drop-zone></div>"),
 					RandomTestUtil.randomString(), false, "{fieldSets: []}",
 					null, 0, false, false, FragmentConstants.TYPE_COMPONENT,
 					null, WorkflowConstants.STATUS_APPROVED,
@@ -745,8 +751,11 @@ public class PageTemplatesImporterTest {
 			_addFragmentEntryToLayoutPageTemplateEntry(
 				fragmentEntry, layoutPageTemplateEntry);
 
+			_addFragmentEntryLinkToDropZone(2, layoutPageTemplateEntry);
+
 			_assertLayoutPageTemplateEntryFragmentDropZoneLayoutStructureItems(
-				new String[] {dropZoneId1, dropZoneId2}, fragmentEntry,
+				new String[] {dropZoneId1, dropZoneId2, dropZoneId3},
+				fragmentEntry,
 				layoutPageTemplateEntry.getLayoutPageTemplateEntryKey());
 
 			File file = _layoutsExporter.exportLayoutPageTemplateEntries(
@@ -763,8 +772,12 @@ public class PageTemplatesImporterTest {
 				LayoutsImportStrategy.DO_NOT_OVERWRITE, true);
 
 			_assertLayoutPageTemplateEntryFragmentDropZoneLayoutStructureItems(
-				new String[] {dropZoneId1, dropZoneId2}, fragmentEntry,
+				new String[] {dropZoneId1, dropZoneId2, dropZoneId3},
+				fragmentEntry,
 				layoutPageTemplateEntry.getLayoutPageTemplateEntryKey());
+
+			_assertFragmentDropZoneHasChildren(
+				2, layoutPageTemplateEntry.getLayoutPageTemplateEntryKey());
 		}
 		finally {
 			ServiceContextThreadLocal.popServiceContext();
@@ -1173,6 +1186,30 @@ public class PageTemplatesImporterTest {
 			actualLayoutPageTemplateEntryNames.toArray(new String[0]));
 	}
 
+	private void _addFragmentEntryLinkToDropZone(
+			int index, LayoutPageTemplateEntry layoutPageTemplateEntry)
+		throws Exception {
+
+		Layout layout = _layoutLocalService.fetchLayout(
+			layoutPageTemplateEntry.getPlid());
+
+		Layout draftLayout = layout.fetchDraftLayout();
+
+		LayoutStructureItem mainChildLayoutStructureItem =
+			_getMainChildLayoutStructureItem(
+				_getLayoutStructure(draftLayout.getPlid()));
+
+		List<String> childrenItemIds =
+			mainChildLayoutStructureItem.getChildrenItemIds();
+
+		ContentLayoutTestUtil.addFragmentEntryLinkToLayout(
+			"{}", draftLayout, childrenItemIds.get(index), 0,
+			_segmentsExperienceLocalService.fetchDefaultSegmentsExperienceId(
+				draftLayout.getPlid()));
+
+		ContentLayoutTestUtil.publishLayout(draftLayout, layout);
+	}
+
 	private void _addFragmentEntryToLayoutPageTemplateEntry(
 			FragmentEntry fragmentEntry,
 			LayoutPageTemplateEntry layoutPageTemplateEntry)
@@ -1197,11 +1234,17 @@ public class PageTemplatesImporterTest {
 				fragmentEntry.getFragmentEntryKey(), fragmentEntry.getType(),
 				null, 0, defaultSegmentsExperienceId);
 
-		for (FragmentEntryLinkListener fragmentEntryLinkListener :
-				_fragmentEntryLinkListenerRegistry.
-					getFragmentEntryLinkListeners()) {
+		try (AutoCloseable autoCloseable =
+				_layoutServiceContextHelper.getServiceContextAutoCloseable(
+					draftLayout)) {
 
-			fragmentEntryLinkListener.onAddFragmentEntryLink(fragmentEntryLink);
+			for (FragmentEntryLinkListener fragmentEntryLinkListener :
+					_fragmentEntryLinkListenerRegistry.
+						getFragmentEntryLinkListeners()) {
+
+				fragmentEntryLinkListener.onAddFragmentEntryLink(
+					fragmentEntryLink);
+			}
 		}
 
 		ContentLayoutTestUtil.publishLayout(draftLayout, layout);
@@ -1219,6 +1262,34 @@ public class PageTemplatesImporterTest {
 		zipWriter.addEntry(
 			zipPath,
 			StringUtil.replace(URLUtil.toString(url), "${", "}", valuesMap));
+	}
+
+	private void _assertFragmentDropZoneHasChildren(
+			int index, String layoutPageTemplateEntryKey)
+		throws Exception {
+
+		LayoutPageTemplateEntry layoutPageTemplateEntry =
+			_layoutPageTemplateEntryLocalService.fetchLayoutPageTemplateEntry(
+				_group.getGroupId(), layoutPageTemplateEntryKey);
+
+		LayoutStructure layoutStructure = _getLayoutStructure(
+			layoutPageTemplateEntry.getPlid());
+
+		LayoutStructureItem mainChildLayoutStructureItem =
+			_getMainChildLayoutStructureItem(layoutStructure);
+
+		List<String> childrenItemIds =
+			mainChildLayoutStructureItem.getChildrenItemIds();
+
+		LayoutStructureItem fragmentDropZoneLayoutStructureItem =
+			layoutStructure.getLayoutStructureItem(childrenItemIds.get(index));
+
+		List<String> fragmentDropZoneChildrenItemIds =
+			fragmentDropZoneLayoutStructureItem.getChildrenItemIds();
+
+		Assert.assertEquals(
+			fragmentDropZoneChildrenItemIds.toString(), 1,
+			fragmentDropZoneChildrenItemIds.size());
 	}
 
 	private void
@@ -1281,7 +1352,9 @@ public class PageTemplatesImporterTest {
 				layoutStructureItem instanceof
 					FragmentDropZoneLayoutStructureItem);
 
-			String dropZoneId = dropZoneIds[i];
+			String dropZoneId = StringUtil.replace(
+				dropZoneIds[i], "[$NAMESPACE$]",
+				fragmentEntryLink.getNamespace());
 
 			if (Validator.isBlank(dropZoneId)) {
 				continue;
@@ -1460,6 +1533,15 @@ public class PageTemplatesImporterTest {
 		Assert.assertNotNull(layoutPageTemplateEntry);
 
 		return layoutPageTemplateEntry;
+	}
+
+	private LayoutStructure _getLayoutStructure(long plid) {
+		LayoutPageTemplateStructure layoutPageTemplateStructure =
+			_layoutPageTemplateStructureLocalService.
+				fetchLayoutPageTemplateStructure(_group.getGroupId(), plid);
+
+		return LayoutStructure.of(
+			layoutPageTemplateStructure.getDefaultSegmentsExperienceData());
 	}
 
 	private List<LayoutsImporterResultEntry> _getLayoutsImporterResultEntries(
@@ -1748,6 +1830,9 @@ public class PageTemplatesImporterTest {
 	@Inject
 	private LayoutPageTemplateStructureLocalService
 		_layoutPageTemplateStructureLocalService;
+
+	@Inject
+	private LayoutServiceContextHelper _layoutServiceContextHelper;
 
 	@Inject
 	private LayoutsExporter _layoutsExporter;
