@@ -48,6 +48,16 @@ public class StructuredDataSerDes {
 
 		sb.append("{");
 
+		if (structuredData.getEnabled() != null) {
+			if (sb.length() > 1) {
+				sb.append(", ");
+			}
+
+			sb.append("\"enabled\": ");
+
+			sb.append(structuredData.getEnabled());
+		}
+
 		if (structuredData.getStructuredDataProperties() != null) {
 			if (sb.length() > 1) {
 				sb.append(", ");
@@ -107,6 +117,13 @@ public class StructuredDataSerDes {
 
 		Map<String, String> map = new TreeMap<>();
 
+		if (structuredData.getEnabled() == null) {
+			map.put("enabled", null);
+		}
+		else {
+			map.put("enabled", String.valueOf(structuredData.getEnabled()));
+		}
+
 		if (structuredData.getStructuredDataProperties() == null) {
 			map.put("structuredDataProperties", null);
 		}
@@ -141,8 +158,11 @@ public class StructuredDataSerDes {
 
 		@Override
 		protected boolean parseMaps(String jsonParserFieldName) {
-			if (Objects.equals(
-					jsonParserFieldName, "structuredDataProperties")) {
+			if (Objects.equals(jsonParserFieldName, "enabled")) {
+				return false;
+			}
+			else if (Objects.equals(
+						jsonParserFieldName, "structuredDataProperties")) {
 
 				return false;
 			}
@@ -158,8 +178,13 @@ public class StructuredDataSerDes {
 			StructuredData structuredData, String jsonParserFieldName,
 			Object jsonParserFieldValue) {
 
-			if (Objects.equals(
-					jsonParserFieldName, "structuredDataProperties")) {
+			if (Objects.equals(jsonParserFieldName, "enabled")) {
+				if (jsonParserFieldValue != null) {
+					structuredData.setEnabled((Boolean)jsonParserFieldValue);
+				}
+			}
+			else if (Objects.equals(
+						jsonParserFieldName, "structuredDataProperties")) {
 
 				if (jsonParserFieldValue != null) {
 					Object[] jsonParserFieldValues =
@@ -273,4 +298,4 @@ public class StructuredDataSerDes {
 	}
 
 }
-// LIFERAY-REST-BUILDER-HASH:463238381
+// LIFERAY-REST-BUILDER-HASH:-489631233

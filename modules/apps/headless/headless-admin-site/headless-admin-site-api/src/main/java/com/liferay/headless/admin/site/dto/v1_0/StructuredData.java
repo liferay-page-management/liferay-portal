@@ -60,6 +60,51 @@ public class StructuredData implements Serializable {
 	}
 
 	@io.swagger.v3.oas.annotations.media.Schema(
+		description = "Whether the Schema.org structured data is enabled."
+	)
+	public Boolean getEnabled() {
+		if (_enabledSupplier != null) {
+			enabled = _enabledSupplier.get();
+
+			_enabledSupplier = null;
+		}
+
+		return enabled;
+	}
+
+	public void setEnabled(Boolean enabled) {
+		this.enabled = enabled;
+
+		_enabledSupplier = null;
+	}
+
+	@JsonIgnore
+	public void setEnabled(
+		UnsafeSupplier<Boolean, Exception> enabledUnsafeSupplier) {
+
+		_enabledSupplier = () -> {
+			try {
+				return enabledUnsafeSupplier.get();
+			}
+			catch (RuntimeException runtimeException) {
+				throw runtimeException;
+			}
+			catch (Exception exception) {
+				throw new RuntimeException(exception);
+			}
+		};
+	}
+
+	@GraphQLField(
+		description = "Whether the Schema.org structured data is enabled."
+	)
+	@JsonProperty(access = JsonProperty.Access.READ_WRITE)
+	protected Boolean enabled;
+
+	@JsonIgnore
+	private Supplier<Boolean> _enabledSupplier;
+
+	@io.swagger.v3.oas.annotations.media.Schema(
 		description = "A list of the Schema.org properties the structured data configures."
 	)
 	@Valid
@@ -177,6 +222,18 @@ public class StructuredData implements Serializable {
 		StringBundler sb = new StringBundler();
 
 		sb.append("{");
+
+		Boolean enabled = getEnabled();
+
+		if (enabled != null) {
+			if (sb.length() > 1) {
+				sb.append(", ");
+			}
+
+			sb.append("\"enabled\": ");
+
+			sb.append(enabled);
+		}
 
 		StructuredDataProperty[] structuredDataProperties =
 			getStructuredDataProperties();
@@ -339,4 +396,4 @@ public class StructuredData implements Serializable {
 	private Map<String, Serializable> _extendedProperties;
 
 }
-// LIFERAY-REST-BUILDER-HASH:-408692919
+// LIFERAY-REST-BUILDER-HASH:-493475137
