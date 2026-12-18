@@ -76,7 +76,7 @@ public interface LayoutSEOStructuredDataLocalService
 
 	public LayoutSEOStructuredData addOrUpdateLayoutSEOStructuredData(
 			long userId, long groupId, long classNameId, long classPK,
-			String data, ServiceContext serviceContext)
+			String data, boolean enabled, ServiceContext serviceContext)
 		throws PortalException;
 
 	/**
@@ -301,4 +301,4 @@ public interface LayoutSEOStructuredDataLocalService
 		throws E;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:113496779
+// LIFERAY-SERVICE-BUILDER-HASH:-1821572599

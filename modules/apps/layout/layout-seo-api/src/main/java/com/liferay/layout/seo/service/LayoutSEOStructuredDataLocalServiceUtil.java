@@ -55,12 +55,13 @@ public class LayoutSEOStructuredDataLocalServiceUtil {
 
 	public static LayoutSEOStructuredData addOrUpdateLayoutSEOStructuredData(
 			long userId, long groupId, long classNameId, long classPK,
-			String data,
+			String data, boolean enabled,
 			com.liferay.portal.kernel.service.ServiceContext serviceContext)
 		throws PortalException {
 
 		return getService().addOrUpdateLayoutSEOStructuredData(
-			userId, groupId, classNameId, classPK, data, serviceContext);
+			userId, groupId, classNameId, classPK, data, enabled,
+			serviceContext);
 	}
 
 	/**
@@ -337,4 +338,4 @@ public class LayoutSEOStructuredDataLocalServiceUtil {
 			LayoutSEOStructuredDataLocalService.class);
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1018344955
+// LIFERAY-SERVICE-BUILDER-HASH:-1366715245

@@ -55,13 +55,14 @@ public class LayoutSEOStructuredDataLocalServiceWrapper
 	@Override
 	public LayoutSEOStructuredData addOrUpdateLayoutSEOStructuredData(
 			long userId, long groupId, long classNameId, long classPK,
-			String data,
+			String data, boolean enabled,
 			com.liferay.portal.kernel.service.ServiceContext serviceContext)
 		throws com.liferay.portal.kernel.exception.PortalException {
 
 		return _layoutSEOStructuredDataLocalService.
 			addOrUpdateLayoutSEOStructuredData(
-				userId, groupId, classNameId, classPK, data, serviceContext);
+				userId, groupId, classNameId, classPK, data, enabled,
+				serviceContext);
 	}
 
 	/**
@@ -412,4 +413,4 @@ public class LayoutSEOStructuredDataLocalServiceWrapper
 		_layoutSEOStructuredDataLocalService;
 
 }
-// LIFERAY-SERVICE-BUILDER-HASH:1955217518
+// LIFERAY-SERVICE-BUILDER-HASH:-383064570
