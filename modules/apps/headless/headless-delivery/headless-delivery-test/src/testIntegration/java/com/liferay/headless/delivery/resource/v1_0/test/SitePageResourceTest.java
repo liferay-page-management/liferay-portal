@@ -60,11 +60,13 @@ import com.liferay.headless.delivery.client.dto.v1_0.SitePage;
 import com.liferay.headless.delivery.client.dto.v1_0.SitePageNavigationMenuSettings;
 import com.liferay.headless.delivery.client.dto.v1_0.TaxonomyCategoryBrief;
 import com.liferay.headless.delivery.client.dto.v1_0.TaxonomyCategoryReference;
+import com.liferay.headless.delivery.client.http.HttpInvoker;
 import com.liferay.headless.delivery.client.pagination.Page;
 import com.liferay.headless.delivery.client.problem.Problem;
 import com.liferay.headless.delivery.client.resource.v1_0.SitePageResource;
 import com.liferay.headless.delivery.client.serdes.v1_0.SitePageSerDes;
 import com.liferay.headless.delivery.resource.v1_0.test.util.TaxonomyCategoryTestUtil;
+import com.liferay.journal.constants.JournalContentPortletKeys;
 import com.liferay.layout.admin.kernel.model.LayoutTypePortletConstants;
 import com.liferay.layout.page.template.constants.LayoutPageTemplateEntryTypeConstants;
 import com.liferay.layout.page.template.model.LayoutPageTemplateEntry;
@@ -249,7 +251,10 @@ public class SitePageResourceTest extends BaseSitePageResourceTestCase {
 	@Override
 	@Test
 	@TestInfo(
-		{"LPD-67244", "LPD-75168", "LPD-75364", "LPD-108819", "LPD-116117"}
+		{
+			"LPD-67244", "LPD-75168", "LPD-75364", "LPD-108819", "LPD-116117",
+			"LPD-121313"
+		}
 	)
 	public void testGetSiteSitePage() throws Exception {
 		super.testGetSiteSitePage();
@@ -264,6 +269,7 @@ public class SitePageResourceTest extends BaseSitePageResourceTestCase {
 		_testGetSiteSitePageWithLocalization();
 		_testGetSiteSitePageWithMasterPage();
 		_testGetSiteSitePageWithPagePermissions();
+		_testGetSiteSitePageWithWidgetConfig();
 		_testGetSiteSitePageWithoutPermissions();
 	}
 
@@ -1290,6 +1296,77 @@ public class SitePageResourceTest extends BaseSitePageResourceTestCase {
 			testGroup.getGroupId(), friendlyURL.substring(1));
 
 		Assert.assertFalse(ArrayUtil.isEmpty(sitePage.getPagePermissions()));
+	}
+
+	private void _testGetSiteSitePageWithWidgetConfig() throws Exception {
+		SitePage randomSitePage = randomSitePage();
+
+		String title = RandomTestUtil.randomString();
+
+		JSONObject widgetInstanceJSONObject = JSONUtil.put(
+			"widgetConfig", JSONUtil.put("title", title)
+		).put(
+			"widgetName", JournalContentPortletKeys.JOURNAL_CONTENT
+		).put(
+			"widgetPermissions",
+			JSONUtil.put(
+				JSONUtil.put(
+					"actionKeys", JSONUtil.put(ActionKeys.VIEW)
+				).put(
+					"roleKey", RoleConstants.ADMINISTRATOR
+				))
+		);
+
+		randomSitePage.setPageDefinition(
+			new PageDefinition() {
+				{
+					pageElement = new PageElement() {
+						{
+							type = Type.ROOT;
+
+							setPageElements(
+								() -> new PageElement[] {
+									new PageElement() {
+										{
+											definition = JSONUtil.put(
+												"widgetInstance",
+												widgetInstanceJSONObject);
+											type = Type.WIDGET;
+										}
+									}
+								});
+						}
+					};
+				}
+			});
+
+		SitePage sitePage = testPostSiteSitePage_addSitePage(randomSitePage);
+
+		String friendlyUrlPath = sitePage.getFriendlyUrlPath();
+
+		HttpInvoker.HttpResponse httpResponse =
+			sitePageResource.getSiteSitePageHttpResponse(
+				testGroup.getGroupId(), friendlyUrlPath.substring(1));
+
+		String content = httpResponse.getContent();
+
+		Assert.assertTrue(content.contains(title));
+
+		String password = RandomTestUtil.randomString();
+
+		SitePageResource userSitePageResource = _getSitePageResource(
+			password, UserTestUtil.addUser(testCompany, password));
+
+		httpResponse = userSitePageResource.getSiteSitePageHttpResponse(
+			testGroup.getGroupId(), friendlyUrlPath.substring(1));
+
+		Assert.assertEquals(200, httpResponse.getStatusCode());
+
+		content = httpResponse.getContent();
+
+		Assert.assertTrue(
+			content.contains(JournalContentPortletKeys.JOURNAL_CONTENT));
+		Assert.assertFalse(content.contains(title));
 	}
 
 	private void _testGetSiteSitePageWithoutPermissions() throws Exception {
