@@ -14,6 +14,7 @@ import com.liferay.headless.admin.site.dto.v1_0.ContentPageSpecification;
 import com.liferay.headless.admin.site.dto.v1_0.MasterPage;
 import com.liferay.headless.admin.site.dto.v1_0.PageSpecification;
 import com.liferay.headless.admin.site.dto.v1_0.util.FileEntryUtil;
+import com.liferay.headless.admin.site.dto.v1_0.util.ThumbnailURLReferenceUtil;
 import com.liferay.headless.admin.site.internal.dto.v1_0.util.DTOConverterContextUtil;
 import com.liferay.headless.admin.site.internal.odata.entity.v1_0.MasterPageEntityModel;
 import com.liferay.headless.admin.site.internal.resource.v1_0.util.LayoutUtil;
@@ -124,10 +125,23 @@ public class MasterPageResourceImpl
 			String masterPageExternalReferenceCode)
 		throws Exception {
 
+		long groupId = GroupUtil.getStagingAwareGroupId(
+			contextCompany.getCompanyId(), siteExternalReferenceCode);
+
+		LayoutPageTemplateEntry layoutPageTemplateEntry =
+			_getLayoutPageTemplateEntry(
+				masterPageExternalReferenceCode, groupId);
+
+		int masterLayoutsCount = _layoutLocalService.getMasterLayoutsCount(
+			groupId, masterPageExternalReferenceCode);
+
+		if (masterLayoutsCount > 0) {
+			throw new RequiredLayoutPageTemplateEntryException(
+				"The master page is used by one or more pages");
+		}
+
 		_layoutPageTemplateEntryService.deleteLayoutPageTemplateEntry(
-			masterPageExternalReferenceCode,
-			GroupUtil.getStagingAwareGroupId(
-				contextCompany.getCompanyId(), siteExternalReferenceCode));
+			layoutPageTemplateEntry.getLayoutPageTemplateEntryId());
 	}
 
 	@Override
@@ -273,6 +287,39 @@ public class MasterPageResourceImpl
 		}
 
 		return _toMasterPage(layoutPageTemplateEntry);
+	}
+
+	@Override
+	public MasterPage patchDesignLibraryMasterPage(
+			String designLibraryExternalReferenceCode,
+			String masterPageExternalReferenceCode, MasterPage masterPage)
+		throws Exception {
+
+		EnabledUtil.checkDesignLibraryMasterPagesEnabled(contextCompany);
+
+		_setThumbnailURLReference(
+			_getDesignLibraryGroupId(designLibraryExternalReferenceCode),
+			masterPage, masterPageExternalReferenceCode);
+
+		return super.patchDesignLibraryMasterPage(
+			designLibraryExternalReferenceCode, masterPageExternalReferenceCode,
+			masterPage);
+	}
+
+	@Override
+	public MasterPage patchSiteMasterPage(
+			String siteExternalReferenceCode,
+			String masterPageExternalReferenceCode, MasterPage masterPage)
+		throws Exception {
+
+		_setThumbnailURLReference(
+			GroupUtil.getGroupId(
+				true, contextCompany.getCompanyId(), siteExternalReferenceCode),
+			masterPage, masterPageExternalReferenceCode);
+
+		return super.patchSiteMasterPage(
+			siteExternalReferenceCode, masterPageExternalReferenceCode,
+			masterPage);
 	}
 
 	@Override
@@ -674,6 +721,20 @@ public class MasterPageResourceImpl
 					masterPageExternalReferenceCode, groupId);
 
 		if (layoutPageTemplateEntry == null) {
+			if (masterPage.getExternalReferenceCode() == null) {
+				masterPage.setExternalReferenceCode(
+					() -> masterPageExternalReferenceCode);
+			}
+
+			if (!Objects.equals(
+					masterPageExternalReferenceCode,
+					masterPage.getExternalReferenceCode())) {
+
+				throw new IllegalArgumentException(
+					"The external reference code does not match the target " +
+						"master page's external reference code");
+			}
+
 			return unsafeFunction.apply(_addMasterPage(groupId, masterPage));
 		}
 
@@ -733,6 +794,24 @@ public class MasterPageResourceImpl
 		finally {
 			ServiceContextThreadLocal.popServiceContext();
 		}
+	}
+
+	private void _setThumbnailURLReference(
+			long groupId, MasterPage masterPage,
+			String masterPageExternalReferenceCode)
+		throws Exception {
+
+		if (masterPage.getThumbnailURLReference() != null) {
+			return;
+		}
+
+		LayoutPageTemplateEntry layoutPageTemplateEntry =
+			_getLayoutPageTemplateEntry(
+				masterPageExternalReferenceCode, groupId);
+
+		masterPage.setThumbnailURLReference(
+			() -> ThumbnailURLReferenceUtil.getFileEntryThumbnailURLReference(
+				layoutPageTemplateEntry.getPreviewFileEntryId()));
 	}
 
 	private MasterPage _toDesignLibraryMasterPage(
