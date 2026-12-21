@@ -65,7 +65,7 @@ public class DropZoneLayoutStructureItemImporter
 						pageElement.getExternalReferenceCode(),
 						LayoutStructureUtil.getParentExternalReferenceCode(
 							pageElement, layoutStructure),
-						pageElement.getPosition());
+						LayoutStructureUtil.getPosition(pageElement));
 		}
 
 		DropZonePageElementDefinition dropZonePageElementDefinition =

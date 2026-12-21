@@ -530,7 +530,7 @@ public class SitePageResourceTest extends BaseSitePageResourceTestCase {
 			"LPD-77576", "LPD-77852", "LPD-78667", "LPD-79415", "LPD-80061",
 			"LPD-81793", "LPD-83094", "LPD-97454", "LPD-97551", "LPD-101044",
 			"LPD-101791", "LPD-103694", "LPD-109973", "LPD-110626",
-			"LPD-113027", "LPD-114784", "LPD-116351", "LPD-116480"
+			"LPD-113027", "LPD-114784", "LPD-115680", "LPD-116351", "LPD-116480"
 		}
 	)
 	public void testPutSiteSitePage() throws Exception {
@@ -571,6 +571,7 @@ public class SitePageResourceTest extends BaseSitePageResourceTestCase {
 			"NOT_FOUND", null,
 			this::_testPutSiteSitePageWithMissingTaxonomyCategories);
 		_testPutSiteSitePageWithPageElements();
+		_testPutSiteSitePageWithPageElementsWithoutPosition();
 		_testPutSiteSitePageWithPageExperiences();
 		_testPutSiteSitePageWithPageSpecifications();
 		_testPutSiteSitePageWithParentLayout();
@@ -5758,6 +5759,48 @@ public class SitePageResourceTest extends BaseSitePageResourceTestCase {
 			sitePageResource.putSiteSitePage(
 				testGroup.getExternalReferenceCode(),
 				postSitePage.getExternalReferenceCode(), false, sitePage));
+	}
+
+	private void _testPutSiteSitePageWithPageElementsWithoutPosition()
+		throws Exception {
+
+		PageElement[] pageElements = new PageElement[3];
+		PageElementDefinition.Type[] types = {
+			PageElementDefinition.Type.CONTAINER,
+			PageElementDefinition.Type.WIDGET,
+			PageElementDefinition.Type.CONTAINER
+		};
+
+		for (int i = 0; i < pageElements.length; i++) {
+			PageElement pageElement = new PageElement();
+
+			pageElement.setExternalReferenceCode(RandomTestUtil::randomString);
+			pageElement.setPageElementDefinition(
+				PageElementsTestUtil.getPageElementDefinition(
+					types[i], testGroup.getGroupId()));
+			pageElement.setPageElements(new PageElement[0]);
+			pageElement.setParentExternalReferenceCode(StringPool.BLANK);
+
+			pageElements[i] = pageElement;
+		}
+
+		SitePage sitePage = _getSitePageWithPageElements(pageElements);
+
+		SitePageResource sitePageResource = _getSitePageResource(
+			"pageSpecifications");
+
+		SitePage postSitePage = sitePageResource.postSiteSitePage(
+			testGroup.getExternalReferenceCode(), false, sitePage);
+
+		SitePage putSitePage = sitePageResource.putSiteSitePage(
+			testGroup.getExternalReferenceCode(),
+			postSitePage.getExternalReferenceCode(), false, sitePage);
+
+		for (int i = 0; i < pageElements.length; i++) {
+			pageElements[i].setPosition(i);
+		}
+
+		_assertPageElements(pageElements, putSitePage);
 	}
 
 	private void _testPutSiteSitePageWithPageExperiences() throws Exception {
