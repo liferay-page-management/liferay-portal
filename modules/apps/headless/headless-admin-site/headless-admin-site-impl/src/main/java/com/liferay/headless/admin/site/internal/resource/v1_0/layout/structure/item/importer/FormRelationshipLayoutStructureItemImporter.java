@@ -45,7 +45,7 @@ public class FormRelationshipLayoutStructureItemImporter
 							pageElement.getExternalReferenceCode(),
 							LayoutStructureUtil.getParentExternalReferenceCode(
 								pageElement, layoutStructure),
-							pageElement.getPosition());
+							LayoutStructureUtil.getPosition(pageElement));
 
 		FormRelationshipPageElementDefinition
 			formRelationshipPageElementDefinition =

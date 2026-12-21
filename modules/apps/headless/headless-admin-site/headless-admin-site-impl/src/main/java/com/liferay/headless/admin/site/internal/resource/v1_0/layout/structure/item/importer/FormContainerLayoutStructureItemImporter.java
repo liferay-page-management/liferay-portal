@@ -73,7 +73,7 @@ public class FormContainerLayoutStructureItemImporter
 					pageElement.getExternalReferenceCode(),
 					LayoutStructureUtil.getParentExternalReferenceCode(
 						pageElement, layoutStructure),
-					pageElement.getPosition());
+					LayoutStructureUtil.getPosition(pageElement));
 
 		FormContainerPageElementDefinition formContainerPageElementDefinition =
 			(FormContainerPageElementDefinition)

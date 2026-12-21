@@ -52,7 +52,7 @@ public class RowLayoutStructureItemImporter
 					LayoutDataItemTypeConstants.TYPE_ROW,
 					LayoutStructureUtil.getParentExternalReferenceCode(
 						pageElement, layoutStructure),
-					pageElement.getPosition());
+					LayoutStructureUtil.getPosition(pageElement));
 
 		GridPageElementDefinition gridPageElementDefinition =
 			(GridPageElementDefinition)pageElement.getPageElementDefinition();

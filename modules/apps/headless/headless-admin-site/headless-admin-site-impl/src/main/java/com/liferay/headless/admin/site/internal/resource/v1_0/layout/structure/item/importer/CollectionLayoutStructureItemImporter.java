@@ -87,7 +87,7 @@ public class CollectionLayoutStructureItemImporter
 						pageElement.getExternalReferenceCode(),
 						LayoutStructureUtil.getParentExternalReferenceCode(
 							pageElement, layoutStructure),
-						pageElement.getPosition());
+						LayoutStructureUtil.getPosition(pageElement));
 
 		CollectionDisplayPageElementDefinition
 			collectionDisplayPageElementDefinition =
