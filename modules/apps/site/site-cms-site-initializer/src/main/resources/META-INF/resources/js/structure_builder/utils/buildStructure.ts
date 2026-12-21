@@ -31,6 +31,7 @@ import {
 	REPEATABLE_GROUP_BOX_NAME_PREFIX,
 	isRepeatableGroup,
 } from './repeatableGroups';
+import {getSchemaOrgData} from './schemaOrgData';
 import sortChildren from './state/sortChildren';
 
 export default function buildStructure({
@@ -46,18 +47,24 @@ export default function buildStructure({
 
 	const isPublished = mainObjectDefinition.status?.code === 0;
 
+	const children = buildChildren({
+		objectDefinition: mainObjectDefinition,
+		objectDefinitions,
+		parent: uuid,
+		systemFieldNames,
+	});
+
 	return {
-		children: buildChildren({
-			objectDefinition: mainObjectDefinition,
-			objectDefinitions,
-			parent: uuid,
-			systemFieldNames,
-		}),
+		children,
 		erc: mainObjectDefinition.externalReferenceCode,
 		id: mainObjectDefinition.id,
 		label: mainObjectDefinition.label,
 		name: mainObjectDefinition.name ?? '',
 		path: mainObjectDefinition.restContextPath ?? '',
+		schemaOrgData: getSchemaOrgData({
+			children,
+			objectDefinition: mainObjectDefinition,
+		}),
 		settings: getSettings(mainObjectDefinition),
 		slug: mainObjectDefinition.friendlyURLSeparator ?? '',
 		spaces: getSpaces(mainObjectDefinition),

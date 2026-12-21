@@ -32,6 +32,7 @@ import {
 	getRepeatableGroups,
 	isRepeatableGroup,
 } from './repeatableGroups';
+import {buildStructuredData} from './schemaOrgData';
 
 export default function buildObjectDefinition({
 	children = new Map(),
@@ -39,6 +40,7 @@ export default function buildObjectDefinition({
 	id,
 	label,
 	name,
+	schemaOrgData,
 	settings,
 	slug,
 	spaces,
@@ -51,6 +53,7 @@ export default function buildObjectDefinition({
 	id?: Structure['id'];
 	label: Structure['label'];
 	name: Structure['name'];
+	schemaOrgData?: Structure['schemaOrgData'];
 	settings?: Structure['settings'];
 	slug?: Structure['slug'];
 	spaces: Structure['spaces'];
@@ -124,6 +127,18 @@ export default function buildObjectDefinition({
 				value: settings.allowStandaloneObjectEntry,
 			},
 		];
+	}
+
+	if (schemaOrgData) {
+		const schemaOrgType = config.schemaOrgTypes?.find(
+			({name}) => name === schemaOrgData.type
+		);
+
+		objectDefinition.structuredData = buildStructuredData({
+			children,
+			properties: schemaOrgType?.properties ?? [],
+			schemaOrgData,
+		});
 	}
 
 	if (workflows && Object.keys(workflows).length) {

@@ -16,6 +16,13 @@ export type StructureSettings = {
 	allowStandaloneObjectEntry?: string;
 };
 
+export type SchemaOrgMapping = {fieldUuid: Uuid};
+
+export type SchemaOrgData = {
+	mappings: Record<string, SchemaOrgMapping>;
+	type: string;
+};
+
 type Workflows = Record<'' | Space['externalReferenceCode'], Workflow['name']>;
 
 export type ReferencedStructure = {
@@ -81,6 +88,7 @@ export type Structure = {
 	label: Liferay.Language.LocalizedValue<string>;
 	name: string;
 	path: string;
+	schemaOrgData?: SchemaOrgData;
 	settings?: StructureSettings;
 	slug: string;
 	spaces: Spaces;

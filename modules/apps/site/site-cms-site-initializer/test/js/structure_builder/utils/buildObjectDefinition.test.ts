@@ -21,6 +21,19 @@ jest.mock(
 		config: {
 			acceptedGroupExternalReferenceCodes:
 				'acceptedGroupExternalReferenceCodesConfig',
+			schemaOrgTypes: [
+				{
+					name: 'Event',
+					properties: [
+						{
+							name: 'location',
+							properties: [{fieldTypes: ['text'], name: 'name'}],
+							type: 'Place',
+						},
+						{fieldTypes: ['text'], name: 'name'},
+					],
+				},
+			],
 		},
 	})
 );
@@ -333,6 +346,37 @@ describe('buildObjectDefinition', () => {
 				system: false,
 			},
 		]);
+	});
+
+	it('builds objectDefinition with the Schema.org configuration', () => {
+		const result = buildObjectDefinition({
+			children: getChildren([TEXT_FIELD]),
+			erc: 'structureERC',
+			label: {en_US: 'Structure'},
+			name: 'myStructure',
+			schemaOrgData: {
+				mappings: {
+					'location.name': {fieldUuid: TEXT_FIELD.uuid},
+					'name': {fieldUuid: TEXT_FIELD.uuid},
+				},
+				type: 'Event',
+			},
+			spaces: [],
+		});
+
+		expect(result.structuredData).toEqual({
+			structuredDataProperties: [
+				{
+					name: 'location',
+					structuredDataProperties: [
+						{fieldKey: 'textField', name: 'name'},
+					],
+					type: 'Place',
+				},
+				{fieldKey: 'textField', name: 'name'},
+			],
+			type: 'Event',
+		});
 	});
 
 	it('builds objectDefinition with spaces and workflows selected', () => {

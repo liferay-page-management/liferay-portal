@@ -44,6 +44,7 @@ async function saveStructure({
 	label,
 	name,
 	publishedChildren,
+	schemaOrgData,
 	settings,
 	slug,
 	spaces,
@@ -58,6 +59,7 @@ async function saveStructure({
 	label: Structure['label'];
 	name: Structure['name'];
 	publishedChildren: State['publishedChildren'];
+	schemaOrgData?: Structure['schemaOrgData'];
 	settings: Structure['settings'];
 	slug: Structure['slug'];
 	spaces: Structure['spaces'];
@@ -76,6 +78,7 @@ async function saveStructure({
 		id,
 		label,
 		name,
+		schemaOrgData,
 		settings,
 		slug,
 		spaces,

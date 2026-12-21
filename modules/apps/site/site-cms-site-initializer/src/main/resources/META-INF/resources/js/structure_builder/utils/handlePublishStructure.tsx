@@ -27,6 +27,7 @@ import selectStructureLabel from '../selectors/selectStructureLabel';
 import selectStructureLocalizedLabel from '../selectors/selectStructureLocalizedLabel';
 import selectStructureName from '../selectors/selectStructureName';
 import selectStructurePath from '../selectors/selectStructurePath';
+import selectStructureSchemaOrgData from '../selectors/selectStructureSchemaOrgData';
 import selectStructureSettings from '../selectors/selectStructureSettings';
 import selectStructureSlug from '../selectors/selectStructureSlug';
 import selectStructureSpaces from '../selectors/selectStructureSpaces';
@@ -148,6 +149,7 @@ export default async function handlePublishStructure({
 	const name = selectStructureName(state);
 	const path = selectStructurePath(state);
 	const publishedChildren = selectPublishedChildren(state);
+	const schemaOrgData = selectStructureSchemaOrgData(state);
 	const settings = selectStructureSettings(state);
 	const structureSpaces = selectStructureSpaces(state);
 	const status = selectStructureStatus(state);
@@ -296,6 +298,7 @@ export default async function handlePublishStructure({
 		label,
 		name,
 		publishedChildren,
+		schemaOrgData,
 		settings,
 		slug,
 		spaces,

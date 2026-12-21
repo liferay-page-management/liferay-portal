@@ -119,6 +119,10 @@ export type ObjectDefinition = {
 	status?: {
 		code: number;
 	};
+	structuredData?: {
+		structuredDataProperties?: StructuredDataProperty[];
+		type: string;
+	};
 	system?: boolean;
 	titleObjectFieldName?: string;
 	workflowDefinitionLinks?: {
@@ -141,4 +145,11 @@ export type StateFlowValue = {
 			key: string;
 		}[];
 	}[];
+};
+
+export type StructuredDataProperty = {
+	fieldKey?: string;
+	name: string;
+	structuredDataProperties?: StructuredDataProperty[];
+	type?: string;
 };
