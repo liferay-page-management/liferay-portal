@@ -395,8 +395,13 @@ public class ObjectDefinitionDTOConverter
 							return null;
 						}
 
-						return StructuredData.toDTO(
+						StructuredData structuredData = StructuredData.toDTO(
 							layoutSEOStructuredData.getData());
+
+						structuredData.setEnabled(
+							layoutSEOStructuredData::isEnabled);
+
+						return structuredData;
 					});
 				setSystem(serviceBuilderObjectDefinition::isSystem);
 				setTitleObjectFieldName(
