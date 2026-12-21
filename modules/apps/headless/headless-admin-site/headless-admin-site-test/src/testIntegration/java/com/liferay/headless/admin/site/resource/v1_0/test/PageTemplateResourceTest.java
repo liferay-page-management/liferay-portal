@@ -290,7 +290,7 @@ public class PageTemplateResourceTest extends BasePageTemplateResourceTestCase {
 
 	@Override
 	@Test
-	@TestInfo("LPD-92443")
+	@TestInfo({"LPD-92443", "LPD-112208"})
 	public void testPatchSitePageTemplate() throws Exception {
 		ContentPageTemplate contentPageTemplate =
 			(ContentPageTemplate)pageTemplateResource.postSitePageTemplate(
@@ -315,6 +315,7 @@ public class PageTemplateResourceTest extends BasePageTemplateResourceTestCase {
 		_testPatchSitePageTemplateWithPageSpecifications();
 		_testPatchSitePageTemplateWithPageTemplateSet();
 		_testPatchSitePageTemplateWithThumbnail();
+		_testPatchSitePageTemplateWithoutThumbnailURLReference();
 
 		_enableLocalStaging();
 
@@ -501,7 +502,7 @@ public class PageTemplateResourceTest extends BasePageTemplateResourceTestCase {
 
 	@Override
 	@Test
-	@TestInfo("LPD-92443")
+	@TestInfo({"LPD-92443", "LPD-112209"})
 	public void testPutSitePageTemplate() throws Exception {
 		ContentPageTemplate contentPageTemplate = _getContentPageTemplate(
 			testGroup);
@@ -557,6 +558,7 @@ public class PageTemplateResourceTest extends BasePageTemplateResourceTestCase {
 				putWidgetPageTemplate.getExternalReferenceCode(),
 				putWidgetPageTemplate));
 
+		_testPutSitePageTemplateWithExternalReferenceCode();
 		_testPutSitePageTemplateWithPageSpecifications();
 		_testPutSitePageTemplateWithPageTemplateSet();
 		_testPutSitePageTemplateWithThumbnail();
@@ -1759,6 +1761,42 @@ public class PageTemplateResourceTest extends BasePageTemplateResourceTestCase {
 		}
 	}
 
+	private void _testPatchSitePageTemplateWithoutThumbnailURLReference()
+		throws Exception {
+
+		FileEntry fileEntry = FileEntryTestUtil.addPreviewFileEntry(
+			testGroup, _portletFileRepository, getClass());
+		PageTemplate pageTemplate = _getContentPageTemplate(testGroup);
+
+		pageTemplate.setThumbnailURLReference(
+			() -> ThumbnailURLReferenceUtil.getThumbnailURLReference(
+				fileEntry, null));
+
+		PageTemplate postPageTemplate =
+			pageTemplateResource.postSitePageTemplate(
+				testGroup.getExternalReferenceCode(), pageTemplate);
+
+		pageTemplateResource.patchSitePageTemplate(
+			testGroup.getExternalReferenceCode(),
+			postPageTemplate.getExternalReferenceCode(),
+			new ContentPageTemplate() {
+				{
+					setName(RandomTestUtil.randomString());
+					setType(Type.CONTENT_PAGE_TEMPLATE);
+				}
+			});
+
+		LayoutPageTemplateEntry layoutPageTemplateEntry =
+			_layoutPageTemplateEntryLocalService.
+				getLayoutPageTemplateEntryByExternalReferenceCode(
+					postPageTemplate.getExternalReferenceCode(),
+					testGroup.getGroupId());
+
+		Assert.assertEquals(
+			fileEntry.getFileEntryId(),
+			layoutPageTemplateEntry.getPreviewFileEntryId());
+	}
+
 	private void _testPostPageTemplateThumbnailURLReferenceProblemException(
 			String expectedTitle, String externalReferenceCode, String url)
 		throws Exception {
@@ -2355,6 +2393,31 @@ public class PageTemplateResourceTest extends BasePageTemplateResourceTestCase {
 
 		_layoutPageTemplateEntryLocalService.deleteLayoutPageTemplateEntry(
 			putPageTemplate.getExternalReferenceCode(), testGroup.getGroupId());
+	}
+
+	private void _testPutSitePageTemplateWithExternalReferenceCode()
+		throws Exception {
+
+		String externalReferenceCode = RandomTestUtil.randomString();
+
+		PageTemplate pageTemplate = randomPageTemplate();
+
+		pageTemplate.setExternalReferenceCode((String)null);
+
+		PageTemplate putPageTemplate = pageTemplateResource.putSitePageTemplate(
+			testGroup.getExternalReferenceCode(), externalReferenceCode,
+			pageTemplate);
+
+		Assert.assertEquals(
+			externalReferenceCode, putPageTemplate.getExternalReferenceCode());
+
+		ProblemExceptionTestUtil.assertProblemException(
+			"BAD_REQUEST",
+			"The external reference code does not match the target page " +
+				"template's external reference code",
+			() -> pageTemplateResource.putSitePageTemplate(
+				testGroup.getExternalReferenceCode(),
+				RandomTestUtil.randomString(), randomPageTemplate()));
 	}
 
 	private void _testPutSitePageTemplateWithPageSpecifications()

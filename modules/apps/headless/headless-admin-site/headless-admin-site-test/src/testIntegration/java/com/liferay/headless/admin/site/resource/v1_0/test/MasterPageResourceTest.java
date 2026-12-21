@@ -174,44 +174,11 @@ public class MasterPageResourceTest extends BaseMasterPageResourceTestCase {
 
 	@Override
 	@Test
+	@TestInfo("LPD-112206")
 	public void testDeleteSiteMasterPage() throws Exception {
-		MasterPage postMasterPage = testPostSiteMasterPage_addMasterPage(
-			randomMasterPage());
-
-		Assert.assertNotNull(
-			_layoutPageTemplateEntryLocalService.
-				fetchLayoutPageTemplateEntryByExternalReferenceCode(
-					postMasterPage.getExternalReferenceCode(),
-					testGroup.getGroupId()));
-
-		masterPageResource.deleteSiteMasterPage(
-			testGroup.getExternalReferenceCode(),
-			postMasterPage.getExternalReferenceCode());
-
-		Assert.assertNull(
-			_layoutPageTemplateEntryLocalService.
-				fetchLayoutPageTemplateEntryByExternalReferenceCode(
-					postMasterPage.getExternalReferenceCode(),
-					testGroup.getGroupId()));
-
-		ProblemExceptionTestUtil.assertProblemException(
-			"NOT_FOUND", null,
-			() -> masterPageResource.deleteSiteMasterPage(
-				testGroup.getExternalReferenceCode(),
-				postMasterPage.getExternalReferenceCode()));
-
-		MasterPage liveGroupMasterPage =
-			testGetSiteMasterPagesPage_addMasterPage(
-				irrelevantGroup.getExternalReferenceCode(),
-				_randomMasterPage(irrelevantGroup));
-
-		_enableLocalStaging(irrelevantGroup);
-
-		ProblemExceptionTestUtil.assertProblemException(
-			"BAD_REQUEST", "The site does not support this operation",
-			() -> masterPageResource.deleteSiteMasterPage(
-				irrelevantGroup.getExternalReferenceCode(),
-				liveGroupMasterPage.getExternalReferenceCode()));
+		_testDeleteSiteMasterPage();
+		_testDeleteSiteMasterPageInUseProblemException();
+		_testDeleteSiteMasterPageWithLocalStaging();
 	}
 
 	@Override
@@ -405,7 +372,7 @@ public class MasterPageResourceTest extends BaseMasterPageResourceTestCase {
 
 	@Override
 	@Test
-	@TestInfo("LPD-114990")
+	@TestInfo({"LPD-112208", "LPD-114990"})
 	public void testPatchDesignLibraryMasterPage() throws Exception {
 		String designLibraryExternalReferenceCode =
 			_getDesignLibraryExternalReferenceCode();
@@ -451,11 +418,13 @@ public class MasterPageResourceTest extends BaseMasterPageResourceTestCase {
 
 		_testPatchDesignLibraryMasterPageWithDuplicateName(
 			designLibraryExternalReferenceCode, newName);
+		_testPatchDesignLibraryMasterPageWithoutThumbnailURLReference(
+			designLibraryExternalReferenceCode);
 	}
 
 	@Override
 	@Test
-	@TestInfo("LPD-92443")
+	@TestInfo({"LPD-92443", "LPD-112208"})
 	public void testPatchSiteMasterPage() throws Exception {
 		MasterPage masterPage = testPostSiteMasterPage_addMasterPage(
 			randomMasterPage());
@@ -497,6 +466,7 @@ public class MasterPageResourceTest extends BaseMasterPageResourceTestCase {
 
 		_testPatchSiteMasterPageWithPageSpecifications();
 		_testPatchSiteMasterPageWithThumbnail();
+		_testPatchSiteMasterPageWithoutThumbnailURLReference();
 
 		String externalReferenceCode = RandomTestUtil.randomString();
 
@@ -770,7 +740,9 @@ public class MasterPageResourceTest extends BaseMasterPageResourceTestCase {
 
 	@Override
 	@Test
-	@TestInfo({"LPD-86817", "LPD-92443", "LPD-97472", "LPD-108786"})
+	@TestInfo(
+		{"LPD-86817", "LPD-92443", "LPD-97472", "LPD-108786", "LPD-112209"}
+	)
 	public void testPutSiteMasterPage() throws Exception {
 		_testPutSiteMasterPage(randomMasterPage());
 
@@ -788,6 +760,7 @@ public class MasterPageResourceTest extends BaseMasterPageResourceTestCase {
 				fileEntry.getExternalReferenceCode(), thumbnailURL));
 
 		_testPutSiteMasterPageWithDropZonePageElement();
+		_testPutSiteMasterPageWithExternalReferenceCode();
 		_testPutSiteMasterPageWithPageSpecifications();
 		_testPutSiteMasterPageWithThumbnail();
 		_testPutSiteMasterPageWithThumbnailURLReferenceExternalReferenceCodeAndFileBase64();
@@ -1571,6 +1544,71 @@ public class MasterPageResourceTest extends BaseMasterPageResourceTestCase {
 					_designLibraryGroup.getGroupId()));
 	}
 
+	private void _testDeleteSiteMasterPage() throws Exception {
+		MasterPage masterPage = testPostSiteMasterPage_addMasterPage(
+			randomMasterPage());
+
+		Assert.assertNotNull(
+			_layoutPageTemplateEntryLocalService.
+				fetchLayoutPageTemplateEntryByExternalReferenceCode(
+					masterPage.getExternalReferenceCode(),
+					testGroup.getGroupId()));
+
+		masterPageResource.deleteSiteMasterPage(
+			testGroup.getExternalReferenceCode(),
+			masterPage.getExternalReferenceCode());
+
+		Assert.assertNull(
+			_layoutPageTemplateEntryLocalService.
+				fetchLayoutPageTemplateEntryByExternalReferenceCode(
+					masterPage.getExternalReferenceCode(),
+					testGroup.getGroupId()));
+
+		ProblemExceptionTestUtil.assertProblemException(
+			"NOT_FOUND", null,
+			() -> masterPageResource.deleteSiteMasterPage(
+				testGroup.getExternalReferenceCode(),
+				masterPage.getExternalReferenceCode()));
+	}
+
+	private void _testDeleteSiteMasterPageInUseProblemException()
+		throws Exception {
+
+		Layout layout = LayoutTestUtil.addTypeContentLayout(testGroup);
+		MasterPage masterPage = testPostSiteMasterPage_addMasterPage(
+			randomMasterPage());
+
+		_layoutLocalService.updateMasterLayoutPageTemplateEntryERC(
+			layout.getGroupId(), layout.isPrivateLayout(), layout.getLayoutId(),
+			masterPage.getExternalReferenceCode());
+
+		ProblemExceptionTestUtil.assertProblemException(
+			"CONFLICT", "The master page is used by one or more pages",
+			() -> masterPageResource.deleteSiteMasterPage(
+				testGroup.getExternalReferenceCode(),
+				masterPage.getExternalReferenceCode()));
+
+		Assert.assertNotNull(
+			_layoutPageTemplateEntryLocalService.
+				fetchLayoutPageTemplateEntryByExternalReferenceCode(
+					masterPage.getExternalReferenceCode(),
+					testGroup.getGroupId()));
+	}
+
+	private void _testDeleteSiteMasterPageWithLocalStaging() throws Exception {
+		MasterPage masterPage = testGetSiteMasterPagesPage_addMasterPage(
+			irrelevantGroup.getExternalReferenceCode(),
+			_randomMasterPage(irrelevantGroup));
+
+		_enableLocalStaging(irrelevantGroup);
+
+		ProblemExceptionTestUtil.assertProblemException(
+			"BAD_REQUEST", "The site does not support this operation",
+			() -> masterPageResource.deleteSiteMasterPage(
+				irrelevantGroup.getExternalReferenceCode(),
+				masterPage.getExternalReferenceCode()));
+	}
+
 	private void _testGetDesignLibraryMasterPageActions() throws Exception {
 		MasterPage masterPage = _addDesignLibraryMasterPage(
 			_getDesignLibraryExternalReferenceCode(),
@@ -1797,6 +1835,47 @@ public class MasterPageResourceTest extends BaseMasterPageResourceTestCase {
 				}));
 	}
 
+	private void _testPatchDesignLibraryMasterPageWithoutThumbnailURLReference(
+			String designLibraryExternalReferenceCode)
+		throws Exception {
+
+		MasterPage masterPage = _addDesignLibraryMasterPage(
+			designLibraryExternalReferenceCode,
+			WorkflowConstants.STATUS_APPROVED);
+
+		LayoutPageTemplateEntry layoutPageTemplateEntry =
+			_layoutPageTemplateEntryLocalService.
+				getLayoutPageTemplateEntryByExternalReferenceCode(
+					masterPage.getExternalReferenceCode(),
+					_designLibraryGroup.getGroupId());
+
+		FileEntry fileEntry = FileEntryTestUtil.addPreviewFileEntry(
+			_designLibraryGroup, _portletFileRepository, getClass());
+
+		_layoutPageTemplateEntryLocalService.updateLayoutPageTemplateEntry(
+			layoutPageTemplateEntry.getLayoutPageTemplateEntryId(),
+			fileEntry.getFileEntryId());
+
+		masterPageResource.patchDesignLibraryMasterPage(
+			designLibraryExternalReferenceCode,
+			masterPage.getExternalReferenceCode(),
+			new MasterPage() {
+				{
+					setName(RandomTestUtil.randomString());
+				}
+			});
+
+		layoutPageTemplateEntry =
+			_layoutPageTemplateEntryLocalService.
+				getLayoutPageTemplateEntryByExternalReferenceCode(
+					masterPage.getExternalReferenceCode(),
+					_designLibraryGroup.getGroupId());
+
+		Assert.assertEquals(
+			fileEntry.getFileEntryId(),
+			layoutPageTemplateEntry.getPreviewFileEntryId());
+	}
+
 	private void _testPatchSiteMasterPage(
 			Boolean expectedMarkedAsDefault, MasterPage masterPage)
 		throws Exception {
@@ -1980,6 +2059,38 @@ public class MasterPageResourceTest extends BaseMasterPageResourceTestCase {
 						" because of restricted host invalid.example.test",
 				problem.getTitle());
 		}
+	}
+
+	private void _testPatchSiteMasterPageWithoutThumbnailURLReference()
+		throws Exception {
+
+		FileEntry fileEntry = FileEntryTestUtil.addPreviewFileEntry(
+			testGroup, _portletFileRepository, getClass());
+
+		MasterPage masterPage = masterPageResource.postSiteMasterPage(
+			testGroup.getExternalReferenceCode(),
+			_randomMasterPage(
+				ThumbnailURLReferenceUtil.getThumbnailURLReference(
+					fileEntry, null)));
+
+		masterPageResource.patchSiteMasterPage(
+			testGroup.getExternalReferenceCode(),
+			masterPage.getExternalReferenceCode(),
+			new MasterPage() {
+				{
+					setName(RandomTestUtil.randomString());
+				}
+			});
+
+		LayoutPageTemplateEntry layoutPageTemplateEntry =
+			_layoutPageTemplateEntryLocalService.
+				getLayoutPageTemplateEntryByExternalReferenceCode(
+					masterPage.getExternalReferenceCode(),
+					testGroup.getGroupId());
+
+		Assert.assertEquals(
+			fileEntry.getFileEntryId(),
+			layoutPageTemplateEntry.getPreviewFileEntryId());
 	}
 
 	private void _testPostDesignLibraryMasterPageCopy() throws Exception {
@@ -2695,6 +2806,31 @@ public class MasterPageResourceTest extends BaseMasterPageResourceTestCase {
 			masterPageResource.putSiteMasterPage(
 				testGroup.getExternalReferenceCode(),
 				postMasterPage.getExternalReferenceCode(), masterPage));
+	}
+
+	private void _testPutSiteMasterPageWithExternalReferenceCode()
+		throws Exception {
+
+		String externalReferenceCode = RandomTestUtil.randomString();
+
+		MasterPage masterPage = randomMasterPage();
+
+		masterPage.setExternalReferenceCode((String)null);
+
+		MasterPage putMasterPage = masterPageResource.putSiteMasterPage(
+			testGroup.getExternalReferenceCode(), externalReferenceCode,
+			masterPage);
+
+		Assert.assertEquals(
+			externalReferenceCode, putMasterPage.getExternalReferenceCode());
+
+		ProblemExceptionTestUtil.assertProblemException(
+			"BAD_REQUEST",
+			"The external reference code does not match the target master " +
+				"page's external reference code",
+			() -> masterPageResource.putSiteMasterPage(
+				testGroup.getExternalReferenceCode(),
+				RandomTestUtil.randomString(), randomMasterPage()));
 	}
 
 	private void _testPutSiteMasterPageWithPageSpecifications()
