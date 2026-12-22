@@ -967,8 +967,7 @@ public class BatchEnginePortletDataHandler extends BasePortletDataHandler {
 			String modelClassName = exportImportDescriptor.getModelClassName();
 
 			if (!StringUtil.equals(
-					baseModel.getModelClassName(), modelClassName) ||
-				!sharedClassNames.contains(modelClassName)) {
+					baseModel.getModelClassName(), modelClassName)) {
 
 				continue;
 			}
@@ -977,7 +976,9 @@ public class BatchEnginePortletDataHandler extends BasePortletDataHandler {
 				exportImportDescriptor.getApplicableModelFunction();
 
 			if (applicableModelFunction == null) {
-				if (_log.isWarnEnabled()) {
+				if (sharedClassNames.contains(modelClassName) &&
+					_log.isWarnEnabled()) {
+
 					_log.warn(
 						StringBundler.concat(
 							"ExportImportDescriptor with key ",
@@ -1033,8 +1034,13 @@ public class BatchEnginePortletDataHandler extends BasePortletDataHandler {
 				exportImportDescriptor =
 					registration.getExportImportDescriptor();
 
-			if (exportImportDescriptor.getJSONTypeInfoPropertyValueFunction() !=
-					null) {
+			Function<BaseModel<?>, Boolean> applicableModelFunction =
+				exportImportDescriptor.getApplicableModelFunction();
+			Function<BaseModel<?>, String> jsonTypeInfoPropertyValueFunction =
+				exportImportDescriptor.getJSONTypeInfoPropertyValueFunction();
+
+			if ((applicableModelFunction != null) ||
+				(jsonTypeInfoPropertyValueFunction != null)) {
 
 				return true;
 			}
