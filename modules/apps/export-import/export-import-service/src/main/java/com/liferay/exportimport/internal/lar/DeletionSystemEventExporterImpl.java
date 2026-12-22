@@ -20,6 +20,7 @@ import com.liferay.fragment.model.FragmentEntry;
 import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.portal.kernel.dao.orm.ActionableDynamicQuery;
 import com.liferay.portal.kernel.dao.orm.Conjunction;
+import com.liferay.portal.kernel.dao.orm.Criterion;
 import com.liferay.portal.kernel.dao.orm.Disjunction;
 import com.liferay.portal.kernel.dao.orm.DynamicQuery;
 import com.liferay.portal.kernel.dao.orm.Property;
@@ -249,6 +250,15 @@ public class DeletionSystemEventExporterImpl
 					conjunction.add(
 						groupIdProperty.eq(
 							portletDataContext.getScopeGroupId()));
+				}
+
+				Criterion criterion =
+					BatchEnginePortletDataHandlerRegistryUtil.
+						getDeletionSystemEventCriterion(
+							portletDataContext.getCompanyId(), stagedModelType);
+
+				if (criterion != null) {
+					conjunction.add(criterion);
 				}
 
 				if (className.equals(Layout.class.getName())) {

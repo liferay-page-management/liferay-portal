@@ -230,6 +230,29 @@ public class BatchEnginePortletDataHandler extends BasePortletDataHandler {
 			className, exportedExternalReferenceCodes.size());
 	}
 
+	public String getApplicableExportImportDescriptorKey(String className) {
+		Set<String> sharedClassNames = _getSharedClassNames();
+
+		if (sharedClassNames.contains(className)) {
+			return null;
+		}
+
+		for (Registration registration : _registrations) {
+			ExportImportVulcanBatchEngineTaskItemDelegate.ExportImportDescriptor
+				exportImportDescriptor =
+					registration.getExportImportDescriptor();
+
+			if ((exportImportDescriptor.getApplicableModelFunction() != null) &&
+				StringUtil.equals(
+					className, exportImportDescriptor.getModelClassName())) {
+
+				return exportImportDescriptor.getKey();
+			}
+		}
+
+		return null;
+	}
+
 	@Override
 	public String[] getClassNames() {
 		Set<String> classNames = new LinkedHashSet<>();
