@@ -626,7 +626,8 @@ public class LayoutImpl extends LayoutBaseImpl {
 		if (MapUtil.isNotEmpty(friendlyURLMap) &&
 			!friendlyURLMap.containsKey(LocaleUtil.getSiteDefault())) {
 
-			String friendlyURL = friendlyURLMap.get(getDefaultLanguageId());
+			String friendlyURL = friendlyURLMap.get(
+				LocaleUtil.fromLanguageId(getDefaultLanguageId(), false));
 
 			if (friendlyURL == null) {
 				Collection<String> values = friendlyURLMap.values();

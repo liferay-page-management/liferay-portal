@@ -977,7 +977,9 @@ public class LayoutsAdminDisplayContext {
 		if (MapUtil.isNotEmpty(nameMap) &&
 			!nameMap.containsKey(siteDefaultLocale)) {
 
-			String name = nameMap.get(layout.getDefaultLanguageId());
+			String name = nameMap.get(
+				LocaleUtil.fromLanguageId(
+					layout.getDefaultLanguageId(), false));
 
 			if (name == null) {
 				Collection<String> values = nameMap.values();
