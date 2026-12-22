@@ -33,6 +33,8 @@ import com.liferay.headless.delivery.resource.v1_0.BlogPostingImageResource;
 import com.liferay.headless.delivery.resource.v1_0.BlogPostingResource;
 import com.liferay.headless.delivery.resource.v1_0.CommentResource;
 import com.liferay.headless.delivery.resource.v1_0.ContentElementResource;
+import com.liferay.headless.delivery.resource.v1_0.ContentSetProviderResource;
+import com.liferay.headless.delivery.resource.v1_0.ContentSetResource;
 import com.liferay.headless.delivery.resource.v1_0.ContentStructureResource;
 import com.liferay.headless.delivery.resource.v1_0.ContentTemplateResource;
 import com.liferay.headless.delivery.resource.v1_0.DocumentDataDefinitionTypeResource;
@@ -126,6 +128,22 @@ public class Mutation {
 
 		_contentElementResourceComponentServiceObjects =
 			contentElementResourceComponentServiceObjects;
+	}
+
+	public static void setContentSetResourceComponentServiceObjects(
+		ComponentServiceObjects<ContentSetResource>
+			contentSetResourceComponentServiceObjects) {
+
+		_contentSetResourceComponentServiceObjects =
+			contentSetResourceComponentServiceObjects;
+	}
+
+	public static void setContentSetProviderResourceComponentServiceObjects(
+		ComponentServiceObjects<ContentSetProviderResource>
+			contentSetProviderResourceComponentServiceObjects) {
+
+		_contentSetProviderResourceComponentServiceObjects =
+			contentSetProviderResourceComponentServiceObjects;
 	}
 
 	public static void setContentStructureResourceComponentServiceObjects(
@@ -1171,6 +1189,47 @@ public class Mutation {
 						contentElementResource, filterString),
 					_sortsBiFunction.apply(contentElementResource, sortsString),
 					callbackURL, contentType, fieldNames));
+	}
+
+	@GraphQLField
+	public Response createSiteContentSetsPageExportBatch(
+			@GraphQLName("siteKey") @NotEmpty String siteKey,
+			@GraphQLName("search") String search,
+			@GraphQLName("callbackURL") String callbackURL,
+			@GraphQLName("contentType") String contentType,
+			@GraphQLName("fieldNames") String fieldNames)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_contentSetResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			contentSetResource ->
+				contentSetResource.postSiteContentSetsPageExportBatch(
+					Long.valueOf(siteKey), search, callbackURL, contentType,
+					fieldNames));
+	}
+
+	@GraphQLField
+	public Response createSiteContentSetProvidersPageExportBatch(
+			@GraphQLName("siteKey") @NotEmpty String siteKey,
+			@GraphQLName("search") String search,
+			@GraphQLName("sourceItemSubtype") String sourceItemSubtype,
+			@GraphQLName("sourceItemType") String sourceItemType,
+			@GraphQLName("type") String type,
+			@GraphQLName("callbackURL") String callbackURL,
+			@GraphQLName("contentType") String contentType,
+			@GraphQLName("fieldNames") String fieldNames)
+		throws Exception {
+
+		return _applyComponentServiceObjects(
+			_contentSetProviderResourceComponentServiceObjects,
+			this::_populateResourceContext,
+			contentSetProviderResource ->
+				contentSetProviderResource.
+					postSiteContentSetProvidersPageExportBatch(
+						Long.valueOf(siteKey), search, sourceItemSubtype,
+						sourceItemType, type, callbackURL, contentType,
+						fieldNames));
 	}
 
 	@GraphQLField
@@ -4609,6 +4668,7 @@ public class Mutation {
 			});
 	}
 
+	@com.liferay.portal.vulcan.feature.flag.FeatureFlag("LPD-118650")
 	@GraphQLField(
 		description = "Deletes the navigation menu and returns a 204 if the operation succeeds"
 	)
@@ -4625,6 +4685,7 @@ public class Mutation {
 		return true;
 	}
 
+	@com.liferay.portal.vulcan.feature.flag.FeatureFlag("LPD-118650")
 	@GraphQLField
 	public Response deleteNavigationMenuBatch(
 			@GraphQLName("callbackURL") String callbackURL,
@@ -4639,6 +4700,7 @@ public class Mutation {
 					callbackURL, object));
 	}
 
+	@com.liferay.portal.vulcan.feature.flag.FeatureFlag("LPD-118650")
 	@GraphQLField(
 		description = "Deletes the navigation menu by external reference code and returns a 204 if the operation succeeds"
 	)
@@ -4658,6 +4720,7 @@ public class Mutation {
 		return true;
 	}
 
+	@com.liferay.portal.vulcan.feature.flag.FeatureFlag("LPD-118650")
 	@GraphQLField(description = "Creates a new navigation menu.")
 	public NavigationMenu createSiteNavigationMenu(
 			@GraphQLName("siteKey") @NotEmpty String siteKey,
@@ -4672,6 +4735,7 @@ public class Mutation {
 					Long.valueOf(siteKey), navigationMenu));
 	}
 
+	@com.liferay.portal.vulcan.feature.flag.FeatureFlag("LPD-118650")
 	@GraphQLField
 	public Response createSiteNavigationMenuBatch(
 			@GraphQLName("siteKey") @NotEmpty String siteKey,
@@ -4687,6 +4751,7 @@ public class Mutation {
 					Long.valueOf(siteKey), callbackURL, object));
 	}
 
+	@com.liferay.portal.vulcan.feature.flag.FeatureFlag("LPD-118650")
 	@GraphQLField
 	public Response createSiteNavigationMenusPageExportBatch(
 			@GraphQLName("siteKey") @NotEmpty String siteKey,
@@ -4710,6 +4775,7 @@ public class Mutation {
 					callbackURL, contentType, fieldNames));
 	}
 
+	@com.liferay.portal.vulcan.feature.flag.FeatureFlag("LPD-118650")
 	@GraphQLField(
 		description = "Replaces the navigation menu with the information sent in the request body. Any missing fields are deleted, unless they are required."
 	)
@@ -4725,6 +4791,7 @@ public class Mutation {
 				navigationMenuId, navigationMenu));
 	}
 
+	@com.liferay.portal.vulcan.feature.flag.FeatureFlag("LPD-118650")
 	@GraphQLField
 	public Response updateNavigationMenuBatch(
 			@GraphQLName("callbackURL") String callbackURL,
@@ -4739,6 +4806,7 @@ public class Mutation {
 					callbackURL, object));
 	}
 
+	@com.liferay.portal.vulcan.feature.flag.FeatureFlag("LPD-118650")
 	@GraphQLField
 	public java.util.Collection<com.liferay.portal.vulcan.permission.Permission>
 			updateNavigationMenuPermissionsPage(
@@ -4760,6 +4828,7 @@ public class Mutation {
 			});
 	}
 
+	@com.liferay.portal.vulcan.feature.flag.FeatureFlag("LPD-118650")
 	@GraphQLField(
 		description = "Updates the navigation menu with the given external reference code or creates it if it does not exist."
 	)
@@ -4779,6 +4848,7 @@ public class Mutation {
 						navigationMenu));
 	}
 
+	@com.liferay.portal.vulcan.feature.flag.FeatureFlag("LPD-118650")
 	@GraphQLField
 	public java.util.Collection<com.liferay.portal.vulcan.permission.Permission>
 			updateSiteNavigationMenuPermissionsPage(
@@ -6409,6 +6479,47 @@ public class Mutation {
 			_vulcanBatchEngineImportTaskResource);
 	}
 
+	private void _populateResourceContext(ContentSetResource contentSetResource)
+		throws Exception {
+
+		contentSetResource.setContextAcceptLanguage(_acceptLanguage);
+		contentSetResource.setContextCompany(_company);
+		contentSetResource.setContextHttpServletRequest(_httpServletRequest);
+		contentSetResource.setContextHttpServletResponse(_httpServletResponse);
+		contentSetResource.setContextUriInfo(_uriInfo);
+		contentSetResource.setContextUser(_user);
+		contentSetResource.setGroupLocalService(_groupLocalService);
+		contentSetResource.setRoleLocalService(_roleLocalService);
+
+		contentSetResource.setVulcanBatchEngineExportTaskResource(
+			_vulcanBatchEngineExportTaskResource);
+
+		contentSetResource.setVulcanBatchEngineImportTaskResource(
+			_vulcanBatchEngineImportTaskResource);
+	}
+
+	private void _populateResourceContext(
+			ContentSetProviderResource contentSetProviderResource)
+		throws Exception {
+
+		contentSetProviderResource.setContextAcceptLanguage(_acceptLanguage);
+		contentSetProviderResource.setContextCompany(_company);
+		contentSetProviderResource.setContextHttpServletRequest(
+			_httpServletRequest);
+		contentSetProviderResource.setContextHttpServletResponse(
+			_httpServletResponse);
+		contentSetProviderResource.setContextUriInfo(_uriInfo);
+		contentSetProviderResource.setContextUser(_user);
+		contentSetProviderResource.setGroupLocalService(_groupLocalService);
+		contentSetProviderResource.setRoleLocalService(_roleLocalService);
+
+		contentSetProviderResource.setVulcanBatchEngineExportTaskResource(
+			_vulcanBatchEngineExportTaskResource);
+
+		contentSetProviderResource.setVulcanBatchEngineImportTaskResource(
+			_vulcanBatchEngineImportTaskResource);
+	}
+
 	private void _populateResourceContext(
 			ContentStructureResource contentStructureResource)
 		throws Exception {
@@ -6899,6 +7010,10 @@ public class Mutation {
 		_commentResourceComponentServiceObjects;
 	private static ComponentServiceObjects<ContentElementResource>
 		_contentElementResourceComponentServiceObjects;
+	private static ComponentServiceObjects<ContentSetResource>
+		_contentSetResourceComponentServiceObjects;
+	private static ComponentServiceObjects<ContentSetProviderResource>
+		_contentSetProviderResourceComponentServiceObjects;
 	private static ComponentServiceObjects<ContentStructureResource>
 		_contentStructureResourceComponentServiceObjects;
 	private static ComponentServiceObjects<ContentTemplateResource>
@@ -6963,4 +7078,4 @@ public class Mutation {
 		_vulcanBatchEngineImportTaskResource;
 
 }
-// LIFERAY-REST-BUILDER-HASH:1524934042
+// LIFERAY-REST-BUILDER-HASH:185978896

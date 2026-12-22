@@ -1494,13 +1494,8 @@ public class JenkinsResultsParserUtil {
 		if (repositoryName.startsWith("com-liferay-")) {
 			StringBuilder sb = new StringBuilder();
 
-			sb.append("https://raw.githubusercontent.com/liferay");
-			sb.append("/liferay-portal");
-
-			if (!branchName.equals("master")) {
-				sb.append("-ee");
-			}
-
+			sb.append("https://raw.githubusercontent.com/liferay/");
+			sb.append(getPortalRepositoryName(branchName));
 			sb.append("/");
 			sb.append(branchName);
 			sb.append("/ci.properties");
@@ -1637,41 +1632,7 @@ public class JenkinsResultsParserUtil {
 	}
 
 	public static long getCurrentTimeMillis() {
-		if (!isCINode() || isJenkinsMaster()) {
-			return System.currentTimeMillis();
-		}
-
-		if (_currentTimeMillisDelta == null) {
-			Long remoteCurrentTimeSeconds = null;
-
-			int retry = 0;
-
-			while ((remoteCurrentTimeSeconds == null) && (retry < 3)) {
-				retry++;
-
-				remoteCurrentTimeSeconds = getRemoteCurrentTimeSeconds(
-					getJenkinsMasterName(getHostName(null)));
-
-				if ((remoteCurrentTimeSeconds != null) || (retry >= 3)) {
-					continue;
-				}
-
-				sleep(1000);
-			}
-
-			if (remoteCurrentTimeSeconds != null) {
-				long remoteCurrentTimeMillis = remoteCurrentTimeSeconds * 1000;
-
-				_currentTimeMillisDelta =
-					System.currentTimeMillis() - remoteCurrentTimeMillis;
-			}
-		}
-
-		if (_currentTimeMillisDelta == null) {
-			return System.currentTimeMillis();
-		}
-
-		return System.currentTimeMillis() - _currentTimeMillisDelta;
+		return System.currentTimeMillis();
 	}
 
 	public static String[] getDateStrings(
@@ -3069,6 +3030,26 @@ public class JenkinsResultsParserUtil {
 		return portalBundleS3ObjectPath;
 	}
 
+	public static String getPortalRepositoryName(String upstreamBranchName) {
+		try {
+			String portalRepositoryName = getBuildProperty(
+				"portal.repository", upstreamBranchName);
+
+			if (!isNullOrEmpty(portalRepositoryName)) {
+				return portalRepositoryName;
+			}
+		}
+		catch (IOException ioException) {
+			System.out.println(ioException.getMessage());
+		}
+
+		if (Objects.equals(upstreamBranchName, "master")) {
+			return "liferay-portal";
+		}
+
+		return "liferay-portal-ee";
+	}
+
 	public static Properties getProperties(File... propertiesFiles) {
 		Properties properties = new Properties();
 
@@ -4259,6 +4240,17 @@ public class JenkinsResultsParserUtil {
 
 	public static boolean isOSX() {
 		return SystemUtils.IS_OS_MAC_OSX;
+	}
+
+	public static boolean isPortalPrivateEnabled(String upstreamBranchName) {
+		try {
+			return !Objects.equals(
+				getBuildProperty("portal.private.enabled", upstreamBranchName),
+				"false");
+		}
+		catch (IOException ioException) {
+			return true;
+		}
 	}
 
 	public static boolean isPoshiFile(File file) {
@@ -7352,7 +7344,6 @@ public class JenkinsResultsParserUtil {
 	private static Boolean _ciNode;
 	private static final Pattern _curlyBraceExpansionPattern = Pattern.compile(
 		"\\{.*?\\}");
-	private static Long _currentTimeMillisDelta;
 	private static final Pattern _dockerFilePattern = Pattern.compile(
 		".*FROM (?<dockerImageName>[^\\s]+)( AS builder)?\\n[\\s\\S]*");
 	private static final Pattern _dockerImageNamePattern = Pattern.compile(

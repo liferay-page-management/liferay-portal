@@ -49,6 +49,26 @@ definition {
 	}
 
 	@summary = "Default summary"
+	macro configureMFA(enableMfa = null) {
+		if (!(isSet(baseURL))) {
+			var baseURL = JSONCompany.getPortalURL();
+		}
+
+		Open(value1 = "${baseURL}/group/control_panel/manage?p_p_id=com_liferay_configuration_admin_web_portlet_InstanceSettingsPortlet&_com_liferay_configuration_admin_web_portlet_InstanceSettingsPortlet_factoryPid=com.liferay.multi.factor.authentication.web.internal.company.configuration.MFACompanyConfiguration&_com_liferay_configuration_admin_web_portlet_InstanceSettingsPortlet_mvcRenderCommandName=%2Fconfiguration_admin%2Fedit_configuration");
+
+		if ((${enableMfa} == "true") && (IsNotChecked.isNotCheckedNotVisible(key_fieldName = "enabled", locator1 = "FormFields#CHECKBOX"))) {
+			FormFields.enableCheckbox(fieldName = "enabled");
+
+			MultiFactorAuthentication.saveConfiguration();
+		}
+		else if ((${enableMfa} == "false") && (IsChecked(key_fieldName = "enabled", locator1 = "FormFields#CHECKBOX"))) {
+			FormFields.disableCheckbox(fieldName = "enabled");
+
+			MultiFactorAuthentication.saveConfiguration();
+		}
+	}
+
+	@summary = "Default summary"
 	macro configureMFAOnSystemLevel(disabledMfa = null) {
 		if (${disabledMfa} == "true") {
 			MultiFactorAuthentication.openToConfigInSystemSettings();
@@ -207,6 +227,10 @@ definition {
 			var portlet = "Email OTP";
 		}
 
+		MultiFactorAuthentication.configureMFA(
+			baseURL = ${baseURL},
+			enableMfa = "true");
+
 		if (${portlet} == "Email OTP") {
 			var portletId = "com.liferay.multi.factor.authentication.email.otp.configuration.MFAEmailOTPConfiguration";
 		}
@@ -254,16 +278,6 @@ definition {
 		AssertTextEquals(
 			locator1 = "MultiFactorAuthentication#EMAIL_OTP_VERIFY_SUCCESS_MESSAGE",
 			value1 = "Your one-time password has been sent by email. Please wait before requesting a new one-time password.");
-	}
-
-	@summary = "Default summary"
-	macro setServiceRankingValue(orderValue = null) {
-		Type(
-			key_fieldName = "serviceRanking",
-			locator1 = "MultiFactorAuthentication#EMAIL_OTP_CONFIG_FIELD",
-			value1 = ${orderValue});
-
-		MultiFactorAuthentication.saveConfiguration();
 	}
 
 	@summary = "Default summary"
@@ -369,20 +383,10 @@ definition {
 	}
 
 	@summary = "Default summary"
-	macro viewEmailOTPVerifyField() {
-		AssertElementPresent(locator1 = "MultiFactorAuthentication#EMAIL_OTP_VERIFY_FIELD");
-	}
-
-	@summary = "Default summary"
 	macro viewMFAOrderValue(orderValue = null) {
 		AssertTextEquals(
 			locator1 = "MultiFactorAuthentication#ORDER_FIELD",
 			value1 = ${orderValue});
-	}
-
-	@summary = "Default summary"
-	macro viewNoTOTPField() {
-		AssertElementNotPresent(locator1 = "MultiFactorAuthentication#TOTP_FIELD");
 	}
 
 	@summary = "Default summary"

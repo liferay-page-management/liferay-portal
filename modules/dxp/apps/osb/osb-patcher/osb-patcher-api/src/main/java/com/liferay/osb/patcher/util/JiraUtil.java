@@ -14,13 +14,14 @@ import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.language.LanguageUtil;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
-import com.liferay.portal.kernel.security.auth.CompanyThreadLocal;
 import com.liferay.portal.kernel.servlet.HttpHeaders;
+import com.liferay.portal.kernel.settings.CompanyServiceSettingsLocator;
 import com.liferay.portal.kernel.util.Base64;
 import com.liferay.portal.kernel.util.ContentTypes;
 import com.liferay.portal.kernel.util.Http;
 import com.liferay.portal.kernel.util.HttpUtil;
 import com.liferay.portal.kernel.util.LocaleUtil;
+import com.liferay.portal.security.key.secret.SecretContextFactory;
 import com.liferay.portal.security.key.secret.SecretResolverUtil;
 
 import java.net.HttpURLConnection;
@@ -31,7 +32,8 @@ import java.net.HttpURLConnection;
 public class JiraUtil {
 
 	public static JSONObject getIssueJSONObject(
-			PatcherConfiguration patcherConfiguration, String issueKey)
+			long companyId, String issueKey,
+			PatcherConfiguration patcherConfiguration)
 		throws Exception {
 
 		Http.Options options = new Http.Options();
@@ -39,7 +41,11 @@ public class JiraUtil {
 		options.addHeader(HttpHeaders.ACCEPT, ContentTypes.APPLICATION_JSON);
 
 		String jiraAPIToken = SecretResolverUtil.resolve(
-			CompanyThreadLocal.getCompanyId(),
+			companyId,
+			SecretContextFactory.fromSettings(
+				"jiraAPIToken",
+				new CompanyServiceSettingsLocator(
+					companyId, PatcherConfiguration.class.getName())),
 			patcherConfiguration.jiraAPIToken());
 
 		String credentials =
@@ -49,7 +55,7 @@ public class JiraUtil {
 		options.addHeader(
 			"Authorization", "Basic " + Base64.encode(credentials.getBytes()));
 
-		options.setLocation(_buildIssueURL(patcherConfiguration, issueKey));
+		options.setLocation(_buildIssueURL(issueKey, patcherConfiguration));
 		options.setPost(false);
 
 		String responseString = HttpUtil.URLtoString(options);
@@ -73,7 +79,7 @@ public class JiraUtil {
 	}
 
 	private static String _buildIssueURL(
-		PatcherConfiguration patcherConfiguration, String issueKey) {
+		String issueKey, PatcherConfiguration patcherConfiguration) {
 
 		return StringBundler.concat(
 			patcherConfiguration.jiraAPIURL(), "/issue/", issueKey,

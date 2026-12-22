@@ -1704,13 +1704,19 @@ jdbc.default.connectionProperties=oracle.jdbc.ReadTimeout=0;oracle.net.CONNECT_T
 					public String getRepositoryName() {
 						String repositoryName = project.getProperty("env.REPOSITORY_NAME");
 
-						if ((repositoryName != null) && !repositoryName.isEmpty()) {
+						if (!JenkinsResultsParserUtil.isNullOrEmpty(repositoryName)) {
 							return repositoryName;
 						}
 
 						String upstreamBranchName = getUpstreamBranchName();
 
 						if (upstreamBranchName.equals("master")) {
+							String portalRepositoryName = JenkinsResultsParserUtil.getBuildProperty("portal.repository", new String[] {upstreamBranchName});
+
+							if (!JenkinsResultsParserUtil.isNullOrEmpty(portalRepositoryName)) {
+								return portalRepositoryName;
+							}
+
 							return "liferay-portal";
 						}
 
@@ -2979,6 +2985,8 @@ sendPasswordCaptchaEnabled=&quot;true&quot;</echo>
 			<if>
 				<equals arg1="${app.server.type}" arg2="jboss" />
 				<then>
+					<mkdir dir="${app.server.dir}/modules/com/liferay/portal/main" />
+
 					<echo file="${liferay.home}/tools/portal-tools-db-upgrade-client/app-server.properties">dir=${app.server.dir}
 extra.lib.dirs=modules/system/layers/base/jakarta/mail,modules/system/layers/base/jakarta/persistence,modules/system/layers/base/jakarta/servlet,modules/system/layers/base/jakarta/transaction
 global.lib.dir=modules/com/liferay/portal/main
@@ -3008,6 +3016,8 @@ server.detector.server.id=weblogic</echo>
 				<elseif>
 					<equals arg1="${app.server.type}" arg2="wildfly" />
 					<then>
+						<mkdir dir="${app.server.dir}/modules/com/liferay/portal/main" />
+
 						<echo file="${liferay.home}/tools/portal-tools-db-upgrade-client/app-server.properties">dir=${app.server.dir}
 extra.lib.dirs=modules/system/layers/base/jakarta/mail,modules/system/layers/base/jakarta/persistence,modules/system/layers/base/jakarta/servlet,modules/system/layers/base/jakarta/transaction
 global.lib.dir=modules/com/liferay/portal/main
@@ -4384,6 +4394,15 @@ tell application "Safari" to quit
 			</if>
 
 			<if>
+				<isset property="email.address.6" />
+				<then>
+					<echo append="true" file="${test.ext.properties.file}">
+						email.address.6=${email.address.6}
+					</echo>
+				</then>
+			</if>
+
+			<if>
 				<isset property="email.password.1" />
 				<then>
 					<echo append="true" file="${test.ext.properties.file}">
@@ -4429,109 +4448,10 @@ tell application "Safari" to quit
 			</if>
 
 			<if>
-				<isset property="marketplace.email.address.1" />
+				<isset property="email.password.6" />
 				<then>
 					<echo append="true" file="${test.ext.properties.file}">
-						marketplace.email.address.1=${marketplace.email.address.1}
-					</echo>
-				</then>
-			</if>
-
-			<if>
-				<isset property="marketplace.email.address.2" />
-				<then>
-					<echo append="true" file="${test.ext.properties.file}">
-						marketplace.email.address.2=${marketplace.email.address.2}
-					</echo>
-				</then>
-			</if>
-
-			<if>
-				<isset property="marketplace.email.address.3" />
-				<then>
-					<echo append="true" file="${test.ext.properties.file}">
-						marketplace.email.address.3=${marketplace.email.address.3}
-					</echo>
-				</then>
-			</if>
-
-			<if>
-				<isset property="marketplace.email.address.4" />
-				<then>
-					<echo append="true" file="${test.ext.properties.file}">
-						marketplace.email.address.4=${marketplace.email.address.4}
-					</echo>
-				</then>
-			</if>
-
-			<if>
-				<isset property="marketplace.email.address.5" />
-				<then>
-					<echo append="true" file="${test.ext.properties.file}">
-						marketplace.email.address.5=${marketplace.email.address.5}
-					</echo>
-				</then>
-			</if>
-
-			<if>
-				<isset property="marketplace.email.address.6" />
-				<then>
-					<echo append="true" file="${test.ext.properties.file}">
-						marketplace.email.address.6=${marketplace.email.address.6}
-					</echo>
-				</then>
-			</if>
-
-			<if>
-				<isset property="marketplace.email.password.1" />
-				<then>
-					<echo append="true" file="${test.ext.properties.file}">
-						marketplace.email.password.1=${marketplace.email.password.1}
-					</echo>
-				</then>
-			</if>
-
-			<if>
-				<isset property="marketplace.email.password.2" />
-				<then>
-					<echo append="true" file="${test.ext.properties.file}">
-						marketplace.email.password.2=${marketplace.email.password.2}
-					</echo>
-				</then>
-			</if>
-
-			<if>
-				<isset property="marketplace.email.password.3" />
-				<then>
-					<echo append="true" file="${test.ext.properties.file}">
-						marketplace.email.password.3=${marketplace.email.password.3}
-					</echo>
-				</then>
-			</if>
-
-			<if>
-				<isset property="marketplace.email.password.4" />
-				<then>
-					<echo append="true" file="${test.ext.properties.file}">
-						marketplace.email.password.4=${marketplace.email.password.4}
-					</echo>
-				</then>
-			</if>
-
-			<if>
-				<isset property="marketplace.email.password.5" />
-				<then>
-					<echo append="true" file="${test.ext.properties.file}">
-						marketplace.email.password.5=${marketplace.email.password.5}
-					</echo>
-				</then>
-			</if>
-
-			<if>
-				<isset property="marketplace.email.password.6" />
-				<then>
-					<echo append="true" file="${test.ext.properties.file}">
-						marketplace.email.password.6=${marketplace.email.password.6}
+						email.password.6=${email.password.6}
 					</echo>
 				</then>
 			</if>
@@ -6636,6 +6556,12 @@ ${custom.upgrade.properties}</echo>
 						String upstreamBranchName = getUpstreamBranchName();
 
 						if (upstreamBranchName.equals("master")) {
+							String portalRepositoryName = JenkinsResultsParserUtil.getBuildProperty("portal.repository", new String[] {upstreamBranchName});
+
+							if (!JenkinsResultsParserUtil.isNullOrEmpty(portalRepositoryName)) {
+								return portalRepositoryName;
+							}
+
 							return "liferay-portal";
 						}
 
@@ -9327,7 +9253,33 @@ ${docker.start.error}</fail>
 			<if>
 				<contains string="${suite.search.engine}" substring="opensearch2" />
 				<then>
-					<ant antfile="build-test-opensearch2.xml" target="stop-opensearch" />
+					<get-testcase-property property.name="opensearch.multiple.connections" />
+
+					<if>
+						<isset property="opensearch.multiple.connections" />
+						<then>
+							<property name="opensearch.total.bundles" value="2" />
+
+							<var name="opensearch.bundle.count" value="${opensearch.total.bundles}" />
+
+							<antelope:repeat count="${opensearch.total.bundles}">
+								<ant antfile="build-test-opensearch2.xml" target="stop-opensearch">
+									<property name="opensearch.bundle.number" value="${opensearch.bundle.count}" />
+								</ant>
+
+								<math
+									datatype="int"
+									operand1="${opensearch.bundle.count}"
+									operand2="1"
+									operation="-"
+									result="opensearch.bundle.count"
+								/>
+							</antelope:repeat>
+						</then>
+						<else>
+							<ant antfile="build-test-opensearch2.xml" target="stop-opensearch" />
+						</else>
+					</if>
 				</then>
 				<elseif>
 					<or>

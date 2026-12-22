@@ -7,6 +7,7 @@ import {Option, Text} from '@clayui/core';
 import {API, Card, SingleSelect} from '@liferay/object-js-components-web';
 import React, {useEffect, useState} from 'react';
 
+import {AI_HUB_AGENT_OBJECT_ACTION_EXECUTOR_KEY} from '../../../../utils/constants';
 import {ActionError} from '../../ObjectActionContainer';
 import {
 	ObjectOptionsListItem,
@@ -15,6 +16,7 @@ import {
 	fetchObjectDefinitions,
 } from '../../fetchUtil';
 import {CheckboxParameter} from './CheckboxParameter';
+import {SingleSelectAIHubAgent} from './SingleSelectAIHubAgent';
 import {SingleSelectAddObjectEntry} from './SingleSelectAddObjectEntry';
 import {SingleSelectNotification} from './SingleSelectNotification';
 import {updateUsePreferredLanguageForGuestsParameter} from './updateUsePreferredLanguageForGuestsParameter';
@@ -22,6 +24,7 @@ import {updateUsePreferredLanguageForGuestsParameter} from './updateUsePreferred
 import './ThenContainer.scss';
 
 interface ThenContainerProps {
+	aiHubAgentDefinitions: AIHubAgentDefinition[];
 	disabled: boolean;
 	errors: ActionError;
 	hasUserNotificationHandler: boolean;
@@ -35,7 +38,7 @@ interface ThenContainerProps {
 	objectDefinitionId: number;
 	objectDefinitionsRelationshipsURL: string;
 	setAddObjectEntryDefinitions: (values: AddObjectEntryDefinitions[]) => void;
-	setCurrentObjectDefinitionFields: (values: ObjectField[]) => void;
+	setTargetObjectFields: (values: ObjectField[]) => void;
 	setValues: (values: Partial<ObjectAction>) => void;
 	systemObject: boolean;
 	updateObjectDefinitionParameters: (
@@ -51,6 +54,7 @@ export type NotificationTemplateAction = {
 };
 
 export function ThenContainer({
+	aiHubAgentDefinitions,
 	disabled,
 	errors,
 	hasUserNotificationHandler,
@@ -61,7 +65,7 @@ export function ThenContainer({
 	objectDefinitionId,
 	objectDefinitionsRelationshipsURL,
 	setAddObjectEntryDefinitions,
-	setCurrentObjectDefinitionFields,
+	setTargetObjectFields,
 	setValues,
 	systemObject,
 	updateObjectDefinitionParameters,
@@ -134,7 +138,7 @@ export function ThenContainer({
 				systemObject,
 				values,
 				isValidField,
-				setCurrentObjectDefinitionFields,
+				setTargetObjectFields,
 				setValues
 			);
 		}
@@ -187,6 +191,8 @@ export function ThenContainer({
 						}
 						onSelectionChange={(value) => {
 							if (values.objectActionExecutorKey !== value) {
+								setTargetObjectFields([]);
+
 								return setValues({
 									objectActionExecutorKey: value as string,
 									parameters: {},
@@ -214,6 +220,16 @@ export function ThenContainer({
 							</Option>
 						)}
 					</SingleSelect>
+
+					{values.objectActionExecutorKey ===
+						AI_HUB_AGENT_OBJECT_ACTION_EXECUTOR_KEY && (
+						<SingleSelectAIHubAgent
+							aiHubAgentDefinitions={aiHubAgentDefinitions}
+							errors={errors}
+							setValues={setValues}
+							values={values}
+						/>
+					)}
 
 					{values.objectActionExecutorKey === 'add-object-entry' && (
 						<SingleSelectAddObjectEntry

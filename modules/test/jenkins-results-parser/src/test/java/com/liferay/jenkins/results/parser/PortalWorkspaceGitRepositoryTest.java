@@ -21,7 +21,6 @@ import org.json.JSONObject;
 import org.junit.Assert;
 import org.junit.Test;
 
-import org.mockito.InOrder;
 import org.mockito.Mockito;
 
 /**
@@ -29,53 +28,6 @@ import org.mockito.Mockito;
  */
 public class PortalWorkspaceGitRepositoryTest
 	extends com.liferay.jenkins.results.parser.Test {
-
-	@Test
-	public void testConfigureBasePortalWorkspaceGitRepository()
-		throws Exception {
-
-		String gitHubRefURL = JenkinsResultsParserUtil.combine(
-			"https://github.com/", RandomTestUtil.randomString(),
-			"/liferay-portal/tree/", RandomTestUtil.randomString());
-
-		_testConfigureBasePortalWorkspaceGitRepository(
-			gitHubRefURL, null, gitHubRefURL + "\n", true);
-		_testConfigureBasePortalWorkspaceGitRepository(
-			gitHubRefURL, null, gitHubRefURL, true);
-
-		_testConfigureBasePortalWorkspaceGitRepository(null, null, "", true);
-		_testConfigureBasePortalWorkspaceGitRepository(null, null, "\n", true);
-		_testConfigureBasePortalWorkspaceGitRepository(
-			null, null, RandomTestUtil.randomString(), true);
-		_testConfigureBasePortalWorkspaceGitRepository(null, null, null, true);
-
-		String sha = RandomTestUtil.randomSHA();
-
-		_testConfigureBasePortalWorkspaceGitRepository(null, null, sha, false);
-		_testConfigureBasePortalWorkspaceGitRepository(
-			null, sha, sha + "\n", true);
-		_testConfigureBasePortalWorkspaceGitRepository(null, sha, sha, true);
-
-		String shortSHA = sha.substring(0, 7);
-
-		_testConfigureBasePortalWorkspaceGitRepository(
-			null, shortSHA, shortSHA, true);
-
-		String pullRequestURL = JenkinsResultsParserUtil.combine(
-			"https://github.com/", RandomTestUtil.randomString(),
-			"/liferay-portal/pull/",
-			String.valueOf(RandomTestUtil.randomInt() & Integer.MAX_VALUE));
-
-		_testConfigureBasePortalWorkspaceGitRepository(
-			pullRequestURL, null, pullRequestURL, true);
-
-		PortalWorkspaceGitRepository portalWorkspaceGitRepository =
-			_newPortalWorkspaceGitRepository(sha);
-
-		portalWorkspaceGitRepository.setPrimaryPortalBranchPrivate(true);
-
-		portalWorkspaceGitRepository.setUpAdditionalCaches();
-	}
 
 	@Test
 	public void testGetPortalTestProperties() throws Exception {
@@ -149,47 +101,16 @@ public class PortalWorkspaceGitRepositoryTest
 	}
 
 	@Test
-	public void testSetUpAdditionalCachesPinsBasePortal() throws Exception {
+	public void testSetUpAdditionalCachesPrivate() throws Exception {
 		Properties buildProperties = new Properties();
 
-		buildProperties.setProperty(
-			"cloud.ci.s3.bucket.base.portal.caches.path",
-			RandomTestUtil.randomString());
+		buildProperties.setProperty("binaries.cache.enabled", "true");
+		buildProperties.setProperty("yarn.cache.enabled", "true");
 
 		JenkinsResultsParserUtil.setBuildProperties(buildProperties);
 
-		PortalWorkspaceGitRepository basePortalWorkspaceGitRepository =
-			Mockito.mock(PortalWorkspaceGitRepository.class);
-
-		String sha = RandomTestUtil.randomSHA();
-
-		PortalWorkspaceGitRepository portalWorkspaceGitRepository =
-			_newPortalWorkspaceGitRepository(sha);
-
-		portalWorkspaceGitRepository.setBasePortalWorkspaceGitRepository(
-			basePortalWorkspaceGitRepository);
-
-		portalWorkspaceGitRepository.setPrimaryPortalBranchPrivate(true);
-
-		File buildWorkingDirFile = new File(
-			portalWorkspaceGitRepository.getDirectory(),
-			"build-working-dir.xml");
-
-		buildWorkingDirFile.createNewFile();
-
-		portalWorkspaceGitRepository.setUpAdditionalCaches();
-
-		InOrder inOrder = Mockito.inOrder(basePortalWorkspaceGitRepository);
-
-		inOrder.verify(
-			basePortalWorkspaceGitRepository
-		).setSenderBranchSHA(
-			sha
-		);
-
-		inOrder.verify(
-			basePortalWorkspaceGitRepository
-		).getSenderBranchSHA();
+		_testSetUpAdditionalCachesPrivate(false, "master-private");
+		_testSetUpAdditionalCachesPrivate(true, "master");
 	}
 
 	@Test
@@ -262,6 +183,13 @@ public class PortalWorkspaceGitRepositoryTest
 	private PortalWorkspaceGitRepository _newPortalWorkspaceGitRepository()
 		throws Exception {
 
+		return _newPortalWorkspaceGitRepository("master");
+	}
+
+	private PortalWorkspaceGitRepository _newPortalWorkspaceGitRepository(
+			String upstreamBranchName)
+		throws Exception {
+
 		File workingDirectory = File.createTempFile("portal-workspace-", null);
 
 		workingDirectory.delete();
@@ -292,72 +220,10 @@ public class PortalWorkspaceGitRepositoryTest
 		).put(
 			"sender_branch_username", RandomTestUtil.randomString()
 		).put(
-			"upstream_branch_name", "master"
+			"upstream_branch_name", upstreamBranchName
 		);
 
 		return Mockito.spy(new PortalWorkspaceGitRepository(jsonObject));
-	}
-
-	private PortalWorkspaceGitRepository _newPortalWorkspaceGitRepository(
-			String gitCommit)
-		throws Exception {
-
-		PortalWorkspaceGitRepository portalWorkspaceGitRepository =
-			_newPortalWorkspaceGitRepository();
-
-		if (gitCommit != null) {
-			JenkinsResultsParserUtil.write(
-				new File(
-					portalWorkspaceGitRepository.getDirectory(),
-					"git-commit/liferay-portal"),
-				gitCommit);
-		}
-
-		return portalWorkspaceGitRepository;
-	}
-
-	private void _testConfigureBasePortalWorkspaceGitRepository(
-			String expectedGitHubURL, String expectedSenderBranchSHA,
-			String gitCommit, boolean primaryPortalBranchPrivate)
-		throws Exception {
-
-		PortalWorkspaceGitRepository portalWorkspaceGitRepository =
-			_newPortalWorkspaceGitRepository(gitCommit);
-
-		PortalWorkspaceGitRepository basePortalWorkspaceGitRepository =
-			Mockito.mock(PortalWorkspaceGitRepository.class);
-
-		portalWorkspaceGitRepository.setBasePortalWorkspaceGitRepository(
-			basePortalWorkspaceGitRepository);
-
-		portalWorkspaceGitRepository.setPrimaryPortalBranchPrivate(
-			primaryPortalBranchPrivate);
-
-		portalWorkspaceGitRepository.setUpAdditionalCaches();
-
-		if (expectedGitHubURL != null) {
-			Mockito.verify(
-				basePortalWorkspaceGitRepository, Mockito.times(1)
-			).setGitHubURL(
-				expectedGitHubURL
-			);
-		}
-
-		if (expectedSenderBranchSHA != null) {
-			Mockito.verify(
-				basePortalWorkspaceGitRepository, Mockito.times(1)
-			).setCommitFileIsSHA(
-				true
-			);
-
-			Mockito.verify(
-				basePortalWorkspaceGitRepository, Mockito.times(1)
-			).setSenderBranchSHA(
-				expectedSenderBranchSHA
-			);
-		}
-
-		Mockito.verifyNoMoreInteractions(basePortalWorkspaceGitRepository);
 	}
 
 	private void _testGetPortalTestProperties(
@@ -505,6 +371,49 @@ public class PortalWorkspaceGitRepositoryTest
 		Mockito.verify(
 			portalWorkspaceGitRepository, Mockito.never()
 		).setUpWorkspaceYarnMirrors();
+	}
+
+	private void _testSetUpAdditionalCachesPrivate(
+			boolean expectedYarnCache, String upstreamBranchName)
+		throws Exception {
+
+		Map<String, String> environmentMap = new HashMap<>();
+
+		environmentMap.put("MASTER_NETWORK_NAME", "aws-network");
+
+		mockEnvironment(environmentMap);
+
+		PortalWorkspaceGitRepository portalWorkspaceGitRepository =
+			_newPortalWorkspaceGitRepository(upstreamBranchName);
+
+		Mockito.doNothing(
+		).when(
+			portalWorkspaceGitRepository
+		).setUpBinariesCache();
+
+		Mockito.doNothing(
+		).when(
+			portalWorkspaceGitRepository
+		).setUpWorkspaceYarnMirrors();
+
+		Mockito.doNothing(
+		).when(
+			portalWorkspaceGitRepository
+		).setUpYarnCache();
+
+		portalWorkspaceGitRepository.setUpAdditionalCaches();
+
+		Mockito.verify(
+			portalWorkspaceGitRepository, Mockito.times(1)
+		).setUpBinariesCache();
+
+		Mockito.verify(
+			portalWorkspaceGitRepository, Mockito.times(1)
+		).setUpWorkspaceYarnMirrors();
+
+		Mockito.verify(
+			portalWorkspaceGitRepository, getVerificationMode(expectedYarnCache)
+		).setUpYarnCache();
 	}
 
 	private void _testSetUpYarn(boolean yarnInstalled) throws Exception {

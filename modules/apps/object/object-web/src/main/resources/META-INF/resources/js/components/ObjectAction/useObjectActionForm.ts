@@ -12,15 +12,20 @@ import {
 } from '@liferay/object-js-components-web';
 import {useEffect, useMemo, useState} from 'react';
 
-import {defaultLanguageId} from '../../utils/constants';
+import {
+	AI_HUB_AGENT_OBJECT_ACTION_EXECUTOR_KEY,
+	defaultLanguageId,
+} from '../../utils/constants';
 import {ActionError} from './ObjectActionContainer';
 
 interface UseObjectActionFormProps {
+	aiHubAgentDefinitions: AIHubAgentDefinition[];
 	initialValues: Partial<ObjectAction>;
 	onSubmit: (field: ObjectAction) => void;
 }
 
 export function useObjectActionForm({
+	aiHubAgentDefinitions,
 	initialValues,
 	onSubmit,
 }: UseObjectActionFormProps) {
@@ -74,6 +79,40 @@ export function useObjectActionForm({
 				errors.objectDefinitionExternalReferenceCode =
 					constantsUtils.REQUIRED_MSG;
 			}
+		}
+		else if (
+			values.objectActionExecutorKey ===
+			AI_HUB_AGENT_OBJECT_ACTION_EXECUTOR_KEY
+		) {
+			const agentDefinitionExternalReferenceCode =
+				values.parameters?.agentDefinitionExternalReferenceCode;
+
+			if (invalidateRequired(agentDefinitionExternalReferenceCode)) {
+				errors.agentDefinitionExternalReferenceCode =
+					constantsUtils.REQUIRED_MSG;
+			}
+			else if (
+				!aiHubAgentDefinitions.some(
+					({externalReferenceCode}) =>
+						externalReferenceCode ===
+						agentDefinitionExternalReferenceCode
+				)
+			) {
+				errors.agentDefinitionExternalReferenceCode =
+					Liferay.Language.get(
+						'the-selected-agent-is-no-longer-available.-please-choose-another-agent'
+					);
+			}
+
+			values.parameters?.predefinedValues?.forEach(({name, value}) => {
+				if (invalidateRequired(value)) {
+					if (!errors.predefinedValues) {
+						errors.predefinedValues = {} as any;
+					}
+					errors.predefinedValues![name] =
+						constantsUtils.REQUIRED_MSG;
+				}
+			});
 		}
 
 		if (

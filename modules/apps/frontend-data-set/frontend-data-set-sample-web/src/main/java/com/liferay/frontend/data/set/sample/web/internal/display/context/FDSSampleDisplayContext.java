@@ -13,21 +13,22 @@ import com.liferay.frontend.taglib.clay.servlet.taglib.util.CreationMenu;
 import com.liferay.frontend.taglib.clay.servlet.taglib.util.CreationMenuBuilder;
 import com.liferay.frontend.taglib.clay.servlet.taglib.util.DropdownItemBuilder;
 import com.liferay.frontend.taglib.clay.servlet.taglib.util.DropdownItemListBuilder;
+import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.language.LanguageUtil;
 import com.liferay.portal.kernel.security.auth.CompanyThreadLocal;
 import com.liferay.portal.kernel.util.HashMapBuilder;
+import com.liferay.portal.kernel.util.ListUtil;
+import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.vulcan.pagination.Pagination;
 
 import jakarta.portlet.RenderResponse;
 
 import jakarta.servlet.http.HttpServletRequest;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 /**
  * @author Javier Gamarra
@@ -96,58 +97,34 @@ public class FDSSampleDisplayContext {
 	public Map<String, Object> getFDSVisualizationModeCETAdditionalProps()
 		throws Exception {
 
-		FDSVisualizationModeCET fdsVisualizationModeCET =
-			_getFDSVisualizationModeCET();
-
-		if (fdsVisualizationModeCET == null) {
-			return Collections.emptyMap();
-		}
-
 		return HashMapBuilder.<String, Object>put(
-			"fdsVisualizationModeCET",
-			HashMapBuilder.put(
-				"externalReferenceCode",
-				fdsVisualizationModeCET.getExternalReferenceCode()
-			).put(
-				"icon", fdsVisualizationModeCET.getIcon()
-			).put(
-				"label",
-				fdsVisualizationModeCET.getName(_fdsRequestHelper.getLocale())
-			).put(
-				"url", fdsVisualizationModeCET.getURL()
-			).build()
+			"fdsVisualizationModeCETs",
+			TransformUtil.transform(
+				ListUtil.filter(
+					(List<FDSVisualizationModeCET>)(List)_cetManager.getCETs(
+						CompanyThreadLocal.getCompanyId(), null,
+						ClientExtensionEntryConstants.
+							TYPE_FDS_VISUALIZATION_MODE,
+						Pagination.of(QueryUtil.ALL_POS, QueryUtil.ALL_POS),
+						null),
+					fdsVisualizationModeCET ->
+						!fdsVisualizationModeCET.isReadOnly() ||
+						StringUtil.startsWith(
+							fdsVisualizationModeCET.getExternalReferenceCode(),
+							"LXC:liferay-sample-fds-visualization-mode")),
+				fdsVisualizationModeCET -> HashMapBuilder.<String, Object>put(
+					"externalReferenceCode",
+					fdsVisualizationModeCET.getExternalReferenceCode()
+				).put(
+					"icon", fdsVisualizationModeCET.getIcon()
+				).put(
+					"label",
+					fdsVisualizationModeCET.getName(
+						_fdsRequestHelper.getLocale())
+				).put(
+					"url", fdsVisualizationModeCET.getURL()
+				).build())
 		).build();
-	}
-
-	private FDSVisualizationModeCET _getFDSVisualizationModeCET()
-		throws Exception {
-
-		List<FDSVisualizationModeCET> fdsVisualizationModeCETs =
-			(List)_cetManager.getCETs(
-				CompanyThreadLocal.getCompanyId(), null,
-				ClientExtensionEntryConstants.TYPE_FDS_VISUALIZATION_MODE,
-				Pagination.of(QueryUtil.ALL_POS, QueryUtil.ALL_POS), null);
-
-		for (FDSVisualizationModeCET fdsVisualizationModeCET :
-				fdsVisualizationModeCETs) {
-
-			if (!fdsVisualizationModeCET.isReadOnly()) {
-				return fdsVisualizationModeCET;
-			}
-		}
-
-		for (FDSVisualizationModeCET fdsVisualizationModeCET :
-				fdsVisualizationModeCETs) {
-
-			if (Objects.equals(
-					fdsVisualizationModeCET.getExternalReferenceCode(),
-					"LXC:liferay-sample-fds-visualization-mode")) {
-
-				return fdsVisualizationModeCET;
-			}
-		}
-
-		return null;
 	}
 
 	private final CETManager _cetManager;

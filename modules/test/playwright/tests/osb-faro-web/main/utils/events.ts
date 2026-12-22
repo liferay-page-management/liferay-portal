@@ -124,9 +124,7 @@ export async function addCustomEvent({
 	customEventName: string;
 	page: Page;
 }) {
-	await page.getByLabel('Add Event').click();
-
-	await page.locator('.card-tab').filter({hasText: 'Custom'}).click();
+	await openEventPicker({page, tab: 'Custom'});
 
 	await page
 		.getByRole('menuitem', {exact: true, name: customEventName})
@@ -287,5 +285,29 @@ export async function setEventAnalysisName({
 	eventAnalysisName: string;
 	page: Page;
 }) {
-	await page.getByLabel('Title', {exact: true}).fill(eventAnalysisName);
+	const titleInput = page.getByLabel('Title', {exact: true});
+
+	await titleInput.selectText();
+
+	await titleInput.pressSequentially(eventAnalysisName);
+
+	await expect(titleInput).toHaveValue(eventAnalysisName);
+}
+
+export async function openEventPicker({page, tab}: {page: Page; tab: string}) {
+	await page.getByLabel('Add Event').click();
+
+	await page.locator('.card-tab').filter({hasText: tab}).click();
+}
+
+export async function openPickerItemEditor({
+	name,
+	page,
+}: {
+	name: string;
+	page: Page;
+}) {
+	await page.getByRole('menuitem', {exact: true, name}).hover();
+
+	await page.getByRole('button', {name: 'edit'}).click();
 }

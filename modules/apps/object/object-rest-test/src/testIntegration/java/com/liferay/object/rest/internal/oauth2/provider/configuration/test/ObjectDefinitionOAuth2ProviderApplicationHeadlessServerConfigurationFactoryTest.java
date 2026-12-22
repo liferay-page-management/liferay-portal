@@ -9,24 +9,32 @@ import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.oauth2.provider.model.OAuth2Application;
 import com.liferay.oauth2.provider.service.OAuth2ApplicationLocalService;
 import com.liferay.oauth2.provider.service.OAuth2ApplicationScopeAliasesLocalService;
+import com.liferay.oauth2.provider.service.OAuth2ScopeGrantLocalService;
 import com.liferay.object.constants.ObjectDefinitionConstants;
 import com.liferay.object.constants.ObjectFieldConstants;
 import com.liferay.object.field.util.ObjectFieldUtil;
 import com.liferay.object.model.ObjectDefinition;
 import com.liferay.object.test.util.ObjectDefinitionTestUtil;
 import com.liferay.petra.function.UnsafeRunnable;
+import com.liferay.petra.function.transform.TransformUtil;
 import com.liferay.portal.configuration.test.util.ConfigurationTestUtil;
+import com.liferay.portal.kernel.dao.orm.QueryUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
+import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.util.HashMapDictionaryBuilder;
 import com.liferay.portal.kernel.util.PortalUtil;
+import com.liferay.portal.kernel.util.SetUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.TextFormatter;
+import com.liferay.portal.search.test.util.IdempotentRetryAssert;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.Assert;
 import org.junit.ClassRule;
@@ -48,9 +56,17 @@ public class
 
 	@Test
 	public void test() throws Exception {
+		String shortName = ObjectDefinitionTestUtil.getRandomName();
+
+		String pid =
+			_createOAuth2ProviderApplicationHeadlessServerConfiguration(
+				"${portalURL}/o/c/" + StringUtil.toLowerCase(shortName),
+				TestPropsValues.getCompanyId(), shortName,
+				"c_" + StringUtil.toLowerCase(shortName) + ".everything");
+
 		ObjectDefinition objectDefinition =
 			ObjectDefinitionTestUtil.publishObjectDefinition(
-				"AAA" + RandomTestUtil.randomString() + "aaa",
+				shortName,
 				Collections.singletonList(
 					ObjectFieldUtil.createObjectField(
 						ObjectFieldConstants.BUSINESS_TYPE_TEXT,
@@ -58,6 +74,24 @@ public class
 						RandomTestUtil.randomString(),
 						"x" + RandomTestUtil.randomString(), false)),
 				ObjectDefinitionConstants.SCOPE_COMPANY);
+
+		try {
+			IdempotentRetryAssert.retryAssert(
+				10, TimeUnit.SECONDS, 100, TimeUnit.MILLISECONDS,
+				() -> {
+					Assert.assertEquals(
+						SetUtil.fromArray(
+							"DELETE", "GET", "PATCH", "POST", "PUT"),
+						_getScopes(
+							objectDefinition.getCompanyId(), shortName,
+							objectDefinition.getOSGiJaxRsName()));
+
+					return null;
+				});
+		}
+		finally {
+			ConfigurationTestUtil.deleteConfiguration(pid);
+		}
 
 		String name = objectDefinition.getName();
 
@@ -85,6 +119,35 @@ public class
 				"com.liferay.object.rest.impl/" + name + "/everything"));
 	}
 
+	private String _createOAuth2ProviderApplicationHeadlessServerConfiguration(
+			String baseURL, long companyId, String name, String scope)
+		throws Exception {
+
+		return ConfigurationTestUtil.createFactoryConfiguration(
+			"com.liferay.oauth2.provider.configuration." +
+				"OAuth2ProviderApplicationHeadlessServerConfiguration",
+			HashMapDictionaryBuilder.<String, Object>put(
+				"baseURL", baseURL
+			).put(
+				"companyId", companyId
+			).put(
+				"description", RandomTestUtil.randomString()
+			).put(
+				"homePageURL",
+				"http://localhost:" + PortalUtil.getPortalServerPort(false)
+			).put(
+				"name", name
+			).put(
+				"projectId", name
+			).put(
+				"projectName", name
+			).put(
+				"properties", new String[0]
+			).put(
+				"scopes", new String[] {scope}
+			).build());
+	}
+
 	private OAuth2Application _getOAuth2Application(
 		long companyId, String name) {
 
@@ -100,36 +163,40 @@ public class
 		return null;
 	}
 
+	private Set<String> _getScopes(
+		long companyId, String name, String osgiJaxRsName) {
+
+		OAuth2Application oAuth2Application = _getOAuth2Application(
+			companyId, name);
+
+		return SetUtil.fromList(
+			TransformUtil.transform(
+				_oAuth2ScopeGrantLocalService.getOAuth2ScopeGrants(
+					oAuth2Application.getOAuth2ApplicationScopeAliasesId(),
+					QueryUtil.ALL_POS, QueryUtil.ALL_POS, null),
+				oAuth2ScopeGrant -> {
+					if (!StringUtil.equals(
+							osgiJaxRsName,
+							oAuth2ScopeGrant.getApplicationName())) {
+
+						return null;
+					}
+
+					return oAuth2ScopeGrant.getScope();
+				}));
+	}
+
 	private void _testWithOAuth2ProviderApplicationHeadlessServerConfiguration(
 			String expectedScope, ObjectDefinition objectDefinition,
 			String scope)
 		throws Exception {
 
-		String pid = ConfigurationTestUtil.createFactoryConfiguration(
-			"com.liferay.oauth2.provider.configuration." +
-				"OAuth2ProviderApplicationHeadlessServerConfiguration",
-			HashMapDictionaryBuilder.<String, Object>put(
-				"baseURL",
+		String pid =
+			_createOAuth2ProviderApplicationHeadlessServerConfiguration(
 				"${portalURL}/o/" +
-					TextFormatter.formatPlural(objectDefinition.getShortName())
-			).put(
-				"companyId", objectDefinition.getCompanyId()
-			).put(
-				"description", RandomTestUtil.randomString()
-			).put(
-				"homePageURL",
-				"http://localhost:" + PortalUtil.getPortalServerPort(false)
-			).put(
-				"name", objectDefinition.getName()
-			).put(
-				"projectId", objectDefinition.getName()
-			).put(
-				"projectName", objectDefinition.getName()
-			).put(
-				"properties", new String[0]
-			).put(
-				"scopes", new String[] {scope}
-			).build());
+					TextFormatter.formatPlural(objectDefinition.getShortName()),
+				objectDefinition.getCompanyId(), objectDefinition.getName(),
+				scope);
 
 		try {
 			OAuth2Application oAuth2Application = _getOAuth2Application(
@@ -180,5 +247,8 @@ public class
 	@Inject
 	private OAuth2ApplicationScopeAliasesLocalService
 		_oAuth2ApplicationScopeAliasesLocalService;
+
+	@Inject
+	private OAuth2ScopeGrantLocalService _oAuth2ScopeGrantLocalService;
 
 }

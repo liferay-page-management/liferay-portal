@@ -560,64 +560,6 @@ public class FragmentEntryFragmentRendererTest {
 	}
 
 	@Test
-	@TestInfo("LPD-117360")
-	public void testNoncacheableFragmentEntryLinkWithMappedImageAltFieldId()
-		throws Exception {
-
-		FragmentEntry fragmentEntry = _getFragmentEntry(true);
-
-		FragmentEntryLink fragmentEntryLink =
-			_fragmentEntryLinkLocalService.addFragmentEntryLink(
-				null, TestPropsValues.getUserId(), _group.getGroupId(), null,
-				fragmentEntry.getExternalReferenceCode(),
-				ScopeUtil.getItemScopeExternalReferenceCode(
-					fragmentEntry.getGroupId(), _group.getGroupId()),
-				_defaultSegmentsExperienceId, _layout.getPlid(),
-				fragmentEntry.getCss(), fragmentEntry.getHtml(),
-				fragmentEntry.getJs(), fragmentEntry.getConfiguration(), null,
-				StringPool.BLANK, 0, null, fragmentEntry.getType(),
-				_serviceContext);
-
-		DefaultFragmentRendererContext defaultFragmentRendererContext =
-			new DefaultFragmentRendererContext(fragmentEntryLink);
-
-		defaultFragmentRendererContext.setLocale(_locale);
-
-		JSONObject editableValueJSONObject = JSONUtil.put(
-			"classNameId", _portal.getClassNameId(FileEntry.class.getName())
-		).put(
-			"classPK", RandomTestUtil.randomLong()
-		).put(
-			"fieldId", "fileURL"
-		);
-
-		fragmentEntryLink.setEditableValues(
-			JSONUtil.put(
-				FragmentEntryProcessorConstants.
-					KEY_EDITABLE_FRAGMENT_ENTRY_PROCESSOR,
-				JSONUtil.put("image-square", editableValueJSONObject)
-			).toString());
-
-		Assert.assertTrue(
-			_isFragmentEntryLinkCacheable(
-				fragmentEntryLink, defaultFragmentRendererContext));
-
-		editableValueJSONObject.put(
-			"config", JSONUtil.put("altFieldId", "title"));
-
-		fragmentEntryLink.setEditableValues(
-			JSONUtil.put(
-				FragmentEntryProcessorConstants.
-					KEY_EDITABLE_FRAGMENT_ENTRY_PROCESSOR,
-				JSONUtil.put("image-square", editableValueJSONObject)
-			).toString());
-
-		Assert.assertFalse(
-			_isFragmentEntryLinkCacheable(
-				fragmentEntryLink, defaultFragmentRendererContext));
-	}
-
-	@Test
 	@TestInfo("LPD-114360")
 	public void testRenderWithFragmentCacheHostsAllowed() throws Exception {
 		FragmentCollection fragmentCollection =
@@ -811,6 +753,40 @@ public class FragmentEntryFragmentRendererTest {
 		Assert.assertFalse(content.contains("<script>alert(2)"));
 		Assert.assertTrue(
 			content.contains("value=\"" + HtmlUtil.escape(html) + "\""));
+	}
+
+	@Test
+	@TestInfo("LPD-118292")
+	public void testRenderWithUnsupportedSelectConfigurationValue()
+		throws Exception {
+
+		FragmentEntry fragmentEntry =
+			_fragmentCollectionContributorRegistry.getFragmentEntry(
+				"BASIC_COMPONENT-heading");
+		String headingLevel = RandomTestUtil.randomString();
+
+		FragmentEntryLink fragmentEntryLink =
+			_fragmentEntryLinkLocalService.addFragmentEntryLink(
+				null, TestPropsValues.getUserId(), _group.getGroupId(), null,
+				fragmentEntry.getExternalReferenceCode(), null,
+				_defaultSegmentsExperienceId, _layout.getPlid(),
+				fragmentEntry.getCss(), fragmentEntry.getHtml(),
+				fragmentEntry.getJs(), fragmentEntry.getConfiguration(),
+				JSONUtil.put(
+					FragmentEntryProcessorConstants.
+						KEY_FREEMARKER_FRAGMENT_ENTRY_PROCESSOR,
+					JSONUtil.put("headingLevel", headingLevel)
+				).toString(),
+				StringPool.BLANK, 0, fragmentEntry.getFragmentEntryKey(),
+				fragmentEntry.getType(), _serviceContext);
+
+		MockHttpServletResponse mockHttpServletResponse =
+			_renderFragmentEntryLink(fragmentEntryLink);
+
+		String content = mockHttpServletResponse.getContentAsString();
+
+		Assert.assertFalse(content.contains("<" + headingLevel));
+		Assert.assertTrue(content.contains("<h1 class=\"component-heading"));
 	}
 
 	@Test

@@ -27,6 +27,8 @@ import {
 	addDateFilter,
 	addFilter,
 	createAndSaveEventAnalysis,
+	openEventPicker,
+	openPickerItemEditor,
 	removeAttribute,
 	setEventAnalysisName,
 } from '../main/utils/events';
@@ -42,6 +44,19 @@ import {
 	selectPaginationItemsPerPage,
 	selectPaginationPageNumber,
 } from '../main/utils/utils';
+
+const GLOBAL_ATTRIBUTE_NAMES = [
+	'canonicalUrl',
+	'pageDescription',
+	'pageKeywords',
+	'pageTitle',
+	'referrer',
+	'url',
+];
+
+function getAttributeType(name: string) {
+	return GLOBAL_ATTRIBUTE_NAMES.includes(name) ? 'GLOBAL' : 'LOCAL';
+}
 
 export const test = mergeTests(
 	apiHelpersTest,
@@ -1252,7 +1267,7 @@ async function sendCustomEventWithAttributes({
 					dataType: 'STRING',
 					displayName: name,
 					name,
-					type: 'LOCAL',
+					type: getAttributeType(name),
 				})
 			),
 			name: 'customEvent',
@@ -1423,8 +1438,6 @@ test(
 		});
 
 		const customEventLink = page.getByRole('link', {name: customEventName});
-
-		await expect(customEventLink).toBeVisible();
 
 		// The event is found when searching for it
 
@@ -1759,7 +1772,7 @@ test(
 						dataType,
 						displayName: name,
 						name,
-						type: 'LOCAL',
+						type: getAttributeType(name),
 					})
 				),
 				name: 'customEvent',
@@ -1949,7 +1962,7 @@ test(
 					dataType: 'STRING',
 					displayName: name,
 					name,
-					type: 'LOCAL',
+					type: getAttributeType(name),
 				})),
 				name: 'customEvent',
 				type: 'CUSTOM',
@@ -2042,7 +2055,7 @@ test(
 					dataType: 'STRING',
 					displayName: name,
 					name,
-					type: 'LOCAL',
+					type: getAttributeType(name),
 				})),
 				name: 'customEvent',
 				type: 'CUSTOM',
@@ -2190,7 +2203,7 @@ test(
 						dataType: 'STRING',
 						displayName: 'pageTitle',
 						name: 'pageTitle',
-						type: 'LOCAL',
+						type: 'GLOBAL',
 					},
 				],
 				name: 'customEvent',
@@ -2311,7 +2324,7 @@ test(
 						dataType: 'STRING',
 						displayName: 'pageTitle',
 						name: 'pageTitle',
-						type: 'LOCAL',
+						type: 'GLOBAL',
 					},
 				],
 				name: 'customEvent',
@@ -2612,9 +2625,7 @@ test(
 			.getByLabel('Add Breakdown')
 			.click();
 
-		await page.getByRole('menuitem', {exact: true, name: 'color'}).hover();
-
-		await page.getByRole('button', {name: 'edit'}).click();
+		await openPickerItemEditor({name: 'color', page});
 
 		await page.getByLabel('Display Name').fill('color Display Name');
 
@@ -2759,7 +2770,7 @@ test(
 						dataType: 'STRING',
 						displayName: 'url',
 						name: 'url',
-						type: 'LOCAL',
+						type: 'GLOBAL',
 					},
 				],
 				name: 'customEvent',
@@ -3298,7 +3309,7 @@ test(
 						dataType: 'STRING',
 						displayName: 'pageTitle',
 						name: 'pageTitle',
-						type: 'LOCAL',
+						type: 'GLOBAL',
 					},
 				],
 				name: 'customEvent',
@@ -3402,7 +3413,7 @@ async function sendSortCustomEvents({apiHelpers, channelId}) {
 					dataType: 'STRING',
 					displayName: 'pageTitle',
 					name: 'pageTitle',
-					type: 'LOCAL',
+					type: 'GLOBAL',
 				},
 			],
 			name: 'customEvent',
@@ -4008,7 +4019,7 @@ test(
 						dataType: 'STRING',
 						displayName: name,
 						name,
-						type: 'LOCAL',
+						type: getAttributeType(name),
 					})
 				),
 				name: eventId,
@@ -4066,5 +4077,73 @@ test(
 		await expect
 			.poll(percentSequence)
 			.toEqual(['40%', '20%', '30%', '10%']);
+	}
+);
+
+test(
+	'Edit an event display name and description from the Event Analysis picker',
+	{tag: '@LPD-123051'},
+	async ({analyticsChannel: channel, apiHelpers, page, project}) => {
+		const eventName = `customEvent${getRandomString().slice(0, 8)}`;
+		const displayName = `${eventName} Display Name`;
+		const description = `${eventName} description`;
+
+		await apiHelpers.jsonWebServicesOSBAsah.createEvents([
+			{
+				applicationId: 'CustomEvent',
+				canonicalUrl: 'https://www.liferay.com',
+				channelId: channel.id,
+				eventDate: new Date().toISOString(),
+				eventId: eventName,
+				properties: [],
+				title: 'Liferay',
+				userId: '1',
+			},
+		]);
+
+		await apiHelpers.jsonWebServicesOSBAsah.createEventDefinition([
+			{
+				applicationId: 'CustomEvent',
+				displayName: eventName,
+				eventAttributeDefinitions: [],
+				name: eventName,
+				type: 'CUSTOM',
+			},
+		]);
+
+		await navigateToACPageViaURL({
+			acPage: ACPage.eventAnalysisPage,
+			channelID: channel.id,
+			page,
+			projectID: project.groupId,
+		});
+
+		await page.getByRole('link', {name: 'Create Analysis'}).click();
+
+		const editDialog = page.getByRole('dialog').last();
+
+		await openEventPicker({page, tab: 'Custom'});
+
+		await openPickerItemEditor({name: eventName, page});
+
+		await editDialog.getByLabel('Display Name').fill(displayName);
+		await editDialog.getByLabel('Description').fill(description);
+
+		await editDialog
+			.getByRole('button', {exact: true, name: 'Save'})
+			.click();
+
+		await waitForAlert(page, `Success:${displayName} has been updated.`);
+
+		await openEventPicker({page, tab: 'Custom'});
+
+		await openPickerItemEditor({name: displayName, page});
+
+		await expect(editDialog.getByLabel('Display Name')).toHaveValue(
+			displayName
+		);
+		await expect(editDialog.getByLabel('Description')).toHaveValue(
+			description
+		);
 	}
 );

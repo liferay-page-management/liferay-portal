@@ -12,9 +12,13 @@ import com.liferay.document.library.kernel.model.DLVersionNumberIncrease;
 import com.liferay.document.library.kernel.service.DLAppLocalService;
 import com.liferay.document.library.kernel.service.DLFileEntryLocalService;
 import com.liferay.document.library.kernel.service.DLFolderLocalService;
+import com.liferay.exportimport.constants.ExportImportConstants;
 import com.liferay.exportimport.kernel.lar.ExportImportThreadLocal;
+import com.liferay.exportimport.kernel.lar.PortletDataContext;
+import com.liferay.exportimport.vulcan.batch.engine.ExportImportVulcanBatchEngineTaskItemDelegate;
 import com.liferay.fragment.constants.FragmentActionKeys;
 import com.liferay.fragment.constants.FragmentConstants;
+import com.liferay.fragment.constants.FragmentPortletKeys;
 import com.liferay.fragment.model.FragmentCollection;
 import com.liferay.fragment.service.FragmentCollectionLocalService;
 import com.liferay.fragment.service.FragmentCollectionService;
@@ -31,7 +35,10 @@ import com.liferay.headless.admin.fragment.resource.v1_0.ResourceFileResource;
 import com.liferay.headless.admin.site.dto.v1_0.util.URLUtil;
 import com.liferay.headless.common.spi.util.GroupUtil;
 import com.liferay.petra.function.UnsafeConsumer;
+import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.language.Language;
+import com.liferay.portal.kernel.log.Log;
+import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.UserConstants;
 import com.liferay.portal.kernel.repository.model.FileEntry;
 import com.liferay.portal.kernel.repository.model.Folder;
@@ -47,6 +54,7 @@ import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.Base64;
 import com.liferay.portal.kernel.util.GetterUtil;
+import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.MimeTypes;
 import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.util.Validator;
@@ -61,9 +69,13 @@ import com.liferay.portal.vulcan.util.SearchUtil;
 import jakarta.ws.rs.core.MultivaluedMap;
 
 import java.io.IOException;
+import java.io.Serializable;
 
 import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.function.Function;
 
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
@@ -74,9 +86,12 @@ import org.osgi.service.component.annotations.ServiceScope;
  */
 @Component(
 	properties = "OSGI-INF/liferay/rest/v1_0/resource-file.properties",
+	property = "export.import.vulcan.batch.engine.task.item.delegate=true",
 	scope = ServiceScope.PROTOTYPE, service = ResourceFileResource.class
 )
-public class ResourceFileResourceImpl extends BaseResourceFileResourceImpl {
+public class ResourceFileResourceImpl
+	extends BaseResourceFileResourceImpl
+	implements ExportImportVulcanBatchEngineTaskItemDelegate<ResourceFile> {
 
 	@Override
 	public void deleteSiteResourceFile(
@@ -99,6 +114,78 @@ public class ResourceFileResourceImpl extends BaseResourceFileResourceImpl {
 	@Override
 	public EntityModel getEntityModel(MultivaluedMap multivaluedMap) {
 		return _entityModel;
+	}
+
+	@Override
+	public ExportImportDescriptor<DLFileEntry> getExportImportDescriptor() {
+		return new ExportImportDescriptor<>() {
+
+			@Override
+			public Function<DLFileEntry, Boolean> getApplicableModelFunction() {
+				return dlFileEntry -> _isResourceDLFileEntry(dlFileEntry);
+			}
+
+			@Override
+			public String getKey() {
+				return ResourceFile.class.getName();
+			}
+
+			@Override
+			public String getLabelLanguageKey() {
+				return "resource-files";
+			}
+
+			@Override
+			public Class<DLFileEntry> getModelClass() {
+				return DLFileEntry.class;
+			}
+
+			@Override
+			public List<String> getNestedFields() {
+				return List.of("fragmentSet", "resourceFolder");
+			}
+
+			@Override
+			public Map<String, Serializable> getParameters(
+				PortletDataContext portletDataContext) {
+
+				return HashMapBuilder.<String, Serializable>put(
+					"filter",
+					() -> {
+						if (ExportImportThreadLocal.isStagingInProcess() ||
+							Validator.isNull(
+								portletDataContext.
+									getExportImportProcessId())) {
+
+							return null;
+						}
+
+						return "marketplace ne true";
+					}
+				).build();
+			}
+
+			@Override
+			public String getPortletId() {
+				return FragmentPortletKeys.FRAGMENT;
+			}
+
+			@Override
+			public Scope getScope() {
+				return Scope.SITE;
+			}
+
+			@Override
+			public String getSectionKey() {
+				return ExportImportConstants.SECTION_KEY_DESIGN;
+			}
+
+			@Override
+			public boolean isStagingSupported() {
+				return true;
+			}
+
+		};
 	}
 
 	@Override
@@ -484,6 +571,28 @@ public class ResourceFileResourceImpl extends BaseResourceFileResourceImpl {
 			FragmentActionKeys.MANAGE_FRAGMENT_ENTRIES);
 	}
 
+	private boolean _isResourceDLFileEntry(DLFileEntry dlFileEntry) {
+		try {
+			FragmentCollection fragmentCollection =
+				FragmentCollectionUtil.getFragmentCollection(
+					_dlFolderLocalService.fetchDLFolder(
+						dlFileEntry.getFolderId()));
+
+			if (fragmentCollection != null) {
+				return true;
+			}
+
+			return false;
+		}
+		catch (PortalException portalException) {
+			if (_log.isDebugEnabled()) {
+				_log.debug(portalException);
+			}
+
+			return false;
+		}
+	}
+
 	private byte[] _toByteArray(FileURLReference fileURLReference)
 		throws Exception {
 
@@ -521,6 +630,9 @@ public class ResourceFileResourceImpl extends BaseResourceFileResourceImpl {
 				contextUser),
 			fileEntry);
 	}
+
+	private static final Log _log = LogFactoryUtil.getLog(
+		ResourceFileResourceImpl.class);
 
 	private static final EntityModel _entityModel =
 		new ResourceFileEntityModel();

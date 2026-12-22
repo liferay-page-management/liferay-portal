@@ -6,7 +6,8 @@
 package com.liferay.portal.search.elasticsearch9.internal.upgrade.registry;
 
 import com.liferay.portal.configuration.persistence.upgrade.ConfigurationUpgradeStepFactory;
-import com.liferay.portal.search.elasticsearch9.internal.upgrade.v1_0_0.ElasticsearchConfigurationUpgradeProcess;
+import com.liferay.portal.search.elasticsearch9.internal.upgrade.v1_0_0.Elasticsearch7ConfigurationUpgradeProcess;
+import com.liferay.portal.search.elasticsearch9.internal.upgrade.v1_1_0.Elasticsearch8ConfigurationUpgradeProcess;
 import com.liferay.portal.upgrade.registry.UpgradeStepRegistrator;
 
 import org.osgi.service.cm.ConfigurationAdmin;
@@ -26,8 +27,13 @@ public class ElasticsearchUpgradeStepRegistrator
 
 		registry.register(
 			"0.0.1", "1.0.0",
-			new ElasticsearchConfigurationUpgradeProcess(
+			new Elasticsearch7ConfigurationUpgradeProcess(
 				_configurationAdmin, _configurationUpgradeStepFactory));
+
+		registry.register(
+			"1.0.0", "1.1.0",
+			new Elasticsearch8ConfigurationUpgradeProcess(
+				_configurationUpgradeStepFactory));
 	}
 
 	@Reference

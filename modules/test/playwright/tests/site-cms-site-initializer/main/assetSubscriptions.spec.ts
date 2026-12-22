@@ -42,6 +42,45 @@ async function toggleSubscription(page: Page, title: string) {
 }
 
 test(
+	'Can subscribe to and unsubscribe from a content in the actions menu',
+	{tag: '@LPD-120942'},
+	async ({apiHelpers, assetsPage, page}) => {
+		const title = `Content ${getRandomString()}`;
+
+		await apiHelpers.objectEntry.postObjectEntry(
+			{
+				objectEntryFolderExternalReferenceCode: 'L_CONTENTS',
+				title,
+			},
+			'cms/basic-web-contents',
+			'Default'
+		);
+
+		await assetsPage.gotoContents();
+
+		await assetsPage.execItemAction({
+			action: 'Subscribe',
+			filter: title,
+		});
+
+		await waitForAlert(
+			page,
+			`Success:You have successfully subscribed to ${title}.`
+		);
+
+		await assetsPage.execItemAction({
+			action: 'Unsubscribe',
+			filter: title,
+		});
+
+		await waitForAlert(
+			page,
+			`Success:You have successfully unsubscribed from ${title}.`
+		);
+	}
+);
+
+test(
 	'Can subscribe to and unsubscribe from a content in the info panel',
 	{tag: '@LPD-120619'},
 	async ({apiHelpers, assetsPage, page}) => {
@@ -148,5 +187,108 @@ test(
 		await expect(
 			page.getByRole('button', {exact: true, name: 'Unsubscribe'})
 		).toBeVisible();
+	}
+);
+
+test(
+	'Can subscribe to and unsubscribe from a folder',
+	{tag: '@LPD-117491'},
+	async ({apiHelpers, assetsPage, page}) => {
+		const parentFolderTitle = getRandomString();
+
+		const parentFolder =
+			await apiHelpers.objectFolder.createObjectEntryFolder({
+				parentObjectEntryFolderExternalReferenceCode: 'L_FILES',
+				scopeKey: 'Default',
+				title: parentFolderTitle,
+			});
+
+		const childFolderTitle = getRandomString();
+
+		await apiHelpers.objectFolder.createObjectEntryFolder({
+			parentObjectEntryFolderExternalReferenceCode:
+				parentFolder.externalReferenceCode,
+			scopeKey: 'Default',
+			title: childFolderTitle,
+		});
+
+		await test.step('Subscribe to the parent folder from its actions menu', async () => {
+			await assetsPage.gotoFiles();
+
+			await assetsPage.execCardItemAction({
+				action: 'Subscribe',
+				filter: parentFolderTitle,
+			});
+
+			await waitForAlert(
+				page,
+				`Success:You have successfully subscribed to ${parentFolderTitle}.`
+			);
+
+			await assetsPage
+				.getCardItem(parentFolderTitle)
+				.getByLabel(`${parentFolderTitle} Actions`)
+				.click();
+
+			await expect(
+				page.getByRole('menuitem', {exact: true, name: 'Unsubscribe'})
+			).toBeEnabled();
+
+			await expect(
+				page.getByRole('menuitem', {exact: true, name: 'Subscribe'})
+			).toBeHidden();
+
+			await page.keyboard.press('Escape');
+		});
+
+		await test.step('The child folder cannot be unsubscribed from while the parent folder is subscribed', async () => {
+			await assetsPage.gotoFolder(
+				String(parentFolder.id),
+				parentFolderTitle
+			);
+
+			await assetsPage.changeVisualizationMode('Table');
+
+			await page
+				.getByRole('button', {name: `${childFolderTitle} Actions`})
+				.click();
+
+			await expect(
+				page.getByRole('menuitem', {exact: true, name: 'Unsubscribe'})
+			).toBeDisabled();
+
+			await page
+				.getByRole('menuitem', {exact: true, name: 'Show Details'})
+				.click();
+
+			await expect(
+				page.getByRole('button', {exact: true, name: 'Unsubscribe'})
+			).toBeDisabled();
+		});
+
+		await test.step('Unsubscribe from the parent folder in the info panel', async () => {
+			await assetsPage.gotoFiles();
+
+			await page
+				.getByRole('button', {name: `${parentFolderTitle} Actions`})
+				.click();
+
+			await page
+				.getByRole('menuitem', {exact: true, name: 'Show Details'})
+				.click();
+
+			await page
+				.getByRole('button', {exact: true, name: 'Unsubscribe'})
+				.click();
+
+			await waitForAlert(
+				page,
+				`Success:You have successfully unsubscribed from ${parentFolderTitle}.`
+			);
+
+			await expect(
+				page.getByRole('button', {exact: true, name: 'Subscribe'})
+			).toBeEnabled();
+		});
 	}
 );

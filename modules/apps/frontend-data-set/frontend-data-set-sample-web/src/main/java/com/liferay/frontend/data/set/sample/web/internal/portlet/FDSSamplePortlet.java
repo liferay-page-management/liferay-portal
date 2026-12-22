@@ -156,7 +156,11 @@ public class FDSSamplePortlet extends MVCPortlet {
 					ObjectFieldUtil.createObjectField(
 						ObjectFieldConstants.BUSINESS_TYPE_TEXT,
 						ObjectFieldConstants.DB_TYPE_STRING, true, false, null,
-						"Size", "size", false)),
+						"Size", "size", false),
+					ObjectFieldUtil.createObjectField(
+						ObjectFieldConstants.BUSINESS_TYPE_INTEGER,
+						ObjectFieldConstants.DB_TYPE_INTEGER, true, false, null,
+						"Position", "position", false)),
 				Collections.emptyList(), new ServiceContext());
 
 		objectDefinition =
@@ -189,6 +193,8 @@ public class FDSSamplePortlet extends MVCPortlet {
 					"description", "This is a description for sample " + i + "."
 				).put(
 					"imageURL", "/image/company_logo"
+				).put(
+					"position", 100 - i
 				).put(
 					"size", sizes[i % 6]
 				).put(

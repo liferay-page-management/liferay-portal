@@ -52,9 +52,9 @@ type FormValues = {
 const ChannelName: ChannelNameFn = ({data, hrefFormatter}) => (
 	<td className="table-cell-expand" key={data.id}>
 		<div className="table-title text-truncate">
-			<a href={hrefFormatter(data)}>
+			<ClayLink href={hrefFormatter(data)}>
 				<TextTruncate title={data.name} />
-			</a>
+			</ClayLink>
 		</div>
 	</td>
 );
@@ -86,7 +86,16 @@ const ChannelList: React.FC<IChannelListProps> = ({
 
 	const {selectedItems, selectionDispatch} = useSelectionContext();
 
-	const {delta, orderIOMap, page, query} = useQueryPagination({
+	const {
+		delta,
+		onDeltaChange,
+		onOrderIOMapChange,
+		onPageChange,
+		onQueryChange,
+		orderIOMap,
+		page,
+		query,
+	} = useQueryPagination({
 		initialOrderIOMap: createOrderIOMap(CREATE_TIME),
 	});
 
@@ -397,6 +406,10 @@ const ChannelList: React.FC<IChannelListProps> = ({
 								)}
 							/>
 						}
+						onDeltaChange={onDeltaChange}
+						onOrderIOMapChange={onOrderIOMapChange}
+						onPageChange={onPageChange}
+						onQueryChange={onQueryChange}
 						orderIOMap={orderIOMap}
 						page={page}
 						query={query}

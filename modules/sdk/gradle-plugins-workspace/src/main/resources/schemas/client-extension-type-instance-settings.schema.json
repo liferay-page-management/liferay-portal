@@ -341,6 +341,10 @@
 				"publicKey": {
 					"type": "string"
 				},
+				"sdkVersion": {
+					"default": "latest",
+					"type": "string"
+				},
 				"siteReportingGrouping": {
 					"type": "string"
 				},
@@ -743,6 +747,27 @@
 					"description": "Set the API key used to authenticate the purge requests sent to the selected CDN provider.",
 					"title": "API Key",
 					"type": "string"
+				},
+				"cacheControlMaxAge": {
+					"default": 300,
+					"description": "Set the number of seconds the CDN can cache a guest page that every guest can share. Set it to 0 to not send the header.",
+					"min": 0,
+					"title": "Cache Control Max Age",
+					"type": "number"
+				},
+				"cacheControlStaleIfError": {
+					"default": 86400,
+					"description": "Set the number of seconds the CDN can keep serving a stale guest page when the portal fails to answer. Set it to 0 to leave the directive out.",
+					"min": 0,
+					"title": "Cache Control Stale If Error",
+					"type": "number"
+				},
+				"cacheControlStaleWhileRevalidate": {
+					"default": 86400,
+					"description": "Set the number of seconds the CDN can serve a stale guest page while it fetches a fresh copy. Set it to 0 to leave the directive out.",
+					"min": 0,
+					"title": "Cache Control Stale While Revalidate",
+					"type": "number"
 				},
 				"coalesceWindow": {
 					"default": 2000,

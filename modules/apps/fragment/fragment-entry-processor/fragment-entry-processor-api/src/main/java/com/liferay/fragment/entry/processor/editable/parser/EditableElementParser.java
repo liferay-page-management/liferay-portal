@@ -6,7 +6,9 @@
 package com.liferay.fragment.entry.processor.editable.parser;
 
 import com.liferay.fragment.exception.FragmentEntryContentException;
+import com.liferay.fragment.processor.FragmentEntryProcessorContext;
 import com.liferay.petra.string.StringPool;
+import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.json.JSONFactoryUtil;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.util.GetterUtil;
@@ -58,6 +60,14 @@ public interface EditableElementParser {
 		Element element, String value, JSONObject configJSONObject) {
 
 		replace(element, value);
+	}
+
+	public default void replace(
+			Element element, String value, JSONObject configJSONObject,
+			FragmentEntryProcessorContext fragmentEntryProcessorContext)
+		throws PortalException {
+
+		replace(element, value, configJSONObject);
 	}
 
 	/**

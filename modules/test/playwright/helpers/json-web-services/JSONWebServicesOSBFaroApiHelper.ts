@@ -6,6 +6,17 @@
 import {faroConfig} from '../../tests/osb-faro-web/main/faro.config';
 import {ApiHelpers} from '../ApiHelpers';
 
+export type AccountLifecycle = {
+	externalReferenceCode: string;
+	id: string;
+};
+
+type AccountLifecycleStage = {
+	conditionValue: string;
+	field: string;
+	name: string;
+};
+
 type Channel = {
 	id: string;
 	name: string;
@@ -38,6 +49,15 @@ type ApiToken = {
 	token: string;
 };
 
+type ConnectorType = 'demandbase' | 'hubspot';
+
+type DataSource = {
+	id: string;
+	name: string;
+	provider: {type: string};
+	state: string;
+};
+
 const _authorization = `Basic ${btoa(
 	`${faroConfig.user.login}:${faroConfig.user.password}`
 )}`;
@@ -57,6 +77,73 @@ export class JSONWebServicesOSBFaroApiHelper {
 			true,
 			await this.apiHelpers.getJSONWebServicesHeaders()
 		);
+	}
+
+	async createAccountLifecycle({
+		channelId,
+		groupId,
+		name,
+		stages,
+	}: {
+		channelId: string;
+		groupId: string;
+		name: string;
+		stages: AccountLifecycleStage[];
+	}): Promise<AccountLifecycle> {
+		const formdata = new FormData();
+
+		formdata.append(
+			'accountLifecycle',
+			JSON.stringify({
+				accountLifecycleStages: stages.map(
+					({conditionValue, field, name: stageName}, index) => ({
+						accountLifecycleStageRule: {
+							filterMetadata: JSON.stringify({
+								conditions: [
+									{
+										conditionValue,
+										field,
+										fieldDataCategory: 'Text',
+										fieldDataType: 'STRING',
+										operator: 'is',
+									},
+								],
+								matchLogic: 'all',
+							}),
+							filterString: `(${field} eq '${conditionValue}')`,
+							name: `${name} Stage ${stageName} Criteria`,
+						},
+						description: `${stageName} description`,
+						maxDuration: 90,
+						name: stageName,
+						position: index + 1,
+					})
+				),
+				description: 'Lifecycle description',
+				name,
+			})
+		);
+
+		const header = new Headers();
+
+		header.append('Authorization', _authorization);
+
+		const response = await fetch(
+			`${faroConfig.environment.baseUrl}${this.basePath}/contacts/${groupId}/account-lifecycle?channelId=${channelId}`,
+			{
+				body: formdata,
+				headers: header,
+				method: 'POST',
+			}
+		);
+
+		if (!response.ok) {
+			throw new Error(
+				`createAccountLifecycle failed: ${response.status} ${await response.text()}`
+			);
+		}
+
+		return response.json();
 	}
 
 	async createChannel(name: string, groupId: string): Promise<Channel> {
@@ -250,6 +337,31 @@ export class JSONWebServicesOSBFaroApiHelper {
 		return items[0];
 	}
 
+	async deleteAccountLifecycles(
+		channelId: string,
+		groupId: string
+	): Promise<void> {
+		const header = new Headers();
+
+		header.append('Authorization', _authorization);
+
+		const response = await fetch(
+			`${faroConfig.environment.baseUrl}${this.basePath}/contacts/${groupId}/account-lifecycle?channelId=${channelId}&page=1&pageSize=100`,
+			{headers: header}
+		);
+
+		const {items} = await response.json();
+
+		await Promise.all(
+			(items as AccountLifecycle[]).map(({id}) =>
+				fetch(
+					`${faroConfig.environment.baseUrl}${this.basePath}/contacts/${groupId}/account-lifecycle/${id}`,
+					{headers: header, method: 'DELETE'}
+				)
+			)
+		);
+	}
+
 	async deleteChannel(ids: string, groupId: string): Promise<Response> {
 		const formdata = new FormData();
 
@@ -322,9 +434,40 @@ export class JSONWebServicesOSBFaroApiHelper {
 		});
 	}
 
-	async fetchApiToken(groupId: string, expiresIn: number): Promise<ApiToken> {
+	async fetchApiToken(
+		groupId: string,
+		expiresIn?: number,
+		type?: ConnectorType
+	): Promise<ApiToken> {
+		const urlSearchParams = new URLSearchParams();
+
+		if (expiresIn) {
+			urlSearchParams.append('expiresIn', String(expiresIn));
+		}
+
+		if (type) {
+			urlSearchParams.append('type', type);
+		}
+
 		return this.apiHelpers.post(
-			`${faroConfig.environment.baseUrl}${this.basePath}/main/${groupId}/oauth2/tokens/new?expiresIn=${expiresIn}`,
+			`${faroConfig.environment.baseUrl}${this.basePath}/main/${groupId}/oauth2/tokens/new?${urlSearchParams.toString()}`,
+			{
+				headers: await this.apiHelpers.getJSONWebServicesHeaders(),
+			}
+		);
+	}
+
+	async getApiTokens(groupId: string): Promise<ApiToken[]> {
+		return this.apiHelpers.get(
+			`${faroConfig.environment.baseUrl}${this.basePath}/main/${groupId}/oauth2/tokens`,
+			true,
+			await this.apiHelpers.getJSONWebServicesHeaders()
+		);
+	}
+
+	async revokeApiToken(groupId: string, token: string) {
+		return this.apiHelpers.post(
+			`${faroConfig.environment.baseUrl}${this.basePath}/main/${groupId}/oauth2/tokens/${token}/revoke`,
 			{
 				headers: await this.apiHelpers.getJSONWebServicesHeaders(),
 			}
@@ -351,5 +494,125 @@ export class JSONWebServicesOSBFaroApiHelper {
 		}
 
 		return response.text();
+	}
+
+	async getDataSources(groupId: string): Promise<DataSource[]> {
+		const urlSearchParams = new URLSearchParams({
+			cur: '1',
+			delta: '100',
+			orderByFields: JSON.stringify([
+				{fieldName: 'name', orderBy: 'asc', system: true},
+			]),
+			query: '',
+		});
+
+		const {items} = await this.apiHelpers.get(
+			`${faroConfig.environment.baseUrl}${this.basePath}/contacts/${groupId}/data_source?${urlSearchParams.toString()}`,
+			true,
+			await this.apiHelpers.getJSONWebServicesHeaders()
+		);
+
+		return items;
+	}
+
+	async createConnectorDataSource({
+		groupId,
+		name,
+		token,
+		type,
+	}: {
+		groupId: string;
+		name: string;
+		token: string;
+		type: ConnectorType;
+	}): Promise<DataSource> {
+		const formdata = new FormData();
+
+		formdata.append(
+			'credentials',
+			JSON.stringify({
+				privateKey: token,
+				publicKey: '',
+				type: 'Token Authentication',
+			})
+		);
+		formdata.append('name', name);
+
+		return this._postDataSource(groupId, type, formdata);
+	}
+
+	async createSalesforceDataSource({
+		enableAllAccounts,
+		groupId,
+		name,
+	}: {
+		enableAllAccounts: boolean;
+		groupId: string;
+		name: string;
+	}): Promise<DataSource> {
+		const formdata = new FormData();
+
+		formdata.append(
+			'accountsConfiguration',
+			JSON.stringify({enableAllAccounts})
+		);
+		formdata.append(
+			'contactsConfiguration',
+			JSON.stringify({enableAllContacts: false, enableAllLeads: false})
+		);
+		formdata.append(
+			'credentials',
+			JSON.stringify({
+				privateKey: 'test',
+				publicKey: '',
+				type: 'Token Authentication',
+			})
+		);
+		formdata.append('name', name);
+		formdata.append('status', 'ACTIVE');
+		formdata.append('url', 'https://example.my.salesforce.com');
+
+		return this._postDataSource(groupId, 'salesforce', formdata);
+	}
+
+	async deleteDataSource(id: string, groupId: string): Promise<Response> {
+		const header = new Headers();
+
+		header.append('Authorization', _authorization);
+
+		return fetch(
+			`${faroConfig.environment.baseUrl}${this.basePath}/contacts/${groupId}/data_source/${id}`,
+			{
+				headers: header,
+				method: 'DELETE',
+			}
+		);
+	}
+
+	private async _postDataSource(
+		groupId: string,
+		type: string,
+		formdata: FormData
+	): Promise<DataSource> {
+		const header = new Headers();
+
+		header.append('Authorization', _authorization);
+
+		const response = await fetch(
+			`${faroConfig.environment.baseUrl}${this.basePath}/contacts/${groupId}/data_source/${type}`,
+			{
+				body: formdata,
+				headers: header,
+				method: 'POST',
+			}
+		);
+
+		if (!response.ok) {
+			throw new Error(
+				`Creating a ${type} data source failed: ${response.status} ${await response.text()}`
+			);
+		}
+
+		return response.json();
 	}
 }

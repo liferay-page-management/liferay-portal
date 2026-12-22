@@ -14,7 +14,10 @@ import {
 import {InputLocalized} from 'frontend-js-components-web';
 import React, {useEffect, useMemo, useState} from 'react';
 
-import {defaultLanguageId} from '../../../utils/constants';
+import {
+	AI_HUB_AGENT_OBJECT_ACTION_EXECUTOR_KEY,
+	defaultLanguageId,
+} from '../../../utils/constants';
 import {DisabledGroovyScriptAlert} from '../../DisabledGroovyScriptAlert';
 import {ActionError} from '../ObjectActionContainer';
 import {ActionContainer} from './ActionContainer/ActionContainer';
@@ -23,6 +26,7 @@ import {ConditionContainer} from './ConditionContainer';
 import './ActionBuilder.scss';
 
 interface ActionBuilderProps {
+	aiHubAgentDefinitions: AIHubAgentDefinition[];
 	companyAdmin: boolean;
 	disableGroovyAction: boolean;
 	errors: ActionError;
@@ -44,6 +48,7 @@ interface ActionBuilderProps {
 export interface WarningStates {
 	mandatoryRelationships: boolean;
 	requiredFields: boolean;
+	requiredInputs: boolean;
 }
 
 const triggerKeys = [
@@ -59,6 +64,7 @@ const triggerKeys = [
 ];
 
 export default function ActionBuilder({
+	aiHubAgentDefinitions,
 	companyAdmin,
 	disableGroovyAction,
 	errors,
@@ -86,22 +92,26 @@ export default function ActionBuilder({
 	const [warningAlerts, setWarningAlerts] = useState<WarningStates>({
 		mandatoryRelationships: false,
 		requiredFields: false,
+		requiredInputs: false,
 	});
 
-	const [currentObjectDefinitionFields, setCurrentObjectDefinitionFields] =
-		useState<ObjectField[]>([]);
+	// Fields of the object whose entry this action adds or updates.
+
+	const [targetObjectFields, setTargetObjectFields] = useState<ObjectField[]>(
+		[]
+	);
 
 	const [errorAlert, setErrorAlert] = useState(false);
 
-	const objectFieldsMap = useMemo(() => {
+	const targetObjectFieldsMap = useMemo(() => {
 		const fields = new Map<string, ObjectField>();
 
-		currentObjectDefinitionFields.forEach((field) => {
+		targetObjectFields.forEach((field) => {
 			fields.set(field.name, field);
 		});
 
 		return fields;
-	}, [currentObjectDefinitionFields]);
+	}, [targetObjectFields]);
 
 	const showConditionContainer = values.objectActionTriggerKey
 		? triggerKeys.includes(values.objectActionTriggerKey)
@@ -112,7 +122,7 @@ export default function ActionBuilder({
 
 		const requiredFields = predefinedValues
 			? predefinedValues.filter(
-					({name}) => objectFieldsMap.get(name)?.required
+					({name}) => targetObjectFieldsMap.get(name)?.required
 				)
 			: [];
 
@@ -126,9 +136,23 @@ export default function ActionBuilder({
 		}));
 	}, [
 		values.parameters?.predefinedValues,
-		objectFieldsMap,
+		targetObjectFieldsMap,
 		setWarningAlerts,
 	]);
+
+	// Display a warning alert when any AI Hub agent input is empty.
+
+	useEffect(() => {
+		setWarningAlerts((previousWarnings) => ({
+			...previousWarnings,
+			requiredInputs:
+				values.objectActionExecutorKey ===
+					AI_HUB_AGENT_OBJECT_ACTION_EXECUTOR_KEY &&
+				!!values.parameters?.predefinedValues?.some(({value}) =>
+					invalidateRequired(value)
+				),
+		}));
+	}, [values.objectActionExecutorKey, values.parameters?.predefinedValues]);
 
 	const closeWarningAlert = (warning: string) => {
 		setWarningAlerts((previousWarnings) => ({
@@ -146,7 +170,7 @@ export default function ActionBuilder({
 
 		const requiredFields = predefinedValues
 			? predefinedValues.filter(
-					({name}) => objectFieldsMap.get(name)?.required
+					({name}) => targetObjectFieldsMap.get(name)?.required
 				)
 			: [];
 
@@ -160,7 +184,7 @@ export default function ActionBuilder({
 		}));
 	}, [
 		values.parameters?.predefinedValues,
-		objectFieldsMap,
+		targetObjectFieldsMap,
 		setWarningAlerts,
 	]);
 
@@ -333,6 +357,19 @@ export default function ActionBuilder({
 				</ClayAlert>
 			)}
 
+			{warningAlerts.requiredInputs && (
+				<ClayAlert
+					className="lfr-objects__side-panel-content-container"
+					displayType="warning"
+					onClose={() => closeWarningAlert('requiredInputs')}
+					title={`${Liferay.Language.get('warning')}:`}
+				>
+					{Liferay.Language.get(
+						'required-agent-inputs-must-be-filled'
+					)}
+				</ClayAlert>
+			)}
+
 			{warningAlerts.mandatoryRelationships && (
 				<ClayAlert
 					className="lfr-objects__side-panel-content-container"
@@ -346,8 +383,8 @@ export default function ActionBuilder({
 				</ClayAlert>
 			)}
 			<ActionContainer
+				aiHubAgentDefinitions={aiHubAgentDefinitions}
 				companyAdmin={companyAdmin}
-				currentObjectDefinitionFields={currentObjectDefinitionFields}
 				disableGroovyAction={disableGroovyAction}
 				errors={errors}
 				hasUserNotificationHandler={hasUserNotificationHandler}
@@ -361,13 +398,12 @@ export default function ActionBuilder({
 				objectDefinitionsRelationshipsURL={
 					objectDefinitionsRelationshipsURL
 				}
-				objectFieldsMap={objectFieldsMap}
-				setCurrentObjectDefinitionFields={
-					setCurrentObjectDefinitionFields
-				}
+				setTargetObjectFields={setTargetObjectFields}
 				setValues={setValues}
 				setWarningAlerts={setWarningAlerts}
 				systemObject={systemObject}
+				targetObjectFields={targetObjectFields}
+				targetObjectFieldsMap={targetObjectFieldsMap}
 				validateExpressionURL={validateExpressionURL}
 				values={values}
 			/>

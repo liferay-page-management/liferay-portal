@@ -534,6 +534,15 @@
 			</linearGradient>
 		</defs>
 	</symbol>
+	<symbol fill="none" id="comments" viewBox="0 0 128 79">
+		<path d="M94.8831 63.49C87.6644 72.919 76.2924 79 63.5001 79C48.2831 79 35.0758 70.3952 28.4785 57.7859L65.0002 48L55.6282 13.0233L29.0607 20.142C35.8329 8.1196 48.7183 0 63.5001 0C79.6443 0 93.5263 9.68523 99.6529 23.5623L83.5449 17.3608L69.5416 53.7338L94.8831 63.49Z" fill="var(--c-empty-state-primary-l3, #f0f5ff)" />
+		<path d="M106.701 33.3163L88.4477 27.6095C86.3175 26.9435 85.367 29.9837 87.4972 30.6497L105.751 36.3566C107.575 36.9269 108.829 33.9814 106.701 33.3163Z" fill="var(--c-empty-state-primary-l0, #5791ff)" />
+		<path d="M85.5961 36.7304L97.7652 40.5349C99.8925 41.2 98.6389 44.1455 96.8147 43.5752L84.6456 39.7706C82.5154 39.1046 83.4659 36.0644 85.5961 36.7304Z" fill="var(--c-empty-state-primary-l0, #5791ff)" />
+		<path clip-rule="evenodd" d="M81.6019 12.1191L124.194 25.4352C126.018 26.0055 126.856 27.6024 126.286 29.4265L116.78 59.8299C116.21 61.6542 114.612 62.4895 112.787 61.9191L86.6249 53.7397L79.8365 57.2911C77.041 58.7533 74.569 55.9779 75.3295 53.5456L76.28 50.5054L70.1954 48.6031C68.3712 48.0328 67.5333 46.4359 68.1037 44.6115L77.6091 14.2082C78.1794 12.384 79.7777 11.5488 81.6019 12.1191ZM75.1388 43.4736L111.646 54.8873L119.25 30.5647L82.7431 19.1509L75.1388 43.4736Z" fill="var(--c-empty-state-primary-l0, #5791ff)" fill-rule="evenodd" />
+		<path d="M20.5347 29.1484L38.7884 23.4415C40.9186 22.7755 41.8691 25.8157 39.7389 26.4817L21.4852 32.1886C19.661 32.7589 18.4075 29.8134 20.5347 29.1484Z" fill="var(--c-empty-state-primary-l0, #5791ff)" />
+		<path d="M41.64 32.5624L29.4708 36.367C27.3436 37.032 28.5972 39.9775 30.4213 39.4072L42.5905 35.6026C44.7207 34.9366 43.7702 31.8964 41.64 32.5624Z" fill="var(--c-empty-state-primary-l0, #5791ff)" />
+		<path clip-rule="evenodd" d="M45.6342 7.95115L3.04229 21.2672C1.21811 21.8375 0.380198 23.4344 0.950514 25.2586L10.4559 55.6619C11.0262 57.4863 12.6245 58.3215 14.4487 57.7512L40.6112 49.5717L47.3995 53.1231C50.1951 54.5853 52.667 51.81 51.9066 49.3777L50.9561 46.3374L57.0407 44.4351C58.8648 43.8648 59.7028 42.2679 59.1324 40.4436L49.627 10.0402C49.0567 8.21606 47.4584 7.38083 45.6342 7.95115ZM52.0973 39.3056L15.5899 50.7194L7.98564 26.3967L44.493 14.983L52.0973 39.3056Z" fill="var(--c-empty-state-primary-l0, #5791ff)" fill-rule="evenodd" />
+	</symbol>
 	<symbol fill="none" id="connectors" viewBox="0 0 256 256">
 		<g>
 			<circle cx="128.5" cy="127.5" fill="url(#connectors-paint0_linear_2322_4693)" r="70" />
@@ -981,6 +990,89 @@
 			</linearGradient>
 		</defs>
 	</symbol>
+	<symbol fill="none" id="page-element" viewBox="0 0 120 120">
+		<circle cx="60" cy="60" fill="var(--c-empty-state-primary-l3, #f0f5ff)" r="60" />
+		<circle cx="108.696" cy="60.696" fill="var(--c-empty-state-primary-l1, #80acff)" r=".696" />
+		<circle cx="7.696" cy="71.696" fill="var(--c-empty-state-primary-l1, #80acff)" r=".696" />
+		<circle cx="30.696" cy="97.696" fill="var(--c-empty-state-primary-l1, #80acff)" r=".696" />
+		<circle cx="10.696" cy="37.696" fill="var(--c-empty-state-primary-l1, #80acff)" r=".696" />
+		<circle cx="112.696" cy="76.696" fill="var(--c-empty-state-primary-l1, #80acff)" r=".696" />
+		<circle cx="78.696" cy="100.696" fill="var(--c-empty-state-primary-l1, #80acff)" r=".696" />
+		<circle cx="64.696" cy="113.696" fill="var(--c-empty-state-primary-l1, #80acff)" r=".696" />
+		<circle cx="33.696" cy="16.696" fill="var(--c-empty-state-primary-l1, #80acff)" r=".696" />
+		<circle cx="52.696" cy="20.696" fill="var(--c-empty-state-primary-l1, #80acff)" r=".696" />
+		<circle cx="82.696" cy="19.696" fill="var(--c-empty-state-primary-l1, #80acff)" r=".696" />
+		<path clip-rule="evenodd" d="M66.786 7.464a.464.464 0 1 0-.929 0v.465a.929.929 0 0 1-.928.928h-.465a.464.464 0 0 0 0 .929h.465c.513 0 .928.416.928.928v.464a.464.464 0 1 0 .929 0v-.464c0-.512.415-.928.928-.928h.465a.464.464 0 0 0 0-.929h-.465a.929.929 0 0 1-.928-.928v-.465ZM91.786 99.464a.464.464 0 0 0-.929 0v.465a.928.928 0 0 1-.928.928h-.465a.465.465 0 0 0 0 .929h.465c.513 0 .928.416.928.928v.464a.465.465 0 1 0 .929 0v-.464c0-.512.415-.928.928-.928h.464a.464.464 0 0 0 0-.929h-.464a.928.928 0 0 1-.928-.928v-.465ZM46.786 107.464a.464.464 0 0 0-.929 0v.465a.928.928 0 0 1-.928.928h-.465a.465.465 0 0 0 0 .929h.465c.513 0 .928.416.928.928v.464a.465.465 0 1 0 .929 0v-.464c0-.512.415-.928.928-.928h.464a.464.464 0 0 0 0-.929h-.464a.928.928 0 0 1-.928-.928v-.465ZM111.786 44.464a.464.464 0 0 0-.929 0v.465a.928.928 0 0 1-.928.928h-.464a.464.464 0 1 0 0 .929h.464c.513 0 .928.416.928.928v.464a.465.465 0 0 0 .929 0v-.464c0-.512.415-.928.928-.928h.465a.464.464 0 0 0 0-.929h-.465a.929.929 0 0 1-.928-.928v-.465ZM8.786 53.464a.464.464 0 0 0-.929 0v.465a.929.929 0 0 1-.928.928h-.465a.464.464 0 0 0 0 .929h.465c.513 0 .928.416.928.928v.464a.464.464 0 0 0 .929 0v-.464c0-.512.415-.928.928-.928h.464a.464.464 0 1 0 0-.929h-.464a.928.928 0 0 1-.928-.928v-.465Z" fill="var(--c-empty-state-primary-l0, #5791ff)" fill-rule="evenodd" />
+		<rect fill="var(--c-empty-state-white, #fff)" height="64" rx="6" width="88" x="16" y="27" />
+		<path clip-rule="evenodd" d="M98 30H22a3 3 0 0 0-3 3v52a3 3 0 0 0 3 3h76a3 3 0 0 0 3-3V33a3 3 0 0 0-3-3Zm-76-3a6 6 0 0 0-6 6v52a6 6 0 0 0 6 6h76a6 6 0 0 0 6-6V33a6 6 0 0 0-6-6H22Z" fill="var(--c-empty-state-primary, #0b5fff)" fill-rule="evenodd" />
+		<rect fill="var(--c-empty-state-white, #fff)" height="2.01" rx="1.005" stroke="var(--c-empty-state-primary, #0b5fff)" stroke-width="2.01" width="24.984" x="48.005" y="96.995" />
+		<rect fill="var(--c-empty-state-primary-l2, #b3cdff)" height="76" rx="3.394" transform="rotate(-90 22 47)" width="14" x="22" y="47" />
+		<rect fill="var(--c-empty-state-primary-l2, #b3cdff)" height="76" rx="3.327" transform="rotate(-90 22 85)" width="14" x="22" y="85" />
+		<rect fill="var(--c-empty-state-primary-l1, #80acff)" height="36" rx="3.327" transform="rotate(-90 22 68)" width="18" x="22" y="68" />
+		<rect fill="var(--c-empty-state-primary-l2, #b3cdff)" height="37" rx="2" transform="rotate(-90 61 54)" width="4" x="61" y="54" />
+		<rect fill="var(--c-empty-state-primary-l2, #b3cdff)" height="37" rx="2" transform="rotate(-90 61 61)" width="4" x="61" y="61" />
+		<rect fill="var(--c-empty-state-primary-l2, #b3cdff)" height="37" rx="2" transform="rotate(-90 61 68)" width="4" x="61" y="68" />
+		<mask height="12" id="page-element-a" maskUnits="userSpaceOnUse" style="mask-type:alpha" width="10" x="38" y="58">
+			<path d="M40.54 69.242a.655.655 0 0 1-1.188-.32l-.91-10.206a.655.655 0 0 1 1.046-.584l8.048 6.029c.489.366.256 1.144-.353 1.18l-3.75.226a.655.655 0 0 0-.497.276l-2.396 3.398Z" fill="var(--c-empty-state-primary, #0b5fff)" />
+		</mask>
+		<g mask="url(#page-element-a)">
+			<path d="M37 58h11.52v11.52H37z" fill="var(--c-empty-state-primary, #0b5fff)" />
+		</g>
+		<circle cx="60" cy="60" fill="var(--c-empty-state-primary-l3, #f0f5ff)" r="60" />
+		<circle cx="108.75" cy="60.75" fill="var(--c-empty-state-primary-l1, #80acff)" r=".75" />
+		<circle cx="11.75" cy="74.75" fill="var(--c-empty-state-primary-l1, #80acff)" r=".75" />
+		<circle cx="27.75" cy="92.75" fill="var(--c-empty-state-primary-l1, #80acff)" r=".75" />
+		<circle cx="10.75" cy="37.75" fill="var(--c-empty-state-primary-l1, #80acff)" r=".75" />
+		<circle cx="112.75" cy="76.75" fill="var(--c-empty-state-primary-l1, #80acff)" r=".75" />
+		<circle cx="92.75" cy="92.75" fill="var(--c-empty-state-primary-l1, #80acff)" r=".75" />
+		<circle cx="60.75" cy="113.75" fill="var(--c-empty-state-primary-l1, #80acff)" r=".75" />
+		<circle cx="31.75" cy="13.75" fill="var(--c-empty-state-primary-l1, #80acff)" r=".75" />
+		<circle cx="52.75" cy="18.75" fill="var(--c-empty-state-primary-l1, #80acff)" r=".75" />
+		<circle cx="84.75" cy="15.75" fill="var(--c-empty-state-primary-l1, #80acff)" r=".75" />
+		<path clip-rule="evenodd" d="M66.4 7.4a.4.4 0 0 0-.8 0v.4a.8.8 0 0 1-.8.8h-.4a.4.4 0 0 0 0 .8h.4a.8.8 0 0 1 .8.8v.4a.4.4 0 0 0 .8 0v-.4a.8.8 0 0 1 .8-.8h.4a.4.4 0 0 0 0-.8h-.4a.8.8 0 0 1-.8-.8v-.4ZM83.4 103.4a.4.4 0 1 0-.8 0v.4a.8.8 0 0 1-.8.8h-.4a.4.4 0 1 0 0 .8h.4a.8.8 0 0 1 .8.8v.4a.4.4 0 1 0 .8 0v-.4a.8.8 0 0 1 .8-.8h.4a.4.4 0 1 0 0-.8h-.4a.8.8 0 0 1-.8-.8v-.4ZM41.4 100.4a.4.4 0 1 0-.8 0v.4a.8.8 0 0 1-.8.8h-.4a.4.4 0 1 0 0 .8h.4a.8.8 0 0 1 .8.8v.4a.4.4 0 1 0 .8 0v-.4a.8.8 0 0 1 .8-.8h.4a.4.4 0 1 0 0-.8h-.4a.8.8 0 0 1-.8-.8v-.4ZM109.4 41.4a.4.4 0 1 0-.8 0v.4a.8.8 0 0 1-.8.8h-.4a.4.4 0 1 0 0 .8h.4a.8.8 0 0 1 .8.8v.4a.4.4 0 1 0 .8 0v-.4a.8.8 0 0 1 .8-.8h.4a.4.4 0 1 0 0-.8h-.4a.8.8 0 0 1-.8-.8v-.4ZM12.4 54.4a.4.4 0 0 0-.8 0v.4a.8.8 0 0 1-.8.8h-.4a.4.4 0 0 0 0 .8h.4a.8.8 0 0 1 .8.8v.4a.4.4 0 0 0 .8 0v-.4a.8.8 0 0 1 .8-.8h.4a.4.4 0 0 0 0-.8h-.4a.8.8 0 0 1-.8-.8v-.4Z" fill="var(--c-empty-state-primary-l0, #5791ff)" fill-rule="evenodd" />
+		<path clip-rule="evenodd" d="M50 91a2 2 0 1 0 0 4h20a2 2 0 1 0 0-4H50Z" fill="var(--c-empty-state-primary, #0b5fff)" fill-rule="evenodd" />
+		<path d="M20 32a8 8 0 0 1 8-8h64a8 8 0 0 1 8 8v44a8 8 0 0 1-8 8H28a8 8 0 0 1-8-8V32Z" fill="var(--c-empty-state-white, #fff)" />
+		<path clip-rule="evenodd" d="M92 27H28a5 5 0 0 0-5 5v44a5 5 0 0 0 5 5h64a5 5 0 0 0 5-5V32a5 5 0 0 0-5-5Zm-64-3a8 8 0 0 0-8 8v44a8 8 0 0 0 8 8h64a8 8 0 0 0 8-8V32a8 8 0 0 0-8-8H28Z" fill="var(--c-empty-state-primary, #0b5fff)" fill-rule="evenodd" />
+		<rect fill="var(--c-empty-state-primary-l2, #b3cdff)" height="66" rx="4" transform="rotate(-90 27 45)" width="14" x="27" y="45" />
+		<rect fill="var(--c-empty-state-primary-l2, #b3cdff)" height="66" rx="4" transform="rotate(-90 27 77)" width="8" x="27" y="77" />
+		<rect fill="var(--c-empty-state-primary-l1, #80acff)" height="31" rx="4" transform="rotate(-90 27 66)" width="18" x="27" y="66" />
+		<rect fill="var(--c-empty-state-primary-l2, #b3cdff)" height="32" rx="2" transform="rotate(-90 61 52)" width="4" x="61" y="52" />
+		<rect fill="var(--c-empty-state-primary-l2, #b3cdff)" height="32" rx="2" transform="rotate(-90 61 59)" width="4" x="61" y="59" />
+		<rect fill="var(--c-empty-state-primary-l2, #b3cdff)" height="32" rx="2" transform="rotate(-90 61 66)" width="4" x="61" y="66" />
+		<mask height="12" id="page-element-b" maskUnits="userSpaceOnUse" style="mask-type:alpha" width="10" x="39" y="56">
+			<path d="M41.54 67.242a.655.655 0 0 1-1.188-.32l-.91-10.206a.655.655 0 0 1 1.046-.584l8.048 6.029c.489.366.256 1.143-.353 1.18l-3.75.225a.655.655 0 0 0-.497.277l-2.396 3.398Z" fill="var(--c-empty-state-primary, #0b5fff)" />
+		</mask>
+		<g mask="url(#page-element-b)">
+			<path d="M38 56h11.52v11.52H38z" fill="var(--c-empty-state-primary, #0b5fff)" />
+		</g>
+		<circle cx="60" cy="60" fill="var(--c-empty-state-primary-l3, #f0f5ff)" r="60" />
+		<circle cx="108.75" cy="60.75" fill="var(--c-empty-state-primary-l1, #80acff)" r=".75" />
+		<circle cx="11.75" cy="74.75" fill="var(--c-empty-state-primary-l1, #80acff)" r=".75" />
+		<circle cx="27.75" cy="92.75" fill="var(--c-empty-state-primary-l1, #80acff)" r=".75" />
+		<circle cx="10.75" cy="37.75" fill="var(--c-empty-state-primary-l1, #80acff)" r=".75" />
+		<circle cx="112.75" cy="76.75" fill="var(--c-empty-state-primary-l1, #80acff)" r=".75" />
+		<circle cx="92.75" cy="92.75" fill="var(--c-empty-state-primary-l1, #80acff)" r=".75" />
+		<circle cx="60.75" cy="113.75" fill="var(--c-empty-state-primary-l1, #80acff)" r=".75" />
+		<circle cx="31.75" cy="13.75" fill="var(--c-empty-state-primary-l1, #80acff)" r=".75" />
+		<circle cx="52.75" cy="18.75" fill="var(--c-empty-state-primary-l1, #80acff)" r=".75" />
+		<circle cx="84.75" cy="15.75" fill="var(--c-empty-state-primary-l1, #80acff)" r=".75" />
+		<path clip-rule="evenodd" d="M66.4 7.4a.4.4 0 0 0-.8 0v.4a.8.8 0 0 1-.8.8h-.4a.4.4 0 0 0 0 .8h.4a.8.8 0 0 1 .8.8v.4a.4.4 0 0 0 .8 0v-.4a.8.8 0 0 1 .8-.8h.4a.4.4 0 0 0 0-.8h-.4a.8.8 0 0 1-.8-.8v-.4ZM83.4 103.4a.4.4 0 1 0-.8 0v.4a.8.8 0 0 1-.8.8h-.4a.4.4 0 1 0 0 .8h.4a.8.8 0 0 1 .8.8v.4a.4.4 0 1 0 .8 0v-.4a.8.8 0 0 1 .8-.8h.4a.4.4 0 1 0 0-.8h-.4a.8.8 0 0 1-.8-.8v-.4ZM41.4 100.4a.4.4 0 1 0-.8 0v.4a.8.8 0 0 1-.8.8h-.4a.4.4 0 1 0 0 .8h.4a.8.8 0 0 1 .8.8v.4a.4.4 0 1 0 .8 0v-.4a.8.8 0 0 1 .8-.8h.4a.4.4 0 1 0 0-.8h-.4a.8.8 0 0 1-.8-.8v-.4ZM109.4 41.4a.4.4 0 1 0-.8 0v.4a.8.8 0 0 1-.8.8h-.4a.4.4 0 1 0 0 .8h.4a.8.8 0 0 1 .8.8v.4a.4.4 0 1 0 .8 0v-.4a.8.8 0 0 1 .8-.8h.4a.4.4 0 1 0 0-.8h-.4a.8.8 0 0 1-.8-.8v-.4ZM12.4 54.4a.4.4 0 0 0-.8 0v.4a.8.8 0 0 1-.8.8h-.4a.4.4 0 0 0 0 .8h.4a.8.8 0 0 1 .8.8v.4a.4.4 0 0 0 .8 0v-.4a.8.8 0 0 1 .8-.8h.4a.4.4 0 0 0 0-.8h-.4a.8.8 0 0 1-.8-.8v-.4Z" fill="var(--c-empty-state-primary-l0, #5791ff)" fill-rule="evenodd" />
+		<path clip-rule="evenodd" d="M50 91a2 2 0 1 0 0 4h20a2 2 0 1 0 0-4H50Z" fill="var(--c-empty-state-primary, #0b5fff)" fill-rule="evenodd" />
+		<path d="M20 32a8 8 0 0 1 8-8h64a8 8 0 0 1 8 8v44a8 8 0 0 1-8 8H28a8 8 0 0 1-8-8V32Z" fill="var(--c-empty-state-white, #fff)" />
+		<path clip-rule="evenodd" d="M92 27H28a5 5 0 0 0-5 5v44a5 5 0 0 0 5 5h64a5 5 0 0 0 5-5V32a5 5 0 0 0-5-5Zm-64-3a8 8 0 0 0-8 8v44a8 8 0 0 0 8 8h64a8 8 0 0 0 8-8V32a8 8 0 0 0-8-8H28Z" fill="var(--c-empty-state-primary, #0b5fff)" fill-rule="evenodd" />
+		<rect fill="var(--c-empty-state-primary-l2, #b3cdff)" height="66" rx="4" transform="rotate(-90 27 41)" width="10" x="27" y="41" />
+		<rect fill="var(--c-empty-state-primary-l2, #b3cdff)" height="66" rx="4" transform="rotate(-90 27 77)" width="10" x="27" y="77" />
+		<rect fill="var(--c-empty-state-primary-l1, #80acff)" height="31" rx="4" transform="rotate(-90 27 63)" width="18" x="27" y="63" />
+		<rect fill="var(--c-empty-state-primary-l2, #b3cdff)" height="32" rx="2" transform="rotate(-90 61 49)" width="4" x="61" y="49" />
+		<rect fill="var(--c-empty-state-primary-l2, #b3cdff)" height="32" rx="2" transform="rotate(-90 61 56)" width="4" x="61" y="56" />
+		<rect fill="var(--c-empty-state-primary-l2, #b3cdff)" height="32" rx="2" transform="rotate(-90 61 63)" width="4" x="61" y="63" />
+		<mask height="12" id="page-element-c" maskUnits="userSpaceOnUse" style="mask-type:alpha" width="10" x="39" y="54">
+			<path d="M41.54 65.242a.655.655 0 0 1-1.188-.32l-.91-10.206a.655.655 0 0 1 1.046-.584l8.048 6.029c.489.366.256 1.143-.353 1.18l-3.75.225a.655.655 0 0 0-.497.277l-2.396 3.398Z" fill="var(--c-empty-state-primary, #0b5fff)" />
+		</mask>
+		<g mask="url(#page-element-c)">
+			<path d="M38 54h11.52v11.52H38z" fill="var(--c-empty-state-primary, #0b5fff)" />
+		</g>
+	</symbol>
 	<symbol fill="none" id="pagebuilder" viewBox="0 0 256 256">
 		<style>
 			@keyframes pagebuilder-es04-float {from { transform: translateY(-3px); } to { transform: translateY(3px); }}
@@ -1039,6 +1131,35 @@
 				<stop stop-color="var(--c-empty-state-primary-l3, #f0f5ff)" />
 				<stop offset="1" stop-color="var(--c-empty-state-primary-l3, #f0f5ff)" stop-opacity="0.5" />
 			</linearGradient>
+		</defs>
+	</symbol>
+	<symbol fill="none" id="picklist-options" viewBox="0 0 262 168">
+		<rect fill="var(--c-empty-state-primary-l3, #f0f5ff)" height="114.457" rx="4.18584" width="196.212" x="65.7883" y="53.1406" />
+		<rect fill="var(--c-empty-state-white, #fff)" height="2.04387" width="196.212" x="65.7883" y="79.71" />
+		<rect fill="var(--c-empty-state-primary-l2, #b3cdff)" height="4.08775" width="110.369" x="82.1392" y="65.4033" />
+		<rect fill="var(--c-empty-state-white, #fff)" height="2.04387" width="196.212" x="65.7883" y="108.325" />
+		<rect fill="var(--c-empty-state-primary-l2, #b3cdff)" height="4.08775" width="55.1846" x="82.1392" y="94.0181" />
+		<rect fill="var(--c-empty-state-white, #fff)" height="2.04387" width="196.212" x="65.7883" y="136.939" />
+		<rect fill="var(--c-empty-state-primary-l2, #b3cdff)" height="4.08775" width="143.071" x="82.1392" y="122.632" />
+		<rect fill="var(--c-empty-state-primary-l2, #b3cdff)" height="4.08775" width="24.5265" x="82.1392" y="151.247" />
+		<g filter="url(#picklist-options-filter0_d_417_8740)">
+			<rect fill="var(--c-empty-state-white, #fff)" height="36.7897" rx="4.18584" width="200.3" x="12" y="16.3506" />
+			<rect height="36.7897" rx="4.18584" stroke="var(--c-empty-state-primary, #0b5fff)" stroke-opacity="0.4" stroke-width="6.27877" width="200.3" x="12" y="16.3506" />
+		</g>
+		<rect fill="var(--c-empty-state-white, #fff)" height="35.7433" rx="3.66261" stroke="var(--c-empty-state-primary, #0b5fff)" stroke-width="1.04646" width="199.253" x="12.5232" y="16.8738" />
+		<rect fill="var(--c-empty-state-primary-l1, #80acff)" height="4.08775" width="114.457" x="24.2634" y="32.7017" />
+		<rect fill="var(--c-empty-state-primary, #0b5fff)" height="6.13162" width="104.238" x="12" />
+		<path d="M188.034 32.5012L193.274 37.9665C193.622 38.3266 194.187 38.3266 194.535 37.9665L199.775 32.5012C200.334 31.9161 199.936 30.9131 199.145 30.9131H188.664C187.873 30.9195 187.475 31.9161 188.034 32.5012V32.5012Z" fill="var(--c-empty-state-primary-l1, #80acff)" />
+		<defs>
+			<filter color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse" height="59.8117" id="picklist-options-filter0_d_417_8740" width="223.322" x="0.488906" y="9.02558">
+				<feFlood flood-opacity="0" result="BackgroundImageFix" />
+				<feColorMatrix in="SourceAlpha" result="hardAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" />
+				<feOffset dy="4.18584" />
+				<feGaussianBlur stdDeviation="4.18584" />
+				<feColorMatrix type="matrix" values="0 0 0 0 0.152941 0 0 0 0 0.156863 0 0 0 0 0.2 0 0 0 0.12 0" />
+				<feBlend in2="BackgroundImageFix" mode="normal" result="effect1_dropShadow_417_8740" />
+				<feBlend in="SourceGraphic" in2="effect1_dropShadow_417_8740" mode="normal" result="shape" />
+			</filter>
 		</defs>
 	</symbol>
 	<symbol fill="none" id="products" viewBox="0 0 256 256">

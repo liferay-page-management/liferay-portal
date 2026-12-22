@@ -75,28 +75,6 @@ public class PortalGitWorkingDirectory extends GitWorkingDirectory {
 		return archiveFile;
 	}
 
-	public File createBasePortalCache(String fileName) {
-		GitUtil.ExecutionResult executionResult = executeBashCommands(
-			3, GitUtil.MILLIS_RETRY_DELAY, 1000 * 60 * 30,
-			JenkinsResultsParserUtil.combine(
-				"zip --quiet --recurse-paths --symlinks ", fileName,
-				" $(git ls-files --directory --exclude-standard ",
-				"--no-empty-directory --others)",
-				" $(git ls-files --directory --exclude-standard --ignored ",
-				"--no-empty-directory --others)",
-				" --exclude 'working.dir.*.properties'"));
-
-		if (executionResult.getExitValue() != 0) {
-			throw new GitWorkingDirectoryRuntimeException(
-				this,
-				JenkinsResultsParserUtil.combine(
-					"Unable to create the base portal cache ", fileName, "\n",
-					executionResult.getStandardError()));
-		}
-
-		return new File(getWorkingDirectory(), fileName);
-	}
-
 	public File createYarnCache(String fileName) {
 		setUpYarn();
 
@@ -150,50 +128,6 @@ public class PortalGitWorkingDirectory extends GitWorkingDirectory {
 	public String getMajorPortalVersion() {
 		return JenkinsResultsParserUtil.getProperty(
 			getReleaseProperties(), "lp.version.major");
-	}
-
-	@Override
-	public List<File> getModifiedFilesList(
-		boolean checkUnstagedFiles, List<PathMatcher> excludesPathMatchers,
-		List<PathMatcher> includesPathMatchers) {
-
-		List<File> modifiedFiles = super.getModifiedFilesList(
-			checkUnstagedFiles, excludesPathMatchers, includesPathMatchers);
-
-		if (_publicPortalGitWorkingDirectory == null) {
-			return modifiedFiles;
-		}
-
-		List<File> publicModifiedFiles = new ArrayList<>();
-		File publicWorkingDirectory =
-			_publicPortalGitWorkingDirectory.getWorkingDirectory();
-
-		for (File publicModifiedFile :
-				_publicPortalGitWorkingDirectory.getModifiedFilesList(
-					checkUnstagedFiles, null, null)) {
-
-			publicModifiedFiles.add(
-				new File(
-					getWorkingDirectory(),
-					JenkinsResultsParserUtil.getPathRelativeTo(
-						publicModifiedFile, publicWorkingDirectory)));
-		}
-
-		modifiedFiles = new ArrayList<>(modifiedFiles);
-
-		for (File publicModifiedFile :
-				JenkinsResultsParserUtil.getIncludedFiles(
-					excludesPathMatchers, includesPathMatchers,
-					publicModifiedFiles)) {
-
-			if (modifiedFiles.contains(publicModifiedFile)) {
-				continue;
-			}
-
-			modifiedFiles.add(publicModifiedFile);
-		}
-
-		return modifiedFiles;
 	}
 
 	public List<File> getModifiedModuleDirsList() throws IOException {
@@ -521,18 +455,6 @@ public class PortalGitWorkingDirectory extends GitWorkingDirectory {
 			testPropertiesFile);
 
 		return _testProperties;
-	}
-
-	public boolean isPrivate() {
-		String upstreamBranchName = getUpstreamBranchName();
-
-		return upstreamBranchName.endsWith("-private");
-	}
-
-	public void setPublicPortalGitWorkingDirectory(
-		PortalGitWorkingDirectory publicPortalGitWorkingDirectory) {
-
-		_publicPortalGitWorkingDirectory = publicPortalGitWorkingDirectory;
 	}
 
 	public synchronized void setUpYarn() {
@@ -1011,7 +933,6 @@ public class PortalGitWorkingDirectory extends GitWorkingDirectory {
 	private Properties _appServerProperties;
 	private List<File> _jsUnitFiles;
 	private List<File> _modifiedModuleDirs;
-	private PortalGitWorkingDirectory _publicPortalGitWorkingDirectory;
 	private Properties _releaseProperties;
 	private boolean _setUpYarn;
 	private Properties _testProperties;

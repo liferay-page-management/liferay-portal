@@ -59,6 +59,7 @@ export interface Config {
 
 	changeMasterLayoutURL: string;
 	changeStyleBookEntryURL: string;
+	cmsBackURL: string | null;
 	codeEditorSidebarPanels: Array<{
 		items: Array<{
 			content: string;
@@ -179,6 +180,7 @@ export interface Config {
 	getFragmentEntryInputURL: string;
 	getIframeContentCssURL: string;
 	getIframeContentURL: string;
+	getImageDescriptionFieldsURL: string;
 	getInfoItemActionErrorMessageURL: string;
 	getInfoItemFieldValueURL: string;
 	getInfoItemOneToManyRelationshipsURL: string;

@@ -23,6 +23,7 @@ export enum ACPage {
 	eventAnalysisPage = 'event-analysis',
 	eventAttributesPage = 'definitions/event-attributes/global',
 	individualPage = 'contacts/individuals',
+	lifecyclePage = 'lifecycle',
 	segmentPage = 'contacts/segments',
 	sitePage = 'sites',
 	propertiesPage = 'properties',
@@ -79,15 +80,17 @@ export async function navigateToACPageViaURL({
 	acPage,
 	channelID,
 	page,
+	path = '',
 	projectID,
 }: {
 	acPage: ACPage;
 	channelID: string;
 	page: Page;
+	path?: string;
 	projectID: string;
 }) {
 	await page.goto(
-		`${faroConfig.environment.baseUrl}/workspace/${projectID}/${channelID}/${acPage}`
+		`${faroConfig.environment.baseUrl}/workspace/${projectID}/${channelID}/${acPage}${path}`
 	);
 }
 
@@ -104,6 +107,22 @@ export async function navigateToACIndividualProfileViaURL({
 }) {
 	await page.goto(
 		`${faroConfig.environment.baseUrl}/workspace/${projectID}/${channelID}/contacts/individuals/known-individuals/${individualId}`
+	);
+}
+
+export async function navigateToACSegmentViaURL({
+	channelID,
+	page,
+	projectID,
+	segmentId,
+}: {
+	channelID: string;
+	page: Page;
+	projectID: string;
+	segmentId: string;
+}) {
+	await page.goto(
+		`${faroConfig.environment.baseUrl}/workspace/${projectID}/${channelID}/${ACPage.segmentPage}/${segmentId}`
 	);
 }
 
@@ -141,5 +160,19 @@ export async function navigateToACSettingsViaURL({
 }) {
 	await page.goto(
 		`${faroConfig.environment.baseUrl}/workspace/${projectID}/settings/${acPage}`
+	);
+}
+
+export async function navigateToACPropertyViaURL({
+	channelID,
+	page,
+	projectID,
+}: {
+	channelID: string;
+	page: Page;
+	projectID: string;
+}) {
+	await page.goto(
+		`${faroConfig.environment.baseUrl}/workspace/${projectID}/settings/properties/${channelID}`
 	);
 }

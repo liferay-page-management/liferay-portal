@@ -252,6 +252,15 @@ public class TestrayAttachmentRecorder {
 
 			File portalDir = new File(portalDirPath);
 
+			if (portalBaseBranchName.equals("master")) {
+				portalDir = new File(
+					JenkinsResultsParserUtil.getBaseGitRepositoryDir(),
+					JenkinsResultsParserUtil.getGitDirectoryName(
+						JenkinsResultsParserUtil.getPortalRepositoryName(
+							portalBaseBranchName),
+						portalBaseBranchName));
+			}
+
 			if (!portalDir.exists()) {
 				System.out.println(
 					"Unable to record portal attachments from missing " +
@@ -833,7 +842,22 @@ public class TestrayAttachmentRecorder {
 					playwrightTestDir, "test-results");
 
 				if (playwrightTestResultsDir.exists()) {
-					_copyToRecordedFilesBuildDir(playwrightTestResultsDir);
+					try {
+						JenkinsResultsParserUtil.copy(
+							playwrightTestResultsDir,
+							new File(
+								_getRecordedFilesBuildDir(),
+								playwrightTestResultsDir.getName()),
+							null,
+							JenkinsResultsParserUtil.toPathMatchers(
+								null,
+								JenkinsResultsParserUtil.combine(
+									"**", File.separator,
+									".playwright-artifacts-*")));
+					}
+					catch (IOException ioException) {
+						throw new RuntimeException(ioException);
+					}
 				}
 
 				return;

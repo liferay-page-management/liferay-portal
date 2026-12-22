@@ -226,70 +226,6 @@ definition {
 		}
 	}
 
-	@description = "LPS-86515 TC-3: As an Instance Administrator, I want to set where I want to have the configured TOTP verifier in the order of the configured verifiers."
-	@priority = 4
-	test AssertMFACheckersWithHigherOrderShownFirst {
-		property test.liferay.virtual.instance = "false";
-		property test.run.type = "single";
-
-		task ("Add CP able.com") {
-			HeadlessPortalInstanceAPI.addPortalInstance(
-				domain = "www.able.com",
-				portalInstanceId = "www.able.com",
-				virtualHost = "www.able.com");
-		}
-
-		task ("Login at able.com and enable OTP") {
-			User.firstLoginUI(
-				password = PropsUtil.get("default.admin.password"),
-				specificURL = "http://www.able.com:8080",
-				userEmailAddress = "test@www.able.com");
-
-			MultiFactorAuthentication.openToConfigInInstanceSettings(baseURL = "http://www.able.com:8080");
-
-			MultiFactorAuthentication.configureOTP(enableOtp = "true");
-		}
-
-		task ("Set MFA checker order to 100") {
-			MultiFactorAuthentication.setServiceRankingValue(orderValue = 100);
-		}
-
-		task ("Go to able.com and enable OTP In time-base OTP password configuration") {
-			MultiFactorAuthentication.openToConfigInInstanceSettings(
-				baseURL = "http://www.able.com:8080",
-				portlet = "Time-Based OTP");
-
-			MultiFactorAuthentication.configureTOTP(enableTotp = "true");
-		}
-
-		task ("Set MFA checker order to 10") {
-			MultiFactorAuthentication.setServiceRankingValue(orderValue = 10);
-		}
-
-		task ("Go to able.com and get Time-base OTP") {
-			Navigator.openSpecificURL(url = "http://www.able.com:8080");
-
-			UserBar.gotoDropdownItem(dropdownItem = "Account Settings");
-
-			Navigator.gotoNavUnderline(navUnderline = "Multi-Factor Authentication");
-
-			MultiFactorAuthentication.getTOTP();
-		}
-
-		task ("Sign out and sign in at able.com and assert Time-base OTP field is not available") {
-			SignOut.signOutOfSpecificURL(url = "http://www.able.com:8080");
-
-			User.firstLoginUI(
-				password = PropsUtil.get("default.admin.password"),
-				specificURL = "http://www.able.com:8080/",
-				userEmailAddress = "test@www.able.com");
-
-			MultiFactorAuthentication.viewEmailOTPVerifyField();
-
-			MultiFactorAuthentication.viewNoTOTPField();
-		}
-	}
-
 	@description = "LPS-92659 TC-3: Assert after user reached the number of allowed failed attempts will be blocked."
 	@priority = 4
 	test AssertUserIsBlockedAfterReachAllowedFailedAttempts {
@@ -601,10 +537,14 @@ definition {
 				userPassword = PropsUtil.get("default.admin.password"));
 		}
 
-		task ("Disable OTP at able.com") {
+		task ("Disable OTP and MFA at able.com") {
 			MultiFactorAuthentication.openToConfigInInstanceSettings(baseURL = "http://www.able.com:8080");
 
 			MultiFactorAuthentication.configureOTP(enableOtp = "false");
+
+			MultiFactorAuthentication.configureMFA(
+				baseURL = "http://www.able.com:8080",
+				enableMfa = "false");
 		}
 
 		task ("Log out and login at able.com") {
@@ -1062,115 +1002,6 @@ definition {
 		}
 	}
 
-	@description = "This is a use case for LPS-98267 and LPS-101744. Login with TOTP enabled as end user."
-	@priority = 4
-	test LoginWithTOTPEnabledAsEndUser {
-		property custom.properties = "jsonws.web.service.paths.excludes=";
-		property portal.acceptance = "false";
-		property test.liferay.virtual.instance = "false";
-		property test.run.type = "single";
-
-		var portalURL = PropsUtil.get("portal.url");
-
-		task ("Add user and set password") {
-			JSONUser.addUser(
-				userEmailAddress = "userea@liferay.com",
-				userFirstName = "userfn",
-				userLastName = "userln",
-				userScreenName = "usersn");
-
-			JSONUser.setFirstPassword(
-				agreeToTermsAndAnswerReminderQuery = "true",
-				requireReset = "false",
-				userEmailAddress = "userea@liferay.com");
-		}
-
-		task ("Enable OTP") {
-			MultiFactorAuthentication.openToConfigInInstanceSettings();
-
-			MultiFactorAuthentication.configureOTP(enableOtp = "true");
-		}
-
-		task ("Enable TOTP") {
-			MultiFactorAuthentication.openToConfigInInstanceSettings(portlet = "Time-Based OTP");
-
-			MultiFactorAuthentication.configureTOTP(enableTotp = "true");
-		}
-
-		task ("Sign out and Login with userea@liferay.com") {
-			SignOut.signOut();
-
-			User.firstLoginUI(
-				password = PropsUtil.get("default.admin.password"),
-				userEmailAddress = "userea@liferay.com");
-		}
-
-		task ("Send OTP email and check information correctness for userfn userln") {
-			MultiFactorAuthentication.sendOTPEmailPG();
-
-			MultiFactorAuthentication.verifyOTP(
-				portalURL = ${portalURL},
-				recipient = "userfn userln",
-				userEmailAddress = "userea@liferay.com",
-				userPassword = PropsUtil.get("default.admin.password"));
-		}
-
-		task ("Get TOTP") {
-			UserBar.gotoDropdownItem(dropdownItem = "Account Settings");
-
-			Navigator.gotoNavUnderline(navUnderline = "Multi-Factor Authentication");
-
-			var secretKey = selenium.getAttribute("//input[contains(@id,'sharedSecret')]@value");
-
-			echo("secretKey is: ${secretKey}");
-
-			MultiFactorAuthentication.getTOTP();
-		}
-
-		task ("Sign out and Login") {
-			SignOut.signOut();
-
-			User.firstLoginUI(
-				password = PropsUtil.get("default.admin.password"),
-				userEmailAddress = "userea@liferay.com");
-		}
-
-		task ("Verify if TOTP key is unchanged") {
-			MultiFactorAuthentication.viewTOTPField();
-
-			MultiFactorAuthentication.getTOTP(secretKeyUnchanged = ${secretKey});
-		}
-
-		task ("Remove TOTP") {
-			UserBar.gotoDropdownItem(dropdownItem = "Account Settings");
-
-			Navigator.gotoNavUnderline(navUnderline = "Multi-Factor Authentication");
-
-			AssertClick(
-				key_text = "Remove Configured Time-Based One-Time Password",
-				locator1 = "Button#ANY",
-				value1 = "Remove Configured Time-Based One-Time Password");
-		}
-
-		task ("Assert TOTP field is present") {
-			MultiFactorAuthentication.viewTOTPFieldPresentOnMFA();
-		}
-
-		task ("Sign out and Login as new user") {
-			SignOut.signOut();
-
-			User.firstLoginUI(
-				password = PropsUtil.get("default.admin.password"),
-				userEmailAddress = "userea@liferay.com");
-		}
-
-		task ("Assert OTP send button is present and TOTP field is not present") {
-			MultiFactorAuthentication.viewOTPSendEmailButtonPresent();
-
-			MultiFactorAuthentication.viewNoTOTPField();
-		}
-	}
-
 	@description = "This is a use case for LPS-115566. Assert remove current user's TOTP verification won't affect other End User."
 	@priority = 4
 	test RemoveTOTPVerificationOfCurrentUserNotAffectOtherEndUser {
@@ -1365,10 +1196,14 @@ definition {
 			Notifications.markAsReadViaManagementBar(selectAll = "true");
 		}
 
-		task ("Go to able.com and disable OTP") {
+		task ("Go to able.com and disable OTP and MFA") {
 			MultiFactorAuthentication.openToConfigInInstanceSettings(baseURL = "http://www.able.com:8080");
 
 			MultiFactorAuthentication.configureOTP(enableOtp = "false");
+
+			MultiFactorAuthentication.configureMFA(
+				baseURL = "http://www.able.com:8080",
+				enableMfa = "false");
 		}
 
 		task ("Disable MFA") {

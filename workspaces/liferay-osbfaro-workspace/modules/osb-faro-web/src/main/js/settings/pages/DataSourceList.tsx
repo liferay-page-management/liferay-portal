@@ -22,6 +22,7 @@ import {
 } from 'shared/util/pagination';
 import {DataSource} from 'shared/util/records';
 import {DataSourceStates, DataSourceTypes, Sizes} from 'shared/util/constants';
+import {fetchWorkspaceFeatures} from 'shared/api/connector';
 import {formatDateToTimeZone, getCustomDateFormat} from 'shared/util/date';
 import {fromJS} from 'immutable';
 import {get} from 'lodash';
@@ -61,9 +62,9 @@ export const DataSourceName: React.FC<IDataSourceNameProps> = ({
 			) ? (
 				<span className="text-truncate">{data.name}</span>
 			) : (
-				<a className="text-truncate" href={hrefFormatter(data)}>
+				<ClayLink className="text-truncate" href={hrefFormatter(data)}>
 					{data.name}
-				</a>
+				</ClayLink>
 			)}
 		</div>
 	</td>
@@ -116,12 +117,12 @@ const getAlertMessage = (
 			),
 			[
 				<b key="NAME">{name}</b>,
-				<a
+				<ClayLink
 					href={setUriQueryValues({id}, dataSourceURL)}
 					key="REAUTHORIZE"
 				>
 					{Liferay.Language.get('reauthorize').toLowerCase()}
-				</a>,
+				</ClayLink>,
 			],
 			false
 		);
@@ -250,6 +251,11 @@ const DataSourceList: React.FC<IDataSourceListProps> = ({className}) => {
 		},
 	});
 
+	const {data: features} = useRequest({
+		dataSourceFn: fetchWorkspaceFeatures,
+		variables: {groupId},
+	});
+
 	const existingConnectorTypes = new Set<string>(
 		(data?.items ?? []).map(
 			(item: {provider: {type: string}}) => item.provider.type
@@ -258,7 +264,8 @@ const DataSourceList: React.FC<IDataSourceListProps> = ({className}) => {
 
 	const connectorItems = listAvailableConnectors(
 		existingConnectorTypes,
-		ldpEnabled
+		ldpEnabled,
+		features ?? {}
 	).map((config) => ({
 		label: config.displayName,
 		onClick: () => {
