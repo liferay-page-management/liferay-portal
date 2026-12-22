@@ -24,9 +24,11 @@ import com.liferay.depot.service.DepotEntryLocalService;
 import com.liferay.document.library.constants.DLPortletKeys;
 import com.liferay.document.library.helper.DLURLHelper;
 import com.liferay.document.library.kernel.model.DLFileEntry;
+import com.liferay.document.library.kernel.model.DLFolder;
 import com.liferay.document.library.kernel.model.DLFolderConstants;
 import com.liferay.document.library.kernel.service.DLAppLocalService;
 import com.liferay.document.library.kernel.service.DLFileEntryLocalService;
+import com.liferay.document.library.kernel.service.DLFolderLocalService;
 import com.liferay.document.library.test.util.DLTestUtil;
 import com.liferay.exportimport.data.handler.base.BaseStagedModelDataHandler;
 import com.liferay.exportimport.kernel.configuration.ExportImportConfigurationSettingsMapFactoryUtil;
@@ -47,12 +49,14 @@ import com.liferay.exportimport.kernel.model.ExportImportConfiguration;
 import com.liferay.exportimport.kernel.service.ExportImportConfigurationLocalService;
 import com.liferay.exportimport.kernel.service.ExportImportLocalService;
 import com.liferay.exportimport.kernel.service.StagingLocalService;
+import com.liferay.exportimport.lar.DeletionSystemEventExporter;
 import com.liferay.exportimport.portlet.data.handler.provider.PortletDataHandlerProvider;
 import com.liferay.exportimport.report.constants.ExportImportReportEntryConstants;
 import com.liferay.exportimport.report.model.ExportImportReportEntry;
 import com.liferay.exportimport.report.service.ExportImportReportEntryLocalService;
 import com.liferay.exportimport.test.util.ExportImportTestUtil;
 import com.liferay.exportimport.vulcan.batch.engine.ExportImportVulcanBatchEngineTaskItemDelegate;
+import com.liferay.fragment.constants.FragmentPortletKeys;
 import com.liferay.friendly.url.model.FriendlyURLEntry;
 import com.liferay.friendly.url.service.FriendlyURLEntryLocalService;
 import com.liferay.journal.constants.JournalContentPortletKeys;
@@ -128,6 +132,7 @@ import com.liferay.portal.kernel.json.JSONFactoryUtil;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.language.LanguageUtil;
+import com.liferay.portal.kernel.model.BaseModel;
 import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.GroupConstants;
@@ -141,6 +146,7 @@ import com.liferay.portal.kernel.model.UserGroup;
 import com.liferay.portal.kernel.model.WorkflowDefinitionLink;
 import com.liferay.portal.kernel.model.role.RoleConstants;
 import com.liferay.portal.kernel.repository.model.FileEntry;
+import com.liferay.portal.kernel.repository.model.Folder;
 import com.liferay.portal.kernel.sanitizer.SanitizerUtil;
 import com.liferay.portal.kernel.search.Sort;
 import com.liferay.portal.kernel.search.filter.Filter;
@@ -1340,6 +1346,119 @@ public class BatchEnginePortletDataHandlerTest {
 			DeleteFileEntry.BEFORE_IMPORT, _defaultReportEntryBiFunction, false,
 			true, _addImageFileEntry(companyGroup.getGroupId()), true,
 			objectDefinition, group);
+	}
+
+	@Test
+	@TestInfo("LPD-123373")
+	public void testExportImportDLFolderDeletionsWithApplicableModelFunction()
+		throws Exception {
+
+		String name = RandomTestUtil.randomString();
+		String portletId = RandomTestUtil.randomString();
+
+		try (SafeCloseable safeCloseable = _register(
+				new TestExportImportVulcanBatchEngineTaskItemDelegateBuilder(
+				).withApplicableModelFunction(
+					baseModel -> {
+						DLFolder dlFolder = (DLFolder)baseModel;
+
+						return name.equals(dlFolder.getName());
+					}
+				).withFunction(
+					filter -> Page.of(Collections.emptyList())
+				).withModelClassName(
+					DLFolder.class.getName()
+				).withPortletId(
+					portletId
+				).withScope(
+					ExportImportVulcanBatchEngineTaskItemDelegate.Scope.SITE
+				).build())) {
+
+			Group group1 = GroupTestUtil.addGroup();
+
+			Folder folder1 = _addFolder(group1.getGroupId(), name, null);
+			Folder folder2 = _addFolder(
+				group1.getGroupId(), RandomTestUtil.randomString(), null);
+
+			Group group2 = GroupTestUtil.addGroup();
+
+			_addFolder(
+				group2.getGroupId(), folder1.getName(), folder1.getUuid());
+			_addFolder(
+				group2.getGroupId(), folder2.getName(), folder2.getUuid());
+
+			PortletDataHandler portletDataHandler =
+				_portletDataHandlerProvider.provide(
+					group1.getCompanyId(), portletId);
+
+			long deletionSystemEventsCount1 = _getDeletionSystemEventsCount(
+				group1, portletDataHandler);
+
+			long deletionSystemEventsCount2 = _getDeletionSystemEventsCount(
+				group1, _dlPortletDataHandler);
+
+			_dlAppLocalService.deleteFolder(folder1.getFolderId());
+			_dlAppLocalService.deleteFolder(folder2.getFolderId());
+
+			_assertDeletionCounts(
+				deletionSystemEventsCount1 + 1, group1, portletDataHandler);
+			_assertDeletionCounts(
+				deletionSystemEventsCount2 + 1, group1, _dlPortletDataHandler);
+
+			File larFile = new ExportImportExecutor(
+			).withDeletions(
+			).withGroupId(
+				group1.getGroupId()
+			).withPortletId(
+				portletId
+			).executeExport();
+
+			new ExportImportExecutor(
+			).withDeletions(
+			).withGroupId(
+				group2.getGroupId()
+			).withLARFile(
+				larFile
+			).withPortletId(
+				portletId
+			).executeImport();
+
+			Assert.assertNotNull(
+				_dlFolderLocalService.fetchDLFolderByUuidAndGroupId(
+					folder2.getUuid(), group2.getGroupId()));
+
+			larFile = new ExportImportExecutor(
+			).withDeletions(
+			).withGroupId(
+				group1.getGroupId()
+			).withIncludeDocumentLibrary(
+				true
+			).withPortletId(
+				portletId
+			).executeExport();
+
+			new ExportImportExecutor(
+			).withDeletions(
+			).withGroupId(
+				group2.getGroupId()
+			).withIncludeDocumentLibrary(
+				true
+			).withLARFile(
+				larFile
+			).withPortletId(
+				portletId
+			).executeImport();
+
+			Assert.assertNotNull(
+				_dlFolderLocalService.fetchDLFolderByUuidAndGroupId(
+					folder1.getUuid(), group2.getGroupId()));
+			Assert.assertNull(
+				_dlFolderLocalService.fetchDLFolderByUuidAndGroupId(
+					folder2.getUuid(), group2.getGroupId()));
+		}
+		finally {
+			_restoreFragmentClassNames();
+		}
 	}
 
 	@Test
@@ -5770,6 +5889,21 @@ public class BatchEnginePortletDataHandlerTest {
 		return objectDefinition;
 	}
 
+	private Folder _addFolder(long groupId, String name, String uuid)
+		throws Exception {
+
+		ServiceContext serviceContext =
+			ServiceContextTestUtil.getServiceContext(
+				groupId, TestPropsValues.getUserId());
+
+		serviceContext.setUuid(uuid);
+
+		return _dlAppLocalService.addFolder(
+			null, TestPropsValues.getUserId(), groupId,
+			DLFolderConstants.DEFAULT_PARENT_FOLDER_ID, name, StringPool.BLANK,
+			serviceContext);
+	}
+
 	private FileEntry _addImageFileEntry(long groupId) throws Exception {
 		return _dlAppLocalService.addFileEntry(
 			null, TestPropsValues.getUserId(), groupId,
@@ -6446,6 +6580,27 @@ public class BatchEnginePortletDataHandlerTest {
 		}
 	}
 
+	private void _assertDeletionCounts(
+			long deletionSystemEventsCount, Group group,
+			PortletDataHandler portletDataHandler)
+		throws Exception {
+
+		Assert.assertEquals(
+			deletionSystemEventsCount,
+			_getDeletionSystemEventsCount(group, portletDataHandler));
+
+		ManifestSummary manifestSummary = _getManifestSummary(
+			PortletDataContextFactoryUtil.createPreparePortletDataContext(
+				group.getCompanyId(), group.getGroupId(),
+				ExportImportDateUtil.RANGE_ALL, null, null),
+			portletDataHandler);
+
+		Assert.assertEquals(
+			1,
+			manifestSummary.getModelDeletionCount(
+				portletDataHandler.getDeletionSystemEventStagedModelTypes()));
+	}
+
 	private void _assertExportImportReportEntry(
 		long expectedClassNameId, long expectedClassPK,
 		String expectedExternalReferenceCode, long expectedGroupId,
@@ -6912,6 +7067,22 @@ public class BatchEnginePortletDataHandlerTest {
 			TestPropsValues.getCompanyId());
 
 		return group.getGroupId();
+	}
+
+	private long _getDeletionSystemEventsCount(
+			Group group, PortletDataHandler portletDataHandler)
+		throws Exception {
+
+		PortletDataContext portletDataContext =
+			PortletDataContextFactoryUtil.createPreparePortletDataContext(
+				group.getCompanyId(), group.getGroupId(),
+				ExportImportDateUtil.RANGE_ALL, null, null);
+
+		portletDataContext.addDeletionSystemEventStagedModelTypes(
+			portletDataHandler.getDeletionSystemEventStagedModelTypes());
+
+		return _deletionSystemEventExporter.getDeletionSystemEventsCount(
+			portletDataContext);
 	}
 
 	private ExportImportConfiguration _getExportImportConfiguration(
@@ -7385,6 +7556,18 @@ public class BatchEnginePortletDataHandlerTest {
 			_bundleContext.registerService(clazz, service, properties);
 
 		return serviceRegistration::unregister;
+	}
+
+	private void _restoreFragmentClassNames() throws Exception {
+		SafeCloseable safeCloseable = _register(
+			new TestExportImportVulcanBatchEngineTaskItemDelegateBuilder(
+			).withPortletId(
+				FragmentPortletKeys.FRAGMENT
+			).withScope(
+				ExportImportVulcanBatchEngineTaskItemDelegate.Scope.SITE
+			).build());
+
+		safeCloseable.close();
 	}
 
 	private String _sanitize(
@@ -8293,6 +8476,9 @@ public class BatchEnginePortletDataHandlerTest {
 	private CompanyLocalService _companyLocalService;
 
 	@Inject
+	private DeletionSystemEventExporter _deletionSystemEventExporter;
+
+	@Inject
 	private DepotEntryLocalService _depotEntryLocalService;
 
 	@Inject
@@ -8300,6 +8486,14 @@ public class BatchEnginePortletDataHandlerTest {
 
 	@Inject
 	private DLFileEntryLocalService _dlFileEntryLocalService;
+
+	@Inject
+	private DLFolderLocalService _dlFolderLocalService;
+
+	@Inject(
+		filter = "jakarta.portlet.name=" + DLPortletKeys.DOCUMENT_LIBRARY_ADMIN
+	)
+	private PortletDataHandler _dlPortletDataHandler;
 
 	@Inject
 	private DLURLHelper _dlURLHelper;
@@ -8436,12 +8630,17 @@ public class BatchEnginePortletDataHandlerTest {
 				   VulcanBatchEngineTaskItemDelegate<TestItem> {
 
 		public TestExportImportVulcanBatchEngineTaskItemDelegate(
-			Function<Filter, Page<TestItem>> function, String portletId,
-			Integer rank, boolean stagingSupported) {
+			Function<BaseModel<?>, Boolean> applicableModelFunction,
+			Function<Filter, Page<TestItem>> function, String modelClassName,
+			String portletId, Integer rank, Scope scope,
+			boolean stagingSupported) {
 
+			_applicableModelFunction = applicableModelFunction;
 			_function = function;
+			_modelClassName = modelClassName;
 			_portletId = portletId;
 			_rank = rank;
+			_scope = scope;
 			_stagingSupported = stagingSupported;
 		}
 
@@ -8472,6 +8671,13 @@ public class BatchEnginePortletDataHandlerTest {
 		@Override
 		public ExportImportDescriptor getExportImportDescriptor() {
 			return new ExportImportDescriptor() {
+
+				@Override
+				public Function<BaseModel<?>, Boolean>
+					getApplicableModelFunction() {
+
+					return _applicableModelFunction;
+				}
 
 				@Override
 				public String getKey() {
@@ -8509,7 +8715,7 @@ public class BatchEnginePortletDataHandlerTest {
 
 				@Override
 				public Scope getScope() {
-					return Scope.COMPANY;
+					return _scope;
 				}
 
 				@Override
@@ -8597,11 +8803,13 @@ public class BatchEnginePortletDataHandlerTest {
 			};
 		}
 
+		private final Function<BaseModel<?>, Boolean> _applicableModelFunction;
 		private final Function<Filter, Page<TestItem>> _function;
-		private final String _modelClassName = RandomTestUtil.randomString();
+		private final String _modelClassName;
 		private final String _portletId;
 		private final Integer _rank;
 		private final String _resourceClassName = RandomTestUtil.randomString();
+		private final Scope _scope;
 		private final boolean _stagingSupported;
 
 	}
@@ -8615,13 +8823,31 @@ public class BatchEnginePortletDataHandlerTest {
 			}
 
 			return new TestExportImportVulcanBatchEngineTaskItemDelegate(
-				_function, _portletId, _rank, _stagingSupported);
+				_applicableModelFunction, _function, _modelClassName,
+				_portletId, _rank, _scope, _stagingSupported);
+		}
+
+		public TestExportImportVulcanBatchEngineTaskItemDelegateBuilder
+			withApplicableModelFunction(
+				Function<BaseModel<?>, Boolean> applicableModelFunction) {
+
+			_applicableModelFunction = applicableModelFunction;
+
+			return this;
 		}
 
 		public TestExportImportVulcanBatchEngineTaskItemDelegateBuilder
 			withFunction(Function<Filter, Page<TestItem>> function) {
 
 			_function = function;
+
+			return this;
+		}
+
+		public TestExportImportVulcanBatchEngineTaskItemDelegateBuilder
+			withModelClassName(String modelClassName) {
+
+			_modelClassName = modelClassName;
 
 			return this;
 		}
@@ -8643,6 +8869,15 @@ public class BatchEnginePortletDataHandlerTest {
 		}
 
 		public TestExportImportVulcanBatchEngineTaskItemDelegateBuilder
+			withScope(
+				ExportImportVulcanBatchEngineTaskItemDelegate.Scope scope) {
+
+			_scope = scope;
+
+			return this;
+		}
+
+		public TestExportImportVulcanBatchEngineTaskItemDelegateBuilder
 			withStagingSupported(boolean stagingSupported) {
 
 			_stagingSupported = stagingSupported;
@@ -8650,9 +8885,13 @@ public class BatchEnginePortletDataHandlerTest {
 			return this;
 		}
 
+		private Function<BaseModel<?>, Boolean> _applicableModelFunction;
 		private Function<Filter, Page<TestItem>> _function;
+		private String _modelClassName = RandomTestUtil.randomString();
 		private String _portletId;
 		private Integer _rank;
+		private ExportImportVulcanBatchEngineTaskItemDelegate.Scope _scope =
+			ExportImportVulcanBatchEngineTaskItemDelegate.Scope.COMPANY;
 		private boolean _stagingSupported;
 
 	}
@@ -8811,6 +9050,12 @@ public class BatchEnginePortletDataHandlerTest {
 			return this;
 		}
 
+		public ExportImportExecutor withPortletId(String portletId) {
+			_portletIds.add(portletId);
+
+			return this;
+		}
+
 		public ExportImportExecutor withPrivateLayouts() {
 			_privateLayouts = true;
 
@@ -8853,6 +9098,12 @@ public class BatchEnginePortletDataHandlerTest {
 			if (_permissions) {
 				parameterMap.put(
 					PortletDataHandlerKeys.PERMISSIONS,
+					new String[] {Boolean.TRUE.toString()});
+			}
+
+			for (String portletId : _portletIds) {
+				parameterMap.put(
+					PortletDataHandlerKeys.PORTLET_DATA + "_" + portletId,
 					new String[] {Boolean.TRUE.toString()});
 			}
 
@@ -8936,6 +9187,7 @@ public class BatchEnginePortletDataHandlerTest {
 		private final List<ObjectDefinition> _objectDefinitions =
 			new ArrayList<>();
 		private boolean _permissions;
+		private final List<String> _portletIds = new ArrayList<>();
 		private boolean _privateLayouts;
 		private Date _startDate;
 		private String _userIdStrategy;
