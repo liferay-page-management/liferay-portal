@@ -48,7 +48,7 @@ import {
 	TableToolbar,
 } from '@ckeditor/ckeditor5-table';
 import {BlockToolbar} from '@ckeditor/ckeditor5-ui';
-import {WritingAssistant} from '@liferay/ai-hub-cell-js-components-web';
+import {RemoteWritingAssistant} from '@liferay/ai-hub-cell-js-components-web';
 import {sub} from 'frontend-js-web';
 
 import AICreator from '../plugins/AICreator';
@@ -193,7 +193,7 @@ const getDefaultEditorConfig = ({
 	}
 
 	if (Liferay.FeatureFlags['LPD-62272']) {
-		advancedPlugins.push(WritingAssistant);
+		advancedPlugins.push(RemoteWritingAssistant);
 	}
 
 	const toolbarItems = [
