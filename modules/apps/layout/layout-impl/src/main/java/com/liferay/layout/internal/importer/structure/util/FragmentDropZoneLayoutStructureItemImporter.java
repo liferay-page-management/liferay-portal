@@ -5,12 +5,16 @@
 
 package com.liferay.layout.internal.importer.structure.util;
 
+import com.liferay.fragment.model.FragmentEntryLink;
+import com.liferay.fragment.service.FragmentEntryLinkLocalService;
 import com.liferay.headless.delivery.dto.v1_0.PageElement;
 import com.liferay.layout.internal.importer.LayoutStructureItemImporterContext;
 import com.liferay.layout.util.structure.FragmentDropZoneLayoutStructureItem;
+import com.liferay.layout.util.structure.FragmentStyledLayoutStructureItem;
 import com.liferay.layout.util.structure.LayoutStructure;
 import com.liferay.layout.util.structure.LayoutStructureItem;
 import com.liferay.portal.kernel.util.GetterUtil;
+import com.liferay.portal.kernel.util.StringUtil;
 
 import java.util.Map;
 import java.util.Set;
@@ -21,6 +25,12 @@ import java.util.Set;
 public class FragmentDropZoneLayoutStructureItemImporter
 	extends BaseLayoutStructureItemImporter
 	implements LayoutStructureItemImporter {
+
+	public FragmentDropZoneLayoutStructureItemImporter(
+		FragmentEntryLinkLocalService fragmentEntryLinkLocalService) {
+
+		_fragmentEntryLinkLocalService = fragmentEntryLinkLocalService;
+	}
 
 	@Override
 	public LayoutStructureItem addLayoutStructureItem(
@@ -52,9 +62,24 @@ public class FragmentDropZoneLayoutStructureItemImporter
 			return fragmentDropZoneLayoutStructureItem;
 		}
 
+		String fragmentDropZoneId = GetterUtil.getString(
+			definitionMap.get("fragmentDropZoneId"), null);
+
+		if ((fragmentDropZoneId != null) &&
+			fragmentDropZoneId.contains(_NAMESPACE_PLACEHOLDER)) {
+
+			String namespace = _getNamespace(
+				layoutStructure,
+				layoutStructureItemImporterContext.getParentItemId());
+
+			if (namespace != null) {
+				fragmentDropZoneId = StringUtil.replace(
+					fragmentDropZoneId, _NAMESPACE_PLACEHOLDER, namespace);
+			}
+		}
+
 		fragmentDropZoneLayoutStructureItem.setFragmentDropZoneId(
-			GetterUtil.getString(
-				definitionMap.get("fragmentDropZoneId"), null));
+			fragmentDropZoneId);
 
 		return fragmentDropZoneLayoutStructureItem;
 	}
@@ -63,5 +88,35 @@ public class FragmentDropZoneLayoutStructureItemImporter
 	public PageElement.Type getPageElementType() {
 		return PageElement.Type.FRAGMENT_DROP_ZONE;
 	}
+
+	private String _getNamespace(
+		LayoutStructure layoutStructure, String parentItemId) {
+
+		LayoutStructureItem parentLayoutStructureItem =
+			layoutStructure.getLayoutStructureItem(parentItemId);
+
+		if (!(parentLayoutStructureItem instanceof
+				FragmentStyledLayoutStructureItem)) {
+
+			return null;
+		}
+
+		FragmentStyledLayoutStructureItem fragmentStyledLayoutStructureItem =
+			(FragmentStyledLayoutStructureItem)parentLayoutStructureItem;
+
+		FragmentEntryLink fragmentEntryLink =
+			_fragmentEntryLinkLocalService.fetchFragmentEntryLink(
+				fragmentStyledLayoutStructureItem.getFragmentEntryLinkId());
+
+		if (fragmentEntryLink == null) {
+			return null;
+		}
+
+		return fragmentEntryLink.getNamespace();
+	}
+
+	private static final String _NAMESPACE_PLACEHOLDER = "[$NAMESPACE$]";
+
+	private final FragmentEntryLinkLocalService _fragmentEntryLinkLocalService;
 
 }

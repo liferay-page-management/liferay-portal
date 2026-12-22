@@ -6,11 +6,13 @@
 package com.liferay.headless.delivery.internal.dto.v1_0.converter;
 
 import com.liferay.fragment.contributor.FragmentCollectionContributorRegistry;
+import com.liferay.fragment.model.FragmentEntryLink;
 import com.liferay.fragment.processor.PortletRegistry;
 import com.liferay.fragment.service.FragmentEntryLinkLocalService;
 import com.liferay.fragment.service.FragmentEntryLocalService;
 import com.liferay.fragment.util.configuration.FragmentEntryConfigurationParser;
 import com.liferay.headless.delivery.dto.v1_0.PageElement;
+import com.liferay.headless.delivery.dto.v1_0.PageFragmentDropZoneDefinition;
 import com.liferay.headless.delivery.internal.dto.v1_0.mapper.CollectionItemLayoutStructureItemMapper;
 import com.liferay.headless.delivery.internal.dto.v1_0.mapper.CollectionLayoutStructureItemMapper;
 import com.liferay.headless.delivery.internal.dto.v1_0.mapper.ColumnLayoutStructureItemMapper;
@@ -50,6 +52,7 @@ import com.liferay.portal.kernel.service.LayoutService;
 import com.liferay.portal.kernel.service.PortletLocalService;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.Portal;
+import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.vulcan.dto.converter.DTOConverter;
 import com.liferay.portal.vulcan.dto.converter.DTOConverterContext;
 
@@ -167,6 +170,30 @@ public class PageElementDTOConverter
 				_infoItemServiceRegistry, _portal));
 	}
 
+	private void _setFragmentDropZoneId(
+		FragmentStyledLayoutStructureItem fragmentStyledLayoutStructureItem,
+		PageElement pageElement) {
+
+		FragmentEntryLink fragmentEntryLink =
+			_fragmentEntryLinkLocalService.fetchFragmentEntryLink(
+				fragmentStyledLayoutStructureItem.getFragmentEntryLinkId());
+
+		if (fragmentEntryLink == null) {
+			return;
+		}
+
+		PageFragmentDropZoneDefinition pageFragmentDropZoneDefinition =
+			(PageFragmentDropZoneDefinition)pageElement.getDefinition();
+
+		String fragmentDropZoneId =
+			pageFragmentDropZoneDefinition.getFragmentDropZoneId();
+
+		pageFragmentDropZoneDefinition.setFragmentDropZoneId(
+			() -> StringUtil.replace(
+				fragmentDropZoneId, fragmentEntryLink.getNamespace(),
+				"[$NAMESPACE$]"));
+	}
+
 	private PageElement _toPageElement(
 		long groupId, LayoutStructure layoutStructure,
 		LayoutStructureItem layoutStructureItem, boolean saveInlineContent,
@@ -183,18 +210,30 @@ public class PageElementDTOConverter
 			List<String> grandChildrenItemIds =
 				childLayoutStructureItem.getChildrenItemIds();
 
+			PageElement childPageElement = null;
+
 			if (grandChildrenItemIds.isEmpty()) {
-				pageElements.add(
-					_toPageElement(
-						groupId, childLayoutStructureItem, saveInlineContent,
-						saveMappingConfiguration));
+				childPageElement = _toPageElement(
+					groupId, childLayoutStructureItem, saveInlineContent,
+					saveMappingConfiguration);
 			}
 			else {
-				pageElements.add(
-					_toPageElement(
-						groupId, layoutStructure, childLayoutStructureItem,
-						saveInlineContent, saveMappingConfiguration));
+				childPageElement = _toPageElement(
+					groupId, layoutStructure, childLayoutStructureItem,
+					saveInlineContent, saveMappingConfiguration);
 			}
+
+			if ((layoutStructureItem instanceof
+					FragmentStyledLayoutStructureItem) &&
+				(childLayoutStructureItem instanceof
+					FragmentDropZoneLayoutStructureItem)) {
+
+				_setFragmentDropZoneId(
+					(FragmentStyledLayoutStructureItem)layoutStructureItem,
+					childPageElement);
+			}
+
+			pageElements.add(childPageElement);
 		}
 
 		PageElement pageElement = _toPageElement(
