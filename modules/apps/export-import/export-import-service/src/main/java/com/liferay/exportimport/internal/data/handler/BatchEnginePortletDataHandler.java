@@ -350,6 +350,22 @@ public class BatchEnginePortletDataHandler extends BasePortletDataHandler {
 		return LanguageUtil.get(locale, labelLanguageKey);
 	}
 
+	public boolean isApplicableDeletionSystemEvent(SystemEvent systemEvent)
+		throws PortalException {
+
+		String key = getApplicableExportImportDescriptorKey(
+			systemEvent.getClassName());
+
+		if (key == null) {
+			return true;
+		}
+
+		JSONObject jsonObject = JSONFactoryUtil.createJSONObject(
+			systemEvent.getExtraData());
+
+		return key.equals(jsonObject.getString("type"));
+	}
+
 	@Override
 	public boolean isBatch() {
 		return true;

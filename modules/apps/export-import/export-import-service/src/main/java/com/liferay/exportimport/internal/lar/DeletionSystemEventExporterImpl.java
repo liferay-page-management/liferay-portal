@@ -97,9 +97,14 @@ public class DeletionSystemEventExporterImpl
 				new HashMap<>();
 
 			for (SystemEvent systemEvent : systemEvents) {
-				if (BatchEnginePortletDataHandlerRegistryUtil.hasByClassName(
-						systemEvent.getClassName(),
-						portletDataContext.getCompanyId())) {
+				BatchEnginePortletDataHandler batchEnginePortletDataHandler =
+					BatchEnginePortletDataHandlerRegistryUtil.getByClassName(
+						portletDataContext.getCompanyId(),
+						systemEvent.getClassName());
+
+				if ((batchEnginePortletDataHandler != null) &&
+					batchEnginePortletDataHandler.
+						isApplicableDeletionSystemEvent(systemEvent)) {
 
 					List<SystemEvent> batchSystemEvents =
 						batchSystemEventsMap.computeIfAbsent(
