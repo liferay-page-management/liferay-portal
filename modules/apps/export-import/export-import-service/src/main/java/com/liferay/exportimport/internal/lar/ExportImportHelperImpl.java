@@ -44,6 +44,7 @@ import com.liferay.portal.configuration.metatype.bnd.util.ConfigurableUtil;
 import com.liferay.portal.configuration.module.configuration.ConfigurationProvider;
 import com.liferay.portal.kernel.backgroundtask.BackgroundTask;
 import com.liferay.portal.kernel.dao.orm.ActionableDynamicQuery;
+import com.liferay.portal.kernel.dao.orm.Criterion;
 import com.liferay.portal.kernel.dao.orm.DynamicQuery;
 import com.liferay.portal.kernel.dao.orm.Property;
 import com.liferay.portal.kernel.dao.orm.PropertyFactoryUtil;
@@ -1287,6 +1288,15 @@ public class ExportImportHelperImpl implements ExportImportHelper {
 					StagedModelType.REFERRER_CLASS_NAME_ID_ANY) {
 
 			dynamicQuery.add(referrerClassNameIdProperty.isNotNull());
+		}
+
+		Criterion criterion =
+			BatchEnginePortletDataHandlerRegistryUtil.
+				getDeletionSystemEventCriterion(
+					portletDataContext.getCompanyId(), stagedModelType);
+
+		if (criterion != null) {
+			dynamicQuery.add(criterion);
 		}
 
 		Property typeProperty = PropertyFactoryUtil.forName("type");
