@@ -3,9 +3,9 @@
  * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
  */
 
-import {AIAssistant} from '@liferay/ai-hub-cell-js-components-web';
+import {loadAIAssistant} from '@liferay/ai-hub-cell-js-components-web';
 import {render} from '@liferay/frontend-js-react-web';
-import {openSelectionModal} from 'frontend-js-components-web';
+import {openSelectionModal, openToast} from 'frontend-js-components-web';
 import {getCheckedCheckboxes} from 'frontend-js-web';
 
 import AddFragmentModal from './AddFragmentModal';
@@ -173,6 +173,34 @@ export default function propsTransformer({
 		});
 	};
 
+	const generateFragmentWithAI = async (item) => {
+		const assistant = await loadAIAssistant();
+
+		if (!assistant) {
+			openToast({
+				message: Liferay.Language.get('an-unexpected-error-occurred'),
+				type: 'danger',
+			});
+
+			return;
+		}
+
+		assistant.open({
+			anchorId: AI_ASSISTANT_TRIGGER_ID,
+			chatbotExternalReferenceCode: GENERATE_FRAGMENT_CHATBOT_ERC,
+			context: {
+				fragmentSetExternalReferenceCode:
+					item.data.fragmentSetExternalReferenceCode,
+				siteExternalReferenceCode: item.data.siteExternalReferenceCode,
+			},
+			initialMessage: Liferay.Language.get('generate-fragment'),
+			instructionDefinitionScope: '',
+			presentation: 'sidebar',
+			pushContainer: '#main-content',
+			triggerId: AI_ASSISTANT_TRIGGER_ID,
+		});
+	};
+
 	const handleCreation = (item) => {
 		const action = item.data?.action;
 
@@ -189,21 +217,7 @@ export default function propsTransformer({
 			);
 		}
 		else if (action === 'generateFragmentWithAI') {
-			AIAssistant.open({
-				anchorId: AI_ASSISTANT_TRIGGER_ID,
-				chatbotExternalReferenceCode: GENERATE_FRAGMENT_CHATBOT_ERC,
-				context: {
-					fragmentSetExternalReferenceCode:
-						item.data.fragmentSetExternalReferenceCode,
-					siteExternalReferenceCode:
-						item.data.siteExternalReferenceCode,
-				},
-				initialMessage: Liferay.Language.get('generate-fragment'),
-				instructionDefinitionScope: '',
-				presentation: 'sidebar',
-				pushContainer: '#main-content',
-				triggerId: AI_ASSISTANT_TRIGGER_ID,
-			});
+			generateFragmentWithAI(item);
 		}
 	};
 

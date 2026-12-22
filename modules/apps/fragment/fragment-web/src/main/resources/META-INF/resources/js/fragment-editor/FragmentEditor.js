@@ -8,8 +8,8 @@ import ClayIcon from '@clayui/icon';
 import ClayNav from '@clayui/nav';
 import ClayTabs from '@clayui/tabs';
 import {
-	AIAssistantTriggerButton,
 	APPLY_FRAGMENT_CODE_EVENT,
+	RemoteAIAssistantTriggerButton,
 } from '@liferay/ai-hub-cell-js-components-web';
 import {useIsMounted, usePrevious} from '@liferay/frontend-js-react-web';
 import {openToast} from 'frontend-js-components-web';
@@ -271,7 +271,7 @@ const FragmentEditor = ({
 									{Liferay.FeatureFlags['LPD-62272'] &&
 										Liferay.FeatureFlags['LPD-94003'] && (
 											<div className="btn-group-item mr-2">
-												<AIAssistantTriggerButton
+												<RemoteAIAssistantTriggerButton
 													chatbotExternalReferenceCode="L_EDIT_FRAGMENT_CHATBOT"
 													containerId={
 														EDIT_FRAGMENT_AI_ASSISTANT_CONTAINER_ID

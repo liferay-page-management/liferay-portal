@@ -4,8 +4,8 @@
  */
 
 import {
-	AIAssistantTriggerButton,
 	CONTENT_CHANGED_EVENT,
+	RemoteAIAssistantTriggerButton,
 } from '@liferay/ai-hub-cell-js-components-web';
 import React, {useEffect} from 'react';
 
@@ -75,7 +75,7 @@ export default function FragmentAIAssistantTriggerButton({
 	}, [fragmentPortletNamespace, fragmentSetExternalReferenceCode]);
 
 	return (
-		<AIAssistantTriggerButton
+		<RemoteAIAssistantTriggerButton
 			chatbotExternalReferenceCode={GENERATE_FRAGMENT_CHATBOT_ERC}
 			context={{
 				configurationSchema,
