@@ -26,6 +26,7 @@ import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.LayoutLocalService;
 import com.liferay.portal.kernel.test.ReflectionTestUtil;
+import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.portlet.MockLiferayPortletRenderRequest;
 import com.liferay.portal.kernel.test.portlet.MockLiferayPortletRenderResponse;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
@@ -38,8 +39,11 @@ import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.Constants;
+import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.JavaConstants;
+import com.liferay.portal.kernel.util.LocaleThreadLocal;
 import com.liferay.portal.kernel.util.LocaleUtil;
+import com.liferay.portal.kernel.util.LocalizationUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.WebKeys;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
@@ -52,7 +56,10 @@ import com.liferay.sites.kernel.util.Sites;
 
 import jakarta.portlet.Portlet;
 
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 
 import org.junit.Assert;
 import org.junit.Before;
@@ -204,8 +211,8 @@ public class LayoutsAdminDisplayContextTest {
 		Layout layoutSetPrototypeLayout = LayoutTestUtil.addTypePortletLayout(
 			layoutSetPrototype.getGroupId(), name, true);
 
-		String friendlyURLWarningMessage = _getFriendlyURLWarningMessage(
-			layout);
+		String friendlyURLWarningMessage = _invoke(
+			layout, "getFriendlyURLWarningMessage");
 
 		Assert.assertTrue(friendlyURLWarningMessage.contains("alert-link"));
 		Assert.assertTrue(
@@ -217,8 +224,8 @@ public class LayoutsAdminDisplayContextTest {
 					"friendly URL of a page in the site template, from which " +
 						"this site was created:"));
 
-		friendlyURLWarningMessage = _getFriendlyURLWarningMessage(
-			layoutSetPrototypeLayout);
+		friendlyURLWarningMessage = _invoke(
+			layoutSetPrototypeLayout, "getFriendlyURLWarningMessage");
 
 		Assert.assertEquals(
 			friendlyURLWarningMessage, 2,
@@ -269,15 +276,15 @@ public class LayoutsAdminDisplayContextTest {
 			layoutSetPrototypeLayout.getPlid(),
 			layoutSetPrototypeParentLayout.getPlid());
 
-		String friendlyURLWarningMessage = _getFriendlyURLWarningMessage(
-			layout);
+		String friendlyURLWarningMessage = _invoke(
+			layout, "getFriendlyURLWarningMessage");
 
 		Assert.assertTrue(
 			friendlyURLWarningMessage.contains(
 				layoutSetPrototypeLayout.getName(LocaleUtil.getDefault())));
 
-		friendlyURLWarningMessage = _getFriendlyURLWarningMessage(
-			layoutSetPrototypeLayout);
+		friendlyURLWarningMessage = _invoke(
+			layoutSetPrototypeLayout, "getFriendlyURLWarningMessage");
 
 		Assert.assertTrue(
 			friendlyURLWarningMessage.contains(
@@ -324,6 +331,46 @@ public class LayoutsAdminDisplayContextTest {
 	}
 
 	@Test
+	@TestInfo("LPD-123212")
+	public void testGetNameMapAsXML() throws Exception {
+		_group = GroupTestUtil.updateDisplaySettings(
+			_group.getGroupId(),
+			Arrays.asList(LocaleUtil.GERMANY, LocaleUtil.JAPAN, LocaleUtil.US),
+			LocaleUtil.US);
+
+		String name = RandomTestUtil.randomString();
+
+		Layout layout = LayoutTestUtil.addTypePortletLayout(
+			_group.getGroupId(), false,
+			HashMapBuilder.put(
+				LocaleUtil.JAPAN, RandomTestUtil.randomString()
+			).put(
+				LocaleUtil.US, name
+			).build(),
+			new HashMap<>());
+
+		_group = GroupTestUtil.updateDisplaySettings(
+			_group.getGroupId(),
+			Arrays.asList(LocaleUtil.GERMANY, LocaleUtil.JAPAN, LocaleUtil.US),
+			LocaleUtil.GERMANY);
+
+		Locale locale = LocaleThreadLocal.getSiteDefaultLocale();
+
+		try {
+			LocaleThreadLocal.setSiteDefaultLocale(LocaleUtil.GERMANY);
+
+			Assert.assertEquals(
+				name,
+				LocalizationUtil.getLocalization(
+					_invoke(layout, "getNameMapAsXML"),
+					LocaleUtil.toLanguageId(LocaleUtil.GERMANY), false));
+		}
+		finally {
+			LocaleThreadLocal.setSiteDefaultLocale(locale);
+		}
+	}
+
+	@Test
 	public void testIsPrivateLayoutWithDisplayPageTemplateInLayoutSetPrototype()
 		throws Exception {
 
@@ -347,8 +394,8 @@ public class LayoutsAdminDisplayContextTest {
 	private void _assertFriendlyURLWarningMessageWithoutLink(Layout layout)
 		throws Exception {
 
-		String friendlyURLWarningMessage = _getFriendlyURLWarningMessage(
-			layout);
+		String friendlyURLWarningMessage = _invoke(
+			layout, "getFriendlyURLWarningMessage");
 
 		Assert.assertTrue(
 			friendlyURLWarningMessage.contains(
@@ -393,27 +440,6 @@ public class LayoutsAdminDisplayContextTest {
 			"getEditOrViewLayoutURL", new Class<?>[] {Layout.class}, layout);
 	}
 
-	private String _getFriendlyURLWarningMessage(Layout layout)
-		throws Exception {
-
-		MockLiferayPortletRenderRequest mockLiferayPortletRenderRequest =
-			_getMockLiferayPortletRenderRequest(layout.getGroup());
-
-		mockLiferayPortletRenderRequest.addParameter(
-			"selPlid", String.valueOf(layout.getPlid()));
-
-		MVCPortlet mvcPortlet = (MVCPortlet)_portlet;
-
-		mvcPortlet.render(
-			mockLiferayPortletRenderRequest,
-			new MockLiferayPortletRenderResponse());
-
-		return ReflectionTestUtil.invoke(
-			mockLiferayPortletRenderRequest.getAttribute(
-				"LAYOUT_PAGE_LAYOUT_ADMIN_DISPLAY_CONTEXT"),
-			"getFriendlyURLWarningMessage", new Class<?>[0]);
-	}
-
 	private MockLiferayPortletRenderRequest _getMockLiferayPortletRenderRequest(
 			Group group)
 		throws Exception {
@@ -448,6 +474,25 @@ public class LayoutsAdminDisplayContextTest {
 			WebKeys.THEME_DISPLAY, themeDisplay);
 
 		return mockLiferayPortletRenderRequest;
+	}
+
+	private String _invoke(Layout layout, String methodName) throws Exception {
+		MockLiferayPortletRenderRequest mockLiferayPortletRenderRequest =
+			_getMockLiferayPortletRenderRequest(layout.getGroup());
+
+		mockLiferayPortletRenderRequest.addParameter(
+			"selPlid", String.valueOf(layout.getPlid()));
+
+		MVCPortlet mvcPortlet = (MVCPortlet)_portlet;
+
+		mvcPortlet.render(
+			mockLiferayPortletRenderRequest,
+			new MockLiferayPortletRenderResponse());
+
+		return ReflectionTestUtil.invoke(
+			mockLiferayPortletRenderRequest.getAttribute(
+				"LAYOUT_PAGE_LAYOUT_ADMIN_DISPLAY_CONTEXT"),
+			methodName, new Class<?>[0]);
 	}
 
 	private boolean _isPrivateLayout(Group group, long plid) throws Exception {
