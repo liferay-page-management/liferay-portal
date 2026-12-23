@@ -595,6 +595,8 @@ public class SitePageResourceImpl
 
 	@Override
 	protected void preparePatch(SitePage sitePage, SitePage existingSitePage) {
+		existingSitePage.setDatePublished(sitePage::getDatePublished);
+
 		if (sitePage.getPageSettings() != null) {
 			existingSitePage.setPageSettings(sitePage::getPageSettings);
 		}
@@ -746,7 +748,7 @@ public class SitePageResourceImpl
 				layout.getPlid(), pageSettings.getPriority());
 		}
 
-		return layout;
+		return _updatePublishDate(layout, sitePage);
 	}
 
 	private Layout _fetchOrUpdateLayout(
@@ -1411,11 +1413,22 @@ public class SitePageResourceImpl
 			priority = pageSettings.getPriority();
 		}
 
-		if (layout.getPriority() == priority) {
+		if (layout.getPriority() != priority) {
+			layout = _layoutService.updatePriority(layout.getPlid(), priority);
+		}
+
+		return _updatePublishDate(layout, sitePage);
+	}
+
+	private Layout _updatePublishDate(Layout layout, SitePage sitePage) {
+		if (sitePage.getDatePublished() == null) {
 			return layout;
 		}
 
-		return _layoutService.updatePriority(layout.getPlid(), priority);
+		layout.setModifiedDate(layout.getModifiedDate());
+		layout.setPublishDate(sitePage.getDatePublished());
+
+		return _layoutLocalService.updateLayout(layout);
 	}
 
 	private void _updateSEOEntry(
