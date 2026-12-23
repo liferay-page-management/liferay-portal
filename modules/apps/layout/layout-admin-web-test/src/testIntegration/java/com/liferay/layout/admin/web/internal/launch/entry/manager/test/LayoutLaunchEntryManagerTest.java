@@ -31,6 +31,7 @@ import com.liferay.portal.test.rule.Inject;
 
 import java.io.Serializable;
 
+import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -464,9 +465,17 @@ public class LayoutLaunchEntryManagerTest
 
 		_updateLayout(mainDraft.getPlid(), createValue());
 
+		Layout layout = _layoutLocalService.getLayout(classPK);
+
+		Date publishDate = layout.getPublishDate();
+
 		LaunchEntryManager launchEntryManager = getLaunchEntryManager();
 
 		launchEntryManager.publishDraft(classPK, draft.getDraftId());
+
+		layout = _layoutLocalService.getLayout(classPK);
+
+		Assert.assertTrue(publishDate.before(layout.getPublishDate()));
 
 		mainDraft = _layoutLocalService.getLayout(mainDraft.getPlid());
 
