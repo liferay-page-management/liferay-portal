@@ -24,6 +24,7 @@ import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.rule.DeleteAfterTestRun;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
+import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.test.util.UserTestUtil;
@@ -63,6 +64,7 @@ public class FragmentCollectionStagingTest {
 	}
 
 	@Test
+	@TestInfo("LPD-120375")
 	public void testFragmentResourcesWithFoldersCopiedWhenLocalStagingActivated()
 		throws Exception {
 
@@ -98,8 +100,9 @@ public class FragmentCollectionStagingTest {
 
 		FragmentCollection stagingFragmentCollection =
 			_fragmentCollectionLocalService.
-				fetchFragmentCollectionByUuidAndGroupId(
-					fragmentCollection.getUuid(), _stagingGroup.getGroupId());
+				fetchFragmentCollectionByExternalReferenceCode(
+					fragmentCollection.getExternalReferenceCode(),
+					_stagingGroup.getGroupId());
 
 		Assert.assertNotNull(stagingFragmentCollection);
 
@@ -135,8 +138,9 @@ public class FragmentCollectionStagingTest {
 
 		FragmentCollection stagingFragmentCollection =
 			_fragmentCollectionLocalService.
-				fetchFragmentCollectionByUuidAndGroupId(
-					fragmentCollection.getUuid(), _stagingGroup.getGroupId());
+				fetchFragmentCollectionByExternalReferenceCode(
+					fragmentCollection.getExternalReferenceCode(),
+					_stagingGroup.getGroupId());
 
 		Assert.assertNotNull(stagingFragmentCollection);
 
@@ -149,6 +153,7 @@ public class FragmentCollectionStagingTest {
 	}
 
 	@Test
+	@TestInfo("LPD-120375")
 	public void testSingleFragmentResourceCopiedWhenLocalStagingActivated()
 		throws Exception {
 
@@ -166,8 +171,9 @@ public class FragmentCollectionStagingTest {
 
 		FragmentCollection stagingFragmentCollection =
 			_fragmentCollectionLocalService.
-				fetchFragmentCollectionByUuidAndGroupId(
-					fragmentCollection.getUuid(), _stagingGroup.getGroupId());
+				fetchFragmentCollectionByExternalReferenceCode(
+					fragmentCollection.getExternalReferenceCode(),
+					_stagingGroup.getGroupId());
 
 		Assert.assertNotNull(stagingFragmentCollection);
 
@@ -186,8 +192,8 @@ public class FragmentCollectionStagingTest {
 			FragmentCollection.class.getName(),
 			fragmentCollection.getFragmentCollectionId(),
 			FragmentPortletKeys.FRAGMENT, folderId,
-			new UnsyncByteArrayInputStream(new byte[0]), name,
-			ContentTypes.IMAGE_PNG, false);
+			new UnsyncByteArrayInputStream(RandomTestUtil.randomBytes()), name,
+			ContentTypes.IMAGE_PNG, true);
 	}
 
 	private Folder _addPortletFolder(

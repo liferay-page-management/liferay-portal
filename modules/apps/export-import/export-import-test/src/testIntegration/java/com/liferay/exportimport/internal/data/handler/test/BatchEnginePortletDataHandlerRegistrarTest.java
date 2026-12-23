@@ -92,117 +92,10 @@ public class BatchEnginePortletDataHandlerRegistrarTest {
 	}
 
 	@Test
-	@TestInfo("LPD-80308")
+	@TestInfo({"LPD-80308", "LPD-123373"})
 	public void testSystemEventExtraDataContributor() throws Exception {
-		String className = RandomTestUtil.randomString();
-		String key1 = RandomTestUtil.randomString();
-		String key2 = RandomTestUtil.randomString();
-		String key3 = RandomTestUtil.randomString();
-		String portletId = RandomTestUtil.randomString();
-
-		try (SafeCloseable safeCloseable1 = _registerServiceWithSafeCloseable(
-				Portlet.class,
-				new GenericPortlet() {
-				},
-				MapUtil.singletonDictionary("jakarta.portlet.name", portletId));
-			SafeCloseable safeCloseable2 = _registerServiceWithSafeCloseable(
-				VulcanBatchEngineTaskItemDelegate.class,
-				new TestExportImportVulcanBatchEngineTaskItemDelegate(
-					className,
-					baseModel -> {
-						TestBaseModel testBaseModel = (TestBaseModel)baseModel;
-
-						return testBaseModel.isApplicable(key1);
-					},
-					key1, RandomTestUtil.randomString(), portletId),
-				_getProperties(className, false));
-			SafeCloseable safeCloseable3 = _registerServiceWithSafeCloseable(
-				VulcanBatchEngineTaskItemDelegate.class,
-				new TestExportImportVulcanBatchEngineTaskItemDelegate(
-					className,
-					baseModel -> {
-						TestBaseModel testBaseModel = (TestBaseModel)baseModel;
-
-						return testBaseModel.isApplicable(key2);
-					},
-					key2, RandomTestUtil.randomString(), portletId),
-				_getProperties(className, false));
-			SafeCloseable safeCloseable4 = _registerServiceWithSafeCloseable(
-				VulcanBatchEngineTaskItemDelegate.class,
-				new TestExportImportVulcanBatchEngineTaskItemDelegate(
-					className, null, key3, RandomTestUtil.randomString(),
-					portletId),
-				_getProperties(className, false))) {
-
-			SystemEventExtraDataContributor systemEventExtraDataContributor =
-				_getRegisteredSystemEventExtraDataContributor(
-					TestPropsValues.getCompanyId(), portletId);
-
-			Assert.assertNotNull(systemEventExtraDataContributor);
-
-			String extraData = "{\"key\":\"value\"}";
-
-			JSONObject jsonObject = JSONFactoryUtil.createJSONObject(
-				systemEventExtraDataContributor.contribute(
-					new TestBaseModel(key1, className), extraData));
-
-			Assert.assertEquals(key1, jsonObject.get("type"));
-			Assert.assertEquals("value", jsonObject.get("key"));
-
-			jsonObject = JSONFactoryUtil.createJSONObject(
-				systemEventExtraDataContributor.contribute(
-					new TestBaseModel(key2, className), extraData));
-
-			Assert.assertEquals(key2, jsonObject.get("type"));
-			Assert.assertEquals("value", jsonObject.get("key"));
-
-			jsonObject = JSONFactoryUtil.createJSONObject(
-				systemEventExtraDataContributor.contribute(
-					new TestBaseModel(RandomTestUtil.randomString(), className),
-					extraData));
-
-			Assert.assertNull(jsonObject.get("type"));
-			Assert.assertEquals("value", jsonObject.get("key"));
-
-			jsonObject = JSONFactoryUtil.createJSONObject(
-				systemEventExtraDataContributor.contribute(
-					new TestBaseModel(key1, RandomTestUtil.randomString()),
-					extraData));
-
-			Assert.assertNull(jsonObject.get("type"));
-			Assert.assertEquals("value", jsonObject.get("key"));
-
-			jsonObject = JSONFactoryUtil.createJSONObject(
-				systemEventExtraDataContributor.contribute(null, extraData));
-
-			Assert.assertNull(jsonObject.get("type"));
-			Assert.assertEquals("value", jsonObject.get("key"));
-
-			try (LogCapture logCapture = LoggerTestUtil.configureLog4JLogger(
-					"com.liferay.exportimport.internal.data.handler." +
-						"BatchEnginePortletDataHandler",
-					LoggerTestUtil.WARN)) {
-
-				systemEventExtraDataContributor.contribute(
-					new TestBaseModel(RandomTestUtil.randomString(), className),
-					extraData);
-
-				List<LogEntry> logEntries = logCapture.getLogEntries();
-
-				LogEntry logEntry = logEntries.get(0);
-
-				Assert.assertEquals(
-					StringBundler.concat(
-						"ExportImportDescriptor with key ", key3,
-						"  declares shared model class ", className,
-						" but does not implement ",
-						"getApplicableModelFunction"),
-					logEntry.getMessage());
-
-				Assert.assertEquals(
-					logEntries.toString(), 1, logEntries.size());
-			}
-		}
+		_testSystemEventExtraDataContributorWithMultipleDescriptorsPerModelClass();
+		_testSystemEventExtraDataContributorWithSingleDescriptorPerModelClass();
 	}
 
 	private void _assertPortletDataHandler(
@@ -561,6 +454,193 @@ public class BatchEnginePortletDataHandlerRegistrarTest {
 			Assert.assertEquals(
 				expectedCount,
 				_getRegisteredPortletDataHandlersCount(portletId));
+		}
+	}
+
+	private void _testSystemEventExtraDataContributorWithMultipleDescriptorsPerModelClass()
+		throws Exception {
+
+		String className = RandomTestUtil.randomString();
+		String key1 = RandomTestUtil.randomString();
+		String key2 = RandomTestUtil.randomString();
+		String key3 = RandomTestUtil.randomString();
+		String portletId = RandomTestUtil.randomString();
+
+		try (SafeCloseable safeCloseable1 = _registerServiceWithSafeCloseable(
+				Portlet.class,
+				new GenericPortlet() {
+				},
+				MapUtil.singletonDictionary("jakarta.portlet.name", portletId));
+			SafeCloseable safeCloseable2 = _registerServiceWithSafeCloseable(
+				VulcanBatchEngineTaskItemDelegate.class,
+				new TestExportImportVulcanBatchEngineTaskItemDelegate(
+					className,
+					baseModel -> {
+						TestBaseModel testBaseModel = (TestBaseModel)baseModel;
+
+						return testBaseModel.isApplicable(key1);
+					},
+					key1, RandomTestUtil.randomString(), portletId),
+				_getProperties(className, false));
+			SafeCloseable safeCloseable3 = _registerServiceWithSafeCloseable(
+				VulcanBatchEngineTaskItemDelegate.class,
+				new TestExportImportVulcanBatchEngineTaskItemDelegate(
+					className,
+					baseModel -> {
+						TestBaseModel testBaseModel = (TestBaseModel)baseModel;
+
+						return testBaseModel.isApplicable(key2);
+					},
+					key2, RandomTestUtil.randomString(), portletId),
+				_getProperties(className, false));
+			SafeCloseable safeCloseable4 = _registerServiceWithSafeCloseable(
+				VulcanBatchEngineTaskItemDelegate.class,
+				new TestExportImportVulcanBatchEngineTaskItemDelegate(
+					className, null, key3, RandomTestUtil.randomString(),
+					portletId),
+				_getProperties(className, false))) {
+
+			SystemEventExtraDataContributor systemEventExtraDataContributor =
+				_getRegisteredSystemEventExtraDataContributor(
+					TestPropsValues.getCompanyId(), portletId);
+
+			String extraData = "{\"key\": \"value\"}";
+
+			JSONObject jsonObject = JSONFactoryUtil.createJSONObject(
+				systemEventExtraDataContributor.contribute(
+					new TestBaseModel(key1, className), extraData));
+
+			Assert.assertEquals("value", jsonObject.get("key"));
+			Assert.assertEquals(key1, jsonObject.get("type"));
+
+			jsonObject = JSONFactoryUtil.createJSONObject(
+				systemEventExtraDataContributor.contribute(
+					new TestBaseModel(key2, className), extraData));
+
+			Assert.assertEquals("value", jsonObject.get("key"));
+			Assert.assertEquals(key2, jsonObject.get("type"));
+
+			jsonObject = JSONFactoryUtil.createJSONObject(
+				systemEventExtraDataContributor.contribute(
+					new TestBaseModel(RandomTestUtil.randomString(), className),
+					extraData));
+
+			Assert.assertEquals("value", jsonObject.get("key"));
+			Assert.assertNull(jsonObject.get("type"));
+
+			jsonObject = JSONFactoryUtil.createJSONObject(
+				systemEventExtraDataContributor.contribute(
+					new TestBaseModel(key1, RandomTestUtil.randomString()),
+					extraData));
+
+			Assert.assertEquals("value", jsonObject.get("key"));
+			Assert.assertNull(jsonObject.get("type"));
+
+			jsonObject = JSONFactoryUtil.createJSONObject(
+				systemEventExtraDataContributor.contribute(null, extraData));
+
+			Assert.assertEquals("value", jsonObject.get("key"));
+			Assert.assertNull(jsonObject.get("type"));
+
+			try (LogCapture logCapture = LoggerTestUtil.configureLog4JLogger(
+					"com.liferay.exportimport.internal.data.handler." +
+						"BatchEnginePortletDataHandler",
+					LoggerTestUtil.WARN)) {
+
+				systemEventExtraDataContributor.contribute(
+					new TestBaseModel(RandomTestUtil.randomString(), className),
+					extraData);
+
+				List<LogEntry> logEntries = logCapture.getLogEntries();
+
+				LogEntry logEntry = logEntries.get(0);
+
+				Assert.assertEquals(
+					StringBundler.concat(
+						"ExportImportDescriptor with key ", key3,
+						"  declares shared model class ", className,
+						" but does not implement ",
+						"getApplicableModelFunction"),
+					logEntry.getMessage());
+
+				Assert.assertEquals(
+					logEntries.toString(), 1, logEntries.size());
+			}
+		}
+	}
+
+	private void _testSystemEventExtraDataContributorWithSingleDescriptorPerModelClass()
+		throws Exception {
+
+		String className1 = RandomTestUtil.randomString();
+		String className2 = RandomTestUtil.randomString();
+		String key = RandomTestUtil.randomString();
+		String portletId = RandomTestUtil.randomString();
+
+		try (SafeCloseable safeCloseable1 = _registerServiceWithSafeCloseable(
+				Portlet.class,
+				new GenericPortlet() {
+				},
+				MapUtil.singletonDictionary("jakarta.portlet.name", portletId));
+			SafeCloseable safeCloseable2 = _registerServiceWithSafeCloseable(
+				VulcanBatchEngineTaskItemDelegate.class,
+				new TestExportImportVulcanBatchEngineTaskItemDelegate(
+					className1,
+					baseModel -> {
+						TestBaseModel testBaseModel = (TestBaseModel)baseModel;
+
+						return testBaseModel.isApplicable(key);
+					},
+					key, RandomTestUtil.randomString(), portletId),
+				_getProperties(className1, false));
+			SafeCloseable safeCloseable3 = _registerServiceWithSafeCloseable(
+				VulcanBatchEngineTaskItemDelegate.class,
+				new TestExportImportVulcanBatchEngineTaskItemDelegate(
+					className2, null, RandomTestUtil.randomString(),
+					RandomTestUtil.randomString(), portletId),
+				_getProperties(className2, false))) {
+
+			SystemEventExtraDataContributor systemEventExtraDataContributor =
+				_getRegisteredSystemEventExtraDataContributor(
+					TestPropsValues.getCompanyId(), portletId);
+
+			String extraData = "{\"key\": \"value\"}";
+
+			JSONObject jsonObject = JSONFactoryUtil.createJSONObject(
+				systemEventExtraDataContributor.contribute(
+					new TestBaseModel(key, className1), extraData));
+
+			Assert.assertEquals("value", jsonObject.get("key"));
+			Assert.assertEquals(key, jsonObject.get("type"));
+
+			jsonObject = JSONFactoryUtil.createJSONObject(
+				systemEventExtraDataContributor.contribute(
+					new TestBaseModel(
+						RandomTestUtil.randomString(), className1),
+					extraData));
+
+			Assert.assertEquals("value", jsonObject.get("key"));
+			Assert.assertNull(jsonObject.get("type"));
+
+			try (LogCapture logCapture = LoggerTestUtil.configureLog4JLogger(
+					"com.liferay.exportimport.internal.data.handler." +
+						"BatchEnginePortletDataHandler",
+					LoggerTestUtil.WARN)) {
+
+				jsonObject = JSONFactoryUtil.createJSONObject(
+					systemEventExtraDataContributor.contribute(
+						new TestBaseModel(
+							RandomTestUtil.randomString(), className2),
+						extraData));
+
+				Assert.assertEquals("value", jsonObject.get("key"));
+				Assert.assertNull(jsonObject.get("type"));
+
+				List<LogEntry> logEntries = logCapture.getLogEntries();
+
+				Assert.assertEquals(
+					logEntries.toString(), 0, logEntries.size());
+			}
 		}
 	}
 
