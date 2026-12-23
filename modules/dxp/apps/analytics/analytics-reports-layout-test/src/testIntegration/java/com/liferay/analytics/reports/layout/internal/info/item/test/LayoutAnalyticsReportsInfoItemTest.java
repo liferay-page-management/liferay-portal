@@ -25,12 +25,14 @@ import com.liferay.portal.kernel.test.util.UserTestUtil;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.LocaleThreadLocal;
 import com.liferay.portal.kernel.util.LocaleUtil;
+import com.liferay.portal.kernel.util.Time;
 import com.liferay.portal.kernel.util.WebKeys;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
 
 import java.util.Arrays;
+import java.util.Date;
 import java.util.Locale;
 
 import org.junit.Assert;
@@ -196,8 +198,10 @@ public class LayoutAnalyticsReportsInfoItemTest {
 	public void testGetPublishDate() throws Exception {
 		Layout layout = LayoutTestUtil.addTypeContentLayout(_group);
 
+		layout.setPublishDate(new Date(System.currentTimeMillis() + Time.YEAR));
+
 		Assert.assertEquals(
-			layout.getPublishDate(),
+			layout.getCreateDate(),
 			_analyticsReportsInfoItem.getPublishDate(layout));
 	}
 
