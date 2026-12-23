@@ -11,14 +11,21 @@ import com.liferay.document.library.kernel.model.DLFolderConstants;
 import com.liferay.document.library.kernel.service.DLAppLocalService;
 import com.liferay.document.library.kernel.service.DLFileEntryLocalService;
 import com.liferay.exportimport.kernel.configuration.ExportImportConfigurationParameterMapFactoryUtil;
+import com.liferay.exportimport.kernel.lar.ExportImportDateUtil;
+import com.liferay.exportimport.kernel.lar.ManifestSummary;
+import com.liferay.exportimport.kernel.lar.PortletDataContext;
+import com.liferay.exportimport.kernel.lar.PortletDataContextFactoryUtil;
+import com.liferay.exportimport.kernel.lar.PortletDataHandler;
 import com.liferay.exportimport.kernel.lar.PortletDataHandlerKeys;
 import com.liferay.exportimport.kernel.staging.StagingUtil;
+import com.liferay.exportimport.lar.DeletionSystemEventExporter;
 import com.liferay.exportimport.test.util.exportimport.data.handler.BaseSiteBatchEnginePortletDataHandlerTestCase;
 import com.liferay.fragment.model.FragmentCollection;
 import com.liferay.fragment.service.FragmentCollectionLocalService;
 import com.liferay.headless.admin.fragment.dto.v1_0.ResourceFile;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.model.Group;
+import com.liferay.portal.kernel.repository.model.FileEntry;
 import com.liferay.portal.kernel.repository.model.Folder;
 import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.test.TestInfo;
@@ -89,6 +96,15 @@ public class ResourceFileSiteBatchEnginePortletDataHandlerTest
 		super.testExportImportDeletions();
 
 		_testExportImportDeletionsWithDocumentsAndMedia();
+	}
+
+	@Override
+	@Test
+	@TestInfo("LPD-123108")
+	public void testPrepareManifestSummary() throws Exception {
+		super.testPrepareManifestSummary();
+
+		_testPrepareManifestSummaryWithDeletions();
 	}
 
 	@Override
@@ -230,12 +246,58 @@ public class ResourceFileSiteBatchEnginePortletDataHandlerTest
 				groupId, TestPropsValues.getUserId()));
 	}
 
+	private void _assertModelDeletionCounts(Group group, String range)
+		throws Exception {
+
+		ManifestSummary dlManifestSummary = _prepareManifestSummary(
+			group, _dlPortletDataHandler, range);
+
+		Assert.assertEquals(
+			1,
+			dlManifestSummary.getModelDeletionCount(
+				_dlPortletDataHandler.
+					getDeletionSystemEventStagedModelTypes()));
+
+		ManifestSummary fragmentsManifestSummary = _prepareManifestSummary(
+			group, portletDataHandler, range);
+
+		Assert.assertEquals(
+			1,
+			fragmentsManifestSummary.getModelDeletionCount(
+				ResourceFile.class.getName()));
+		Assert.assertEquals(
+			1,
+			fragmentsManifestSummary.getModelDeletionCount(
+				portletDataHandler.getDeletionSystemEventStagedModelTypes()));
+
+		Assert.assertEquals(
+			1,
+			_getDeletionSystemEventsCount(group, _dlPortletDataHandler, range));
+		Assert.assertEquals(
+			1, _getDeletionSystemEventsCount(group, portletDataHandler, range));
+	}
+
 	private DLFileEntry _getDLFileEntry(
 			String externalReferenceCode, long groupId)
 		throws Exception {
 
 		return _dlFileEntryLocalService.getFileEntryByExternalReferenceCode(
 			externalReferenceCode, groupId);
+	}
+
+	private long _getDeletionSystemEventsCount(
+			Group group, PortletDataHandler portletDataHandler, String range)
+		throws Exception {
+
+		PortletDataContext portletDataContext =
+			PortletDataContextFactoryUtil.createPreparePortletDataContext(
+				group.getCompanyId(), group.getGroupId(), range, null, null);
+
+		portletDataContext.addDeletionSystemEventStagedModelTypes(
+			portletDataHandler.getDeletionSystemEventStagedModelTypes());
+
+		return _deletionSystemEventExporter.getDeletionSystemEventsCount(
+			portletDataContext);
 	}
 
 	private Map<String, String[]> _getPublishParameterMap(String portletId) {
@@ -250,6 +312,19 @@ public class ResourceFileSiteBatchEnginePortletDataHandlerTest
 			PortletDataHandlerKeys.PORTLET_DATA_ALL,
 			new String[] {Boolean.FALSE.toString()}
 		).build();
+	}
+
+	private ManifestSummary _prepareManifestSummary(
+			Group group, PortletDataHandler portletDataHandler, String range)
+		throws Exception {
+
+		PortletDataContext portletDataContext =
+			PortletDataContextFactoryUtil.createPreparePortletDataContext(
+				group.getCompanyId(), group.getGroupId(), range, null, null);
+
+		portletDataHandler.prepareManifestSummary(portletDataContext);
+
+		return portletDataContext.getManifestSummary();
 	}
 
 	private void _testExportImportDeletionsWithDocumentsAndMedia()
@@ -324,11 +399,47 @@ public class ResourceFileSiteBatchEnginePortletDataHandlerTest
 			hasEntry(externalReferenceCode2, liveGroup.getGroupId()));
 	}
 
+	private void _testPrepareManifestSummaryWithDeletions() throws Exception {
+		Group group = getGroup();
+
+		String externalReferenceCode = StringUtil.toLowerCase(
+			RandomTestUtil.randomString());
+
+		addEntry(externalReferenceCode, group.getGroupId());
+
+		deleteEntry(externalReferenceCode, group.getGroupId());
+
+		String fileName = RandomTestUtil.randomString() + ".txt";
+
+		FileEntry fileEntry = _dlAppLocalService.addFileEntry(
+			null, TestPropsValues.getUserId(), group.getGroupId(),
+			DLFolderConstants.DEFAULT_PARENT_FOLDER_ID, fileName,
+			ContentTypes.TEXT_PLAIN, fileName, StringPool.BLANK,
+			StringPool.BLANK, StringPool.BLANK, RandomTestUtil.randomBytes(),
+			null, null, null,
+			ServiceContextTestUtil.getServiceContext(
+				group.getGroupId(), TestPropsValues.getUserId()));
+
+		_dlAppLocalService.deleteFileEntry(fileEntry.getFileEntryId());
+
+		_assertModelDeletionCounts(group, ExportImportDateUtil.RANGE_ALL);
+		_assertModelDeletionCounts(
+			group, ExportImportDateUtil.RANGE_FROM_LAST_PUBLISH_DATE);
+	}
+
+	@Inject
+	private DeletionSystemEventExporter _deletionSystemEventExporter;
+
 	@Inject
 	private DLAppLocalService _dlAppLocalService;
 
 	@Inject
 	private DLFileEntryLocalService _dlFileEntryLocalService;
+
+	@Inject(
+		filter = "jakarta.portlet.name=" + PortletKeys.DOCUMENT_LIBRARY_ADMIN
+	)
+	private PortletDataHandler _dlPortletDataHandler;
 
 	@Inject
 	private FragmentCollectionLocalService _fragmentCollectionLocalService;
