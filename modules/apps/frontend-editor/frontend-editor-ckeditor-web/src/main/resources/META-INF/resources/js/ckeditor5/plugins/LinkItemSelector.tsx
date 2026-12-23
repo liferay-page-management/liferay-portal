@@ -245,6 +245,8 @@ class LinkItemSelector extends Plugin {
 
 			linkUI._hideUI(false);
 
+			(editor as any).isLinkDialogOpen = true;
+
 			openModal({
 				contentComponent: ({closeModal}: {closeModal: () => void}) => (
 					<LinkDialog
@@ -281,7 +283,16 @@ class LinkItemSelector extends Plugin {
 						}
 					/>
 				),
-				onClose: () => editor.editing.view.focus(),
+				onClose: () => {
+
+					// The modal restores the focus 100 ms after closing
+
+					setTimeout(() => {
+						(editor as any).isLinkDialogOpen = false;
+
+						editor.editing.view.focus();
+					}, 200);
+				},
 				size: 'md',
 				zIndex: Liferay.zIndex.WINDOW + 10,
 			});
