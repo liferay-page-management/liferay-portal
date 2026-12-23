@@ -7,8 +7,12 @@ package com.liferay.headless.admin.fragment.internal.exportimport.data.handler.t
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.document.library.kernel.model.DLFileEntry;
+import com.liferay.document.library.kernel.model.DLFolderConstants;
 import com.liferay.document.library.kernel.service.DLAppLocalService;
 import com.liferay.document.library.kernel.service.DLFileEntryLocalService;
+import com.liferay.exportimport.kernel.configuration.ExportImportConfigurationParameterMapFactoryUtil;
+import com.liferay.exportimport.kernel.lar.PortletDataHandlerKeys;
+import com.liferay.exportimport.kernel.staging.StagingUtil;
 import com.liferay.exportimport.test.util.exportimport.data.handler.BaseSiteBatchEnginePortletDataHandlerTestCase;
 import com.liferay.fragment.model.FragmentCollection;
 import com.liferay.fragment.service.FragmentCollectionLocalService;
@@ -16,17 +20,22 @@ import com.liferay.headless.admin.fragment.dto.v1_0.ResourceFile;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.repository.model.Folder;
+import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
+import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.util.ContentTypes;
+import com.liferay.portal.kernel.util.HashMapBuilder;
+import com.liferay.portal.kernel.util.PortletKeys;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 
 import java.util.Date;
+import java.util.Map;
 
 import org.junit.Assert;
 import org.junit.ClassRule;
@@ -71,6 +80,15 @@ public class ResourceFileSiteBatchEnginePortletDataHandlerTest
 					targetGroup.getGroupId()));
 		Assert.assertFalse(
 			hasEntry(externalReferenceCode, targetGroup.getGroupId()));
+	}
+
+	@Override
+	@Test
+	@TestInfo("LPD-123108")
+	public void testExportImportDeletions() throws Exception {
+		super.testExportImportDeletions();
+
+		_testExportImportDeletionsWithDocumentsAndMedia();
 	}
 
 	@Override
@@ -220,6 +238,92 @@ public class ResourceFileSiteBatchEnginePortletDataHandlerTest
 			externalReferenceCode, groupId);
 	}
 
+	private Map<String, String[]> _getPublishParameterMap(String portletId) {
+		return HashMapBuilder.putAll(
+			ExportImportConfigurationParameterMapFactoryUtil.
+				buildFullPublishParameterMap()
+		).put(
+			PortletDataHandlerKeys.PORTLET_DATA + StringPool.UNDERLINE +
+				portletId,
+			new String[] {Boolean.TRUE.toString()}
+		).put(
+			PortletDataHandlerKeys.PORTLET_DATA_ALL,
+			new String[] {Boolean.FALSE.toString()}
+		).build();
+	}
+
+	private void _testExportImportDeletionsWithDocumentsAndMedia()
+		throws Exception {
+
+		Group liveGroup = getGroup();
+
+		GroupTestUtil.enableLocalStaging(liveGroup);
+
+		Group stagingGroup = _groupLocalService.fetchStagingGroup(
+			liveGroup.getGroupId());
+
+		String externalReferenceCode1 = StringUtil.toLowerCase(
+			RandomTestUtil.randomString());
+
+		String fileName = RandomTestUtil.randomString() + ".txt";
+
+		_dlAppLocalService.addFileEntry(
+			externalReferenceCode1, TestPropsValues.getUserId(),
+			stagingGroup.getGroupId(),
+			DLFolderConstants.DEFAULT_PARENT_FOLDER_ID, fileName,
+			ContentTypes.TEXT_PLAIN, fileName, StringPool.BLANK,
+			StringPool.BLANK, StringPool.BLANK, RandomTestUtil.randomBytes(),
+			null, null, null,
+			ServiceContextTestUtil.getServiceContext(
+				stagingGroup.getGroupId(), TestPropsValues.getUserId()));
+
+		String externalReferenceCode2 = StringUtil.toLowerCase(
+			RandomTestUtil.randomString());
+
+		addEntry(externalReferenceCode2, stagingGroup.getGroupId());
+
+		StagingUtil.publishLayouts(
+			TestPropsValues.getUserId(), stagingGroup.getGroupId(),
+			liveGroup.getGroupId(), false,
+			ExportImportConfigurationParameterMapFactoryUtil.
+				buildFullPublishParameterMap());
+
+		Assert.assertTrue(
+			hasEntry(externalReferenceCode1, liveGroup.getGroupId()));
+		Assert.assertTrue(
+			hasEntry(externalReferenceCode2, liveGroup.getGroupId()));
+
+		deleteEntry(externalReferenceCode1, stagingGroup.getGroupId());
+
+		StagingUtil.publishLayouts(
+			TestPropsValues.getUserId(), stagingGroup.getGroupId(),
+			liveGroup.getGroupId(), false,
+			_getPublishParameterMap(getPortletId()));
+
+		Assert.assertTrue(
+			hasEntry(externalReferenceCode1, liveGroup.getGroupId()));
+
+		deleteEntry(externalReferenceCode2, stagingGroup.getGroupId());
+
+		StagingUtil.publishLayouts(
+			TestPropsValues.getUserId(), stagingGroup.getGroupId(),
+			liveGroup.getGroupId(), false,
+			_getPublishParameterMap(PortletKeys.DOCUMENT_LIBRARY_ADMIN));
+
+		Assert.assertFalse(
+			hasEntry(externalReferenceCode1, liveGroup.getGroupId()));
+		Assert.assertTrue(
+			hasEntry(externalReferenceCode2, liveGroup.getGroupId()));
+
+		StagingUtil.publishLayouts(
+			TestPropsValues.getUserId(), stagingGroup.getGroupId(),
+			liveGroup.getGroupId(), false,
+			_getPublishParameterMap(getPortletId()));
+
+		Assert.assertFalse(
+			hasEntry(externalReferenceCode2, liveGroup.getGroupId()));
+	}
+
 	@Inject
 	private DLAppLocalService _dlAppLocalService;
 
@@ -228,5 +332,8 @@ public class ResourceFileSiteBatchEnginePortletDataHandlerTest
 
 	@Inject
 	private FragmentCollectionLocalService _fragmentCollectionLocalService;
+
+	@Inject
+	private GroupLocalService _groupLocalService;
 
 }
