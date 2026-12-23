@@ -11,8 +11,14 @@ import com.liferay.document.library.kernel.model.DLFolderConstants;
 import com.liferay.document.library.kernel.service.DLAppLocalService;
 import com.liferay.document.library.kernel.service.DLFolderLocalService;
 import com.liferay.exportimport.kernel.configuration.ExportImportConfigurationParameterMapFactoryUtil;
+import com.liferay.exportimport.kernel.lar.ExportImportDateUtil;
+import com.liferay.exportimport.kernel.lar.ManifestSummary;
+import com.liferay.exportimport.kernel.lar.PortletDataContext;
+import com.liferay.exportimport.kernel.lar.PortletDataContextFactoryUtil;
+import com.liferay.exportimport.kernel.lar.PortletDataHandler;
 import com.liferay.exportimport.kernel.lar.PortletDataHandlerKeys;
 import com.liferay.exportimport.kernel.staging.StagingUtil;
+import com.liferay.exportimport.lar.DeletionSystemEventExporter;
 import com.liferay.exportimport.test.util.exportimport.data.handler.BaseSiteBatchEnginePortletDataHandlerTestCase;
 import com.liferay.fragment.model.FragmentCollection;
 import com.liferay.fragment.service.FragmentCollectionLocalService;
@@ -88,6 +94,15 @@ public class ResourceFolderSiteBatchEnginePortletDataHandlerTest
 		super.testExportImportDeletions();
 
 		_testExportImportDeletionsWithDocumentsAndMedia();
+	}
+
+	@Override
+	@Test
+	@TestInfo("LPD-123107")
+	public void testPrepareManifestSummary() throws Exception {
+		super.testPrepareManifestSummary();
+
+		_testPrepareManifestSummaryWithDeletions();
 	}
 
 	@Override
@@ -222,11 +237,57 @@ public class ResourceFolderSiteBatchEnginePortletDataHandlerTest
 				groupId, TestPropsValues.getUserId()));
 	}
 
+	private void _assertModelDeletionCounts(Group group, String range)
+		throws Exception {
+
+		ManifestSummary dlManifestSummary = _prepareManifestSummary(
+			group, _dlPortletDataHandler, range);
+
+		Assert.assertEquals(
+			1,
+			dlManifestSummary.getModelDeletionCount(
+				_dlPortletDataHandler.
+					getDeletionSystemEventStagedModelTypes()));
+
+		ManifestSummary fragmentsManifestSummary = _prepareManifestSummary(
+			group, portletDataHandler, range);
+
+		Assert.assertEquals(
+			1,
+			fragmentsManifestSummary.getModelDeletionCount(
+				ResourceFolder.class.getName()));
+		Assert.assertEquals(
+			1,
+			fragmentsManifestSummary.getModelDeletionCount(
+				portletDataHandler.getDeletionSystemEventStagedModelTypes()));
+
+		Assert.assertEquals(
+			1,
+			_getDeletionSystemEventsCount(group, _dlPortletDataHandler, range));
+		Assert.assertEquals(
+			1, _getDeletionSystemEventsCount(group, portletDataHandler, range));
+	}
+
 	private DLFolder _getDLFolder(String externalReferenceCode, long groupId)
 		throws Exception {
 
 		return _dlFolderLocalService.getDLFolderByExternalReferenceCode(
 			externalReferenceCode, groupId);
+	}
+
+	private long _getDeletionSystemEventsCount(
+			Group group, PortletDataHandler portletDataHandler, String range)
+		throws Exception {
+
+		PortletDataContext portletDataContext =
+			PortletDataContextFactoryUtil.createPreparePortletDataContext(
+				group.getCompanyId(), group.getGroupId(), range, null, null);
+
+		portletDataContext.addDeletionSystemEventStagedModelTypes(
+			portletDataHandler.getDeletionSystemEventStagedModelTypes());
+
+		return _deletionSystemEventExporter.getDeletionSystemEventsCount(
+			portletDataContext);
 	}
 
 	private Map<String, String[]> _getPublishParameterMap(String portletId) {
@@ -241,6 +302,19 @@ public class ResourceFolderSiteBatchEnginePortletDataHandlerTest
 			PortletDataHandlerKeys.PORTLET_DATA_ALL,
 			new String[] {Boolean.FALSE.toString()}
 		).build();
+	}
+
+	private ManifestSummary _prepareManifestSummary(
+			Group group, PortletDataHandler portletDataHandler, String range)
+		throws Exception {
+
+		PortletDataContext portletDataContext =
+			PortletDataContextFactoryUtil.createPreparePortletDataContext(
+				group.getCompanyId(), group.getGroupId(), range, null, null);
+
+		portletDataHandler.prepareManifestSummary(portletDataContext);
+
+		return portletDataContext.getManifestSummary();
 	}
 
 	private void _testExportImportDeletionsWithDocumentsAndMedia()
@@ -311,11 +385,43 @@ public class ResourceFolderSiteBatchEnginePortletDataHandlerTest
 			hasEntry(externalReferenceCode2, liveGroup.getGroupId()));
 	}
 
+	private void _testPrepareManifestSummaryWithDeletions() throws Exception {
+		Group group = getGroup();
+
+		String externalReferenceCode = StringUtil.toLowerCase(
+			RandomTestUtil.randomString());
+
+		addEntry(externalReferenceCode, group.getGroupId());
+
+		deleteEntry(externalReferenceCode, group.getGroupId());
+
+		Folder folder = _dlAppLocalService.addFolder(
+			null, TestPropsValues.getUserId(), group.getGroupId(),
+			DLFolderConstants.DEFAULT_PARENT_FOLDER_ID,
+			RandomTestUtil.randomString(), StringPool.BLANK,
+			ServiceContextTestUtil.getServiceContext(
+				group.getGroupId(), TestPropsValues.getUserId()));
+
+		_dlAppLocalService.deleteFolder(folder.getFolderId());
+
+		_assertModelDeletionCounts(group, ExportImportDateUtil.RANGE_ALL);
+		_assertModelDeletionCounts(
+			group, ExportImportDateUtil.RANGE_FROM_LAST_PUBLISH_DATE);
+	}
+
+	@Inject
+	private DeletionSystemEventExporter _deletionSystemEventExporter;
+
 	@Inject
 	private DLAppLocalService _dlAppLocalService;
 
 	@Inject
 	private DLFolderLocalService _dlFolderLocalService;
+
+	@Inject(
+		filter = "jakarta.portlet.name=" + PortletKeys.DOCUMENT_LIBRARY_ADMIN
+	)
+	private PortletDataHandler _dlPortletDataHandler;
 
 	@Inject
 	private FragmentCollectionLocalService _fragmentCollectionLocalService;
