@@ -506,11 +506,14 @@ public class LayoutUtil {
 			draftLayoutStatus = WorkflowConstants.STATUS_DRAFT;
 		}
 
+		boolean firstPublish = false;
 		int status = layout.getStatus();
 
 		if (Objects.equals(
 				publishedContentPageSpecification.getStatus(),
 				PageSpecification.Status.APPROVED)) {
+
+			firstPublish = !isPublished(layout);
 
 			serviceContext.setAttribute("published", Boolean.TRUE.toString());
 
@@ -523,10 +526,18 @@ public class LayoutUtil {
 			robotsMap, draftLayout.getFriendlyURLMap(),
 			draftContentPageSpecification, draftLayoutStatus, serviceContext);
 
-		return updateLayout(
+		layout = updateLayout(
 			cetManager, fragmentEntryProcessorRegistry, infoItemServiceRegistry,
 			layout, nameMap, titleMap, descriptionMap, keywordsMap, robotsMap,
 			friendlyURLMap, publishedContentPageSpecification, status,
+			serviceContext);
+
+		if (!firstPublish) {
+			return layout;
+		}
+
+		return LayoutLocalServiceUtil.updateStatus(
+			serviceContext.getUserId(), layout.getPlid(), status,
 			serviceContext);
 	}
 

@@ -595,6 +595,7 @@ public class SitePageResourceImpl
 
 	@Override
 	protected void preparePatch(SitePage sitePage, SitePage existingSitePage) {
+		existingSitePage.setDateModified(sitePage::getDateModified);
 		existingSitePage.setDatePublished(sitePage::getDatePublished);
 
 		if (sitePage.getPageSettings() != null) {
