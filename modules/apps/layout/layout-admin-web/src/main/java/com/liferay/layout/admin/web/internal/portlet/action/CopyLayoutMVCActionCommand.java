@@ -5,6 +5,7 @@
 
 package com.liferay.layout.admin.web.internal.portlet.action;
 
+import com.liferay.asset.categories.thread.local.AssetVocabularyThreadLocal;
 import com.liferay.asset.kernel.model.AssetCategory;
 import com.liferay.asset.kernel.service.AssetCategoryLocalService;
 import com.liferay.asset.kernel.service.AssetTagLocalService;
@@ -91,6 +92,9 @@ public class CopyLayoutMVCActionCommand extends BaseMVCActionCommand {
 		ServiceContext serviceContext = ServiceContextFactory.getInstance(
 			Layout.class.getName(), actionRequest);
 
+		boolean skipRequiredCategoryValidation =
+			AssetVocabularyThreadLocal.isSkipRequiredCategoryValidation();
+
 		try {
 			Layout sourceLayout = _layoutLocalService.fetchLayout(sourcePlid);
 
@@ -103,6 +107,10 @@ public class CopyLayoutMVCActionCommand extends BaseMVCActionCommand {
 			if (targetLayout == null) {
 				targetLayout = layout;
 			}
+
+			// The selected categories are already validated
+
+			AssetVocabularyThreadLocal.setSkipRequiredCategoryValidation(true);
 
 			_layoutService.copyLayoutContent(sourceLayout, targetLayout);
 
@@ -138,6 +146,10 @@ public class CopyLayoutMVCActionCommand extends BaseMVCActionCommand {
 
 			LayoutExceptionRequestHandlerUtil.handleException(
 				actionRequest, actionResponse, exception);
+		}
+		finally {
+			AssetVocabularyThreadLocal.setSkipRequiredCategoryValidation(
+				skipRequiredCategoryValidation);
 		}
 	}
 
