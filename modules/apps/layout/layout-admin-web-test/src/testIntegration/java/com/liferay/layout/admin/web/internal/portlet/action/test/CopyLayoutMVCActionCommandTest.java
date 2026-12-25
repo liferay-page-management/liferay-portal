@@ -7,10 +7,12 @@ package com.liferay.layout.admin.web.internal.portlet.action.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
 import com.liferay.asset.kernel.model.AssetCategory;
+import com.liferay.asset.kernel.model.AssetCategoryConstants;
 import com.liferay.asset.kernel.model.AssetTag;
 import com.liferay.asset.kernel.model.AssetVocabulary;
 import com.liferay.asset.kernel.service.AssetCategoryLocalService;
 import com.liferay.asset.kernel.service.AssetTagLocalService;
+import com.liferay.asset.kernel.service.AssetVocabularyLocalService;
 import com.liferay.asset.test.util.AssetTestUtil;
 import com.liferay.depot.service.DepotEntryGroupRelLocalService;
 import com.liferay.fragment.constants.FragmentConstants;
@@ -86,6 +88,7 @@ import com.liferay.portal.test.rule.FeatureFlag;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
+import com.liferay.portlet.asset.util.AssetVocabularySettingsHelper;
 import com.liferay.segments.service.SegmentsExperienceLocalService;
 import com.liferay.site.navigation.constants.SiteNavigationConstants;
 import com.liferay.site.navigation.model.SiteNavigationMenu;
@@ -695,13 +698,16 @@ public class CopyLayoutMVCActionCommandTest {
 
 		AssetCategory assetCategory3 = AssetTestUtil.addCategory(
 			_group.getGroupId(), assetVocabulary2.getVocabularyId());
+		AssetCategory assetCategory4 = AssetTestUtil.addCategory(
+			_group.getGroupId(), assetVocabulary2.getVocabularyId());
 
 		AssetTag assetTag = AssetTestUtil.addTag(_group.getGroupId());
 
 		_layoutLocalService.updateAsset(
 			TestPropsValues.getUserId(), _layout,
 			new long[] {
-				assetCategory1.getCategoryId(), assetCategory3.getCategoryId()
+				assetCategory1.getCategoryId(), assetCategory3.getCategoryId(),
+				assetCategory4.getCategoryId()
 			},
 			new String[] {assetTag.getName()});
 
@@ -710,20 +716,42 @@ public class CopyLayoutMVCActionCommandTest {
 
 		_assertAssetCategoriesAndAssetTags(
 			assetTag, layout, assetCategory1.getCategoryId(),
-			assetCategory3.getCategoryId());
+			assetCategory3.getCategoryId(), assetCategory4.getCategoryId());
 
 		_layoutLocalService.deleteLayout(layout);
+
+		// The source page does not comply with the vocabularies
+
+		AssetVocabularySettingsHelper assetVocabularySettingsHelper =
+			new AssetVocabularySettingsHelper();
+
+		assetVocabularySettingsHelper.setMultiValued(false);
+
+		assetVocabulary2.setSettings(assetVocabularySettingsHelper.toString());
+
+		_assetVocabularyLocalService.updateAssetVocabulary(assetVocabulary2);
+
+		AssetVocabulary assetVocabulary3 = AssetTestUtil.addVocabulary(
+			_group.getGroupId(), _portal.getClassNameId(Layout.class),
+			AssetCategoryConstants.ALL_CLASS_TYPE_PK, true);
+
+		AssetCategory assetCategory5 = AssetTestUtil.addCategory(
+			_group.getGroupId(), assetVocabulary3.getVocabularyId());
 
 		layout = _copyLayout(
 			false, _group.getGroupId(),
 			HashMapBuilder.put(
 				"assetCategoryIds_" + assetVocabulary1.getVocabularyId(),
 				String.valueOf(assetCategory2.getCategoryId())
+			).put(
+				"assetCategoryIds_" + assetVocabulary3.getVocabularyId(),
+				String.valueOf(assetCategory5.getCategoryId())
 			).build());
 
 		_assertAssetCategoriesAndAssetTags(
 			assetTag, layout, assetCategory2.getCategoryId(),
-			assetCategory3.getCategoryId());
+			assetCategory3.getCategoryId(), assetCategory4.getCategoryId(),
+			assetCategory5.getCategoryId());
 
 		if (layout.isTypeContent()) {
 			ContentLayoutTestUtil.publishLayout(
@@ -731,10 +759,13 @@ public class CopyLayoutMVCActionCommandTest {
 
 			_assertAssetCategoriesAndAssetTags(
 				assetTag, layout, assetCategory2.getCategoryId(),
-				assetCategory3.getCategoryId());
+				assetCategory3.getCategoryId(), assetCategory4.getCategoryId(),
+				assetCategory5.getCategoryId());
 		}
 
 		_layoutLocalService.deleteLayout(layout);
+
+		_assetVocabularyLocalService.deleteVocabulary(assetVocabulary3);
 	}
 
 	private void _testCopyLayoutWithDesignLibraryMasterLayout()
@@ -822,6 +853,9 @@ public class CopyLayoutMVCActionCommandTest {
 
 	@Inject
 	private AssetTagLocalService _assetTagLocalService;
+
+	@Inject
+	private AssetVocabularyLocalService _assetVocabularyLocalService;
 
 	@Inject
 	private CompanyLocalService _companyLocalService;
