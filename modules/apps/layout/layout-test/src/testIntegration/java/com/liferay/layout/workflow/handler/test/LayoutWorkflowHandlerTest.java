@@ -73,6 +73,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.io.Serializable;
 
 import java.util.Collections;
+import java.util.Date;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
@@ -221,6 +222,8 @@ public class LayoutWorkflowHandlerTest {
 		Assert.assertEquals(
 			WorkflowConstants.STATUS_PENDING, layout.getStatus());
 
+		Date publishDate = layout.getPublishDate();
+
 		layoutIndexerFixture.searchNoOne(keywords);
 
 		workflowHandler.updateStatus(
@@ -237,6 +240,7 @@ public class LayoutWorkflowHandlerTest {
 
 		layout = _layoutLocalService.getLayout(layout.getPlid());
 
+		Assert.assertTrue(publishDate.before(layout.getPublishDate()));
 		Assert.assertEquals(
 			WorkflowConstants.STATUS_APPROVED, layout.getStatus());
 

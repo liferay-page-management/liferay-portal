@@ -60,6 +60,7 @@ import com.liferay.portal.kernel.test.util.RandomTestUtil;
 import com.liferay.portal.kernel.test.util.ServiceContextTestUtil;
 import com.liferay.portal.kernel.test.util.TestPropsValues;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
+import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.Portal;
@@ -227,11 +228,12 @@ public class LayoutModelDocumentContributorTest {
 	}
 
 	@Test
-	@TestInfo({"LPD-22568", "LPD-115999"})
+	@TestInfo({"LPD-22568", "LPD-115999", "LPD-122442"})
 	public void testReindexPublishedLayout() throws Exception {
 		_testReindexPublishedLayout(null);
 		_testReindexPublishedLayoutWithCaptcha();
 		_testReindexPublishedLayoutWithLayoutSetThemeNotAvailable();
+		_testReindexPublishedLayoutWithPublishDate();
 		_testReindexPublishedLayoutWithSpecificThemeAndLayoutSetThemeNotAvailable();
 		_testReindexPublishedLayoutWithThemeNotAvailable();
 	}
@@ -803,6 +805,14 @@ public class LayoutModelDocumentContributorTest {
 		return ddmFormField;
 	}
 
+	private long _getPublishDateTime(Layout layout) {
+		Document document = _layoutIndexerFixture.searchOnlyOne(
+			layout.getName(_locale), _locale);
+
+		return GetterUtil.getLong(
+			document.get(Field.getSortableFieldName(Field.PUBLISH_DATE)));
+	}
+
 	private List<LogEntry> _reindexLayoutsLogEntries() throws Exception {
 		try (LogCapture logCapture = LoggerTestUtil.configureLog4JLogger(
 				_CLASS_NAME_INCLUDE_TAG, LoggerTestUtil.DEBUG)) {
@@ -940,6 +950,21 @@ public class LayoutModelDocumentContributorTest {
 				layoutSet.getGroupId(), layoutSet.isPrivateLayout(), themeId,
 				layoutSet.getColorSchemeId(), layoutSet.getCss());
 		}
+	}
+
+	private void _testReindexPublishedLayoutWithPublishDate() throws Exception {
+		Layout layout1 = LayoutTestUtil.addTypeContentLayout(_group);
+
+		Layout layout2 = LayoutTestUtil.addTypeContentLayout(_group);
+
+		ContentLayoutTestUtil.publishLayout(
+			layout2.fetchDraftLayout(), layout2);
+
+		ContentLayoutTestUtil.publishLayout(
+			layout1.fetchDraftLayout(), layout1);
+
+		Assert.assertTrue(
+			_getPublishDateTime(layout1) > _getPublishDateTime(layout2));
 	}
 
 	private void _testReindexPublishedLayoutWithSpecificThemeAndLayoutSetThemeNotAvailable()

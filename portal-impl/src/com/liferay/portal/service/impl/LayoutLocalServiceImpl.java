@@ -3904,6 +3904,10 @@ public class LayoutLocalServiceImpl extends LayoutLocalServiceBaseImpl {
 
 		layout.setStatusDate(statusDate);
 
+		if (status == WorkflowConstants.STATUS_APPROVED) {
+			layout.setPublishDate(statusDate);
+		}
+
 		if (layout.isDraftLayout() &&
 			(status == WorkflowConstants.STATUS_APPROVED) &&
 			GetterUtil.getBoolean(

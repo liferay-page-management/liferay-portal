@@ -50,6 +50,7 @@ public class LayoutModelDocumentContributor
 			Field.DEFAULT_LANGUAGE_ID, layout.getDefaultLanguageId());
 		document.addLocalizedText(Field.NAME, layout.getNameMap());
 		document.addNumberSortable(Field.PRIORITY, layout.getPriority());
+		document.addDate(Field.PUBLISH_DATE, layout.getPublishDate());
 		document.addKeyword(Field.STATUS, _getStatus(layout));
 
 		_addLayoutContentFields(document, layout);
