@@ -17,6 +17,7 @@ import com.liferay.osgi.service.tracker.collections.list.ServiceTrackerList;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.configuration.module.configuration.ConfigurationProvider;
 import com.liferay.portal.kernel.cookies.constants.CookiesConstants;
+import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.servlet.HttpMethods;
 import com.liferay.portal.kernel.servlet.MetaInfoCacheServletResponse;
@@ -62,6 +63,12 @@ public class CDNCacheTagLayoutResponseHeaderContributorTest {
 
 	@Before
 	public void setUp() throws Exception {
+		Mockito.when(
+			_company.getGroupId()
+		).thenReturn(
+			_COMPANY_GROUP_ID
+		);
+
 		_setCDNConfiguration();
 		_setUpLayout();
 
@@ -376,6 +383,56 @@ public class CDNCacheTagLayoutResponseHeaderContributorTest {
 	}
 
 	@Test
+	@TestInfo("LPD-120029")
+	public void testContributeWithOverflow() throws Exception {
+		String cacheTag = RandomTestUtil.randomString();
+
+		Mockito.doAnswer(
+			invocation -> {
+				CDNCacheTagBuilder cdnCacheTagBuilder = invocation.getArgument(
+					0);
+
+				cdnCacheTagBuilder.add(cacheTag);
+
+				return null;
+			}
+		).when(
+			_layoutCDNCacheTagsContributor
+		).contribute(
+			Mockito.any(CDNCacheTagBuilder.class), Mockito.anyLong(),
+			Mockito.any(long[].class)
+		);
+
+		String cacheTags = StringBundler.concat(
+			_NAMESPACE, "company", _COMPANY_ID, " ", _NAMESPACE, "group",
+			_GROUP_ID, " ", _NAMESPACE, "layout", _PLID);
+
+		String expected = StringBundler.concat(
+			cacheTags, " ", _NAMESPACE, cacheTag);
+
+		_testContribute(expected);
+
+		Mockito.when(
+			_cdnProvider.getCacheTagHeaderMaxBytes()
+		).thenReturn(
+			expected.length()
+		);
+
+		_testContribute(expected);
+
+		Mockito.when(
+			_cdnProvider.getCacheTagHeaderMaxBytes()
+		).thenReturn(
+			expected.length() - 1
+		);
+
+		_testContribute(
+			StringBundler.concat(
+				cacheTags, " ", _NAMESPACE, "overflow", _COMPANY_GROUP_ID, " ",
+				_NAMESPACE, "overflow", _GROUP_ID));
+	}
+
+	@Test
 	@TestInfo("LPD-115489")
 	public void testContributeWithUncacheableLayout() throws Exception {
 		Mockito.when(
@@ -510,6 +567,12 @@ public class CDNCacheTagLayoutResponseHeaderContributorTest {
 		);
 
 		Mockito.when(
+			_cdnProvider.getCacheTagHeaderMaxBytes()
+		).thenReturn(
+			16 * 1024
+		);
+
+		Mockito.when(
 			_cdnProvider.getCacheTagHeaderName()
 		).thenReturn(
 			_CACHE_TAG_HEADER_NAME
@@ -601,6 +664,7 @@ public class CDNCacheTagLayoutResponseHeaderContributorTest {
 
 		ThemeDisplay themeDisplay = new ThemeDisplay();
 
+		themeDisplay.setCompany(_company);
 		themeDisplay.setLanguageId(LocaleUtil.toLanguageId(LocaleUtil.US));
 		themeDisplay.setSignedIn(signedIn);
 		themeDisplay.setSiteDefaultLocale(LocaleUtil.US);
@@ -674,6 +738,8 @@ public class CDNCacheTagLayoutResponseHeaderContributorTest {
 			_CACHE_CONTROL_STALE_WHILE_REVALIDATE, ", stale-if-error=",
 			_CACHE_CONTROL_STALE_IF_ERROR);
 
+	private static final long _COMPANY_GROUP_ID = RandomTestUtil.randomLong();
+
 	private static final long _COMPANY_ID = RandomTestUtil.randomLong();
 
 	private static final long _GROUP_ID = RandomTestUtil.randomLong();
@@ -690,6 +756,7 @@ public class CDNCacheTagLayoutResponseHeaderContributorTest {
 	private final CDNProvider _cdnProvider = Mockito.mock(CDNProvider.class);
 	private final CDNProviderRegistry _cdnProviderRegistry = Mockito.mock(
 		CDNProviderRegistry.class);
+	private final Company _company = Mockito.mock(Company.class);
 	private final ConfigurationProvider _configurationProvider = Mockito.mock(
 		ConfigurationProvider.class);
 	private final Layout _layout = Mockito.mock(Layout.class);
