@@ -93,6 +93,39 @@ public class FragmentLayoutStructureItemImporter
 			return null;
 		}
 
+		if (fragmentInstance.getFragmentReference() == null) {
+			Layout layout = layoutStructureItemImporterContext.getLayout();
+
+			String message = StringBundler.concat(
+				"A fragment instance in the page specification with the ",
+				"external reference code \"", layout.getExternalReferenceCode(),
+				"\" has no fragment reference");
+
+			String fragmentInstanceExternalReferenceCode =
+				fragmentInstance.getFragmentInstanceExternalReferenceCode();
+			String pageElementExternalReferenceCode =
+				pageElement.getExternalReferenceCode();
+
+			if (Validator.isNotNull(fragmentInstanceExternalReferenceCode)) {
+				message = StringBundler.concat(
+					"The fragment instance with the external reference code \"",
+					fragmentInstanceExternalReferenceCode,
+					"\" in the page specification with the external reference ",
+					"code \"", layout.getExternalReferenceCode(),
+					"\" has no fragment reference");
+			}
+			else if (Validator.isNotNull(pageElementExternalReferenceCode)) {
+				message = StringBundler.concat(
+					"The page element with the external reference code \"",
+					pageElementExternalReferenceCode,
+					"\" in the page specification with the external reference ",
+					"code \"", layout.getExternalReferenceCode(),
+					"\" has no fragment reference");
+			}
+
+			throw new IllegalArgumentException(message);
+		}
+
 		List<String> fragmentEntryLinkPortletIds = null;
 
 		FragmentEntryLink fragmentEntryLink =
