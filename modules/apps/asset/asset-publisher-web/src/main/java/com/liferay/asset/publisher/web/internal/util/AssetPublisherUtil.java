@@ -17,7 +17,9 @@ import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.Group;
+import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.service.GroupLocalServiceUtil;
+import com.liferay.portal.kernel.settings.PortletInstanceSettingsLocator;
 import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.ParamUtil;
@@ -165,6 +167,25 @@ public class AssetPublisherUtil {
 		}
 
 		return redirect + anchor;
+	}
+
+	public static boolean isMasterLayoutInDepot(
+		Layout layout, String portletId) {
+
+		if (layout.getMasterLayoutPlid() <= 0) {
+			return false;
+		}
+
+		PortletInstanceSettingsLocator portletInstanceSettingsLocator =
+			new PortletInstanceSettingsLocator(layout, portletId);
+
+		if (layout.getMasterLayoutPlid() ==
+				portletInstanceSettingsLocator.getPlid()) {
+
+			return true;
+		}
+
+		return false;
 	}
 
 	private static AssetListEntry _fetchAssetListEntryByExternalReferenceCode(

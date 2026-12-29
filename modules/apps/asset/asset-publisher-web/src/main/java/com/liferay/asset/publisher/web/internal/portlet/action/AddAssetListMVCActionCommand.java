@@ -14,9 +14,11 @@ import com.liferay.asset.publisher.constants.AssetPublisherPortletKeys;
 import com.liferay.asset.publisher.util.AssetPublisherHelper;
 import com.liferay.asset.publisher.web.internal.constants.AssetPublisherSelectionStyleConstants;
 import com.liferay.asset.publisher.web.internal.util.AssetListTypeSettingsUtil;
+import com.liferay.asset.publisher.web.internal.util.AssetPublisherUtil;
 import com.liferay.layout.page.template.constants.LayoutPageTemplateEntryTypeConstants;
 import com.liferay.layout.page.template.model.LayoutPageTemplateEntry;
 import com.liferay.layout.page.template.service.LayoutPageTemplateEntryLocalService;
+import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.json.JSONUtil;
@@ -77,9 +79,21 @@ public class AddAssetListMVCActionCommand extends BaseMVCActionCommand {
 			portletResource, ActionKeys.CONFIGURATION);
 
 		try {
+			Layout layout = themeDisplay.getLayout();
+
+			if (AssetPublisherUtil.isMasterLayoutInDepot(
+					layout, portletResource)) {
+
+				throw new PortalException(
+					StringBundler.concat(
+						"Unable to add asset list entry from portlet ",
+						portletResource, " because its preferences belong to ",
+						"master layout ", layout.getMasterLayoutPlid()));
+			}
+
 			PortletPreferences portletPreferences =
 				PortletPreferencesFactoryUtil.getExistingPortletSetup(
-					themeDisplay.getLayout(), portletResource);
+					layout, portletResource);
 
 			AssetListEntry assetListEntry = _getAssetListEntry(
 				actionRequest, portletPreferences, themeDisplay);

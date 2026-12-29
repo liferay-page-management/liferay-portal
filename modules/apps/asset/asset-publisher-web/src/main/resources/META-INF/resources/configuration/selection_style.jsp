@@ -23,25 +23,27 @@
 			resource="asset-publisher-web"
 		/>
 
-		<liferay-portlet:actionURL name="/asset_publisher/add_asset_list" portletName="<%= portletResource %>" var="addAssetListURL">
-			<portlet:param name="portletResource" value="<%= portletResource %>" />
-			<portlet:param name="redirect" value="<%= currentURL %>" />
-		</liferay-portlet:actionURL>
+		<c:if test="<%= assetPublisherDisplayContext.isShowCreateAssetListButton() %>">
+			<liferay-portlet:actionURL name="/asset_publisher/add_asset_list" portletName="<%= portletResource %>" var="addAssetListURL">
+				<portlet:param name="portletResource" value="<%= portletResource %>" />
+				<portlet:param name="redirect" value="<%= currentURL %>" />
+			</liferay-portlet:actionURL>
 
-		<clay:button
-			additionalProps='<%=
-				HashMapBuilder.<String, Object>put(
-					"portletNamespace", PortalUtil.getPortletNamespace(HtmlUtil.escape(portletResource))
-				).put(
-					"url", addAssetListURL
-				).build()
-			%>'
-			cssClass="mt-2"
-			displayType="warning"
-			label="create-collection"
-			propsTransformer="{CreateAssetListActionButtonPropsTransformer} from asset-publisher-web"
-			small="<%= true %>"
-		/>
+			<clay:button
+				additionalProps='<%=
+					HashMapBuilder.<String, Object>put(
+						"portletNamespace", PortalUtil.getPortletNamespace(HtmlUtil.escape(portletResource))
+					).put(
+						"url", addAssetListURL
+					).build()
+				%>'
+				cssClass="mt-2"
+				displayType="warning"
+				label="create-collection"
+				propsTransformer="{CreateAssetListActionButtonPropsTransformer} from asset-publisher-web"
+				small="<%= true %>"
+			/>
+		</c:if>
 	</clay:alert>
 </c:if>
 
