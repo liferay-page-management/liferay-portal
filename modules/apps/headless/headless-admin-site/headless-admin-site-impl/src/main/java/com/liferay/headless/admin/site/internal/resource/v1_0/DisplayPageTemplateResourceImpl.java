@@ -20,6 +20,7 @@ import com.liferay.headless.admin.site.dto.v1_0.DisplayPageTemplateSettings;
 import com.liferay.headless.admin.site.dto.v1_0.PageSpecification;
 import com.liferay.headless.admin.site.dto.v1_0.SitemapSettings;
 import com.liferay.headless.admin.site.dto.v1_0.util.FileEntryUtil;
+import com.liferay.headless.admin.site.dto.v1_0.util.ThumbnailURLReferenceUtil;
 import com.liferay.headless.admin.site.internal.dto.v1_0.util.DTOConverterContextUtil;
 import com.liferay.headless.admin.site.internal.dto.v1_0.util.SubtypeUtil;
 import com.liferay.headless.admin.site.internal.odata.entity.v1_0.DisplayPageTemplateEntityModel;
@@ -313,6 +314,40 @@ public class DisplayPageTemplateResourceImpl
 						getLayoutPageTemplateCollectionId(),
 					QueryUtil.ALL_POS, QueryUtil.ALL_POS, null),
 				this::_toDisplayPageTemplate));
+	}
+
+	@Override
+	public DisplayPageTemplate patchDesignLibraryDisplayPageTemplate(
+			String designLibraryExternalReferenceCode,
+			String displayPageTemplateExternalReferenceCode,
+			DisplayPageTemplate displayPageTemplate)
+		throws Exception {
+
+		_setThumbnailURLReference(
+			displayPageTemplate, displayPageTemplateExternalReferenceCode,
+			_getDesignLibraryGroupId(designLibraryExternalReferenceCode));
+
+		return super.patchDesignLibraryDisplayPageTemplate(
+			designLibraryExternalReferenceCode,
+			displayPageTemplateExternalReferenceCode, displayPageTemplate);
+	}
+
+	@Override
+	public DisplayPageTemplate patchSiteDisplayPageTemplate(
+			String siteExternalReferenceCode,
+			String displayPageTemplateExternalReferenceCode,
+			DisplayPageTemplate displayPageTemplate)
+		throws Exception {
+
+		_setThumbnailURLReference(
+			displayPageTemplate, displayPageTemplateExternalReferenceCode,
+			GroupUtil.getGroupId(
+				true, contextCompany.getCompanyId(),
+				siteExternalReferenceCode));
+
+		return super.patchSiteDisplayPageTemplate(
+			siteExternalReferenceCode, displayPageTemplateExternalReferenceCode,
+			displayPageTemplate);
 	}
 
 	@Override
@@ -972,6 +1007,20 @@ public class DisplayPageTemplateResourceImpl
 					displayPageTemplateExternalReferenceCode, groupId);
 
 		if (layoutPageTemplateEntry == null) {
+			if (displayPageTemplate.getExternalReferenceCode() == null) {
+				displayPageTemplate.setExternalReferenceCode(
+					() -> displayPageTemplateExternalReferenceCode);
+			}
+
+			if (!Objects.equals(
+					displayPageTemplateExternalReferenceCode,
+					displayPageTemplate.getExternalReferenceCode())) {
+
+				throw new IllegalArgumentException(
+					"The external reference code does not match the target " +
+						"display page template's external reference code");
+			}
+
 			return unsafeFunction.apply(
 				_addDisplayPageTemplate(
 					displayPageTemplate, groupId,
@@ -1082,6 +1131,24 @@ public class DisplayPageTemplateResourceImpl
 			_layoutPageTemplateEntryService.updateLayoutPageTemplateEntry(
 				layoutPageTemplateEntry.getLayoutPageTemplateEntryId(),
 				displayPageTemplate.getName()));
+	}
+
+	private void _setThumbnailURLReference(
+			DisplayPageTemplate displayPageTemplate,
+			String displayPageTemplateExternalReferenceCode, long groupId)
+		throws Exception {
+
+		if (displayPageTemplate.getThumbnailURLReference() != null) {
+			return;
+		}
+
+		LayoutPageTemplateEntry layoutPageTemplateEntry =
+			_getLayoutPageTemplateEntry(
+				displayPageTemplateExternalReferenceCode, groupId);
+
+		displayPageTemplate.setThumbnailURLReference(
+			() -> ThumbnailURLReferenceUtil.getFileEntryThumbnailURLReference(
+				layoutPageTemplateEntry.getPreviewFileEntryId()));
 	}
 
 	private DisplayPageTemplate _toDesignLibraryDisplayPageTemplate(

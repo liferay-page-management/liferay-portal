@@ -375,7 +375,7 @@ public class DisplayPageTemplateResourceTest
 
 	@Override
 	@Test
-	@TestInfo("LPD-114990")
+	@TestInfo({"LPD-112208", "LPD-114990"})
 	public void testPatchDesignLibraryDisplayPageTemplate() throws Exception {
 		String designLibraryExternalReferenceCode =
 			_getDesignLibraryExternalReferenceCode();
@@ -424,11 +424,13 @@ public class DisplayPageTemplateResourceTest
 
 		_testPatchDesignLibraryDisplayPageTemplateWithDuplicateName(
 			designLibraryExternalReferenceCode, newName);
+		_testPatchDesignLibraryDisplayPageTemplateWithoutThumbnailURLReference(
+			designLibraryExternalReferenceCode);
 	}
 
 	@Override
 	@Test
-	@TestInfo("LPD-92443")
+	@TestInfo({"LPD-92443", "LPD-112208"})
 	public void testPatchSiteDisplayPageTemplate() throws Exception {
 		DisplayPageTemplate displayPageTemplate = randomDisplayPageTemplate();
 
@@ -536,6 +538,7 @@ public class DisplayPageTemplateResourceTest
 
 		_testPatchSiteDisplayPageTemplateWithPageSpecifications();
 		_testPatchSiteDisplayPageTemplateWithThumbnail();
+		_testPatchSiteDisplayPageTemplateWithoutThumbnailURLReference();
 
 		_assertProblemException(
 			"NOT_FOUND", null,
@@ -1008,11 +1011,12 @@ public class DisplayPageTemplateResourceTest
 
 	@Override
 	@Test
-	@TestInfo("LPD-92443")
+	@TestInfo({"LPD-92443", "LPD-112209"})
 	public void testPutSiteDisplayPageTemplate() throws Exception {
 		_testPutSiteDisplayPageTemplateContentTypeReference();
 		_testPutSiteDisplayPageTemplateMarkedAsDefault();
 		_testPutSiteDisplayPageTemplateSettings();
+		_testPutSiteDisplayPageTemplateWithExternalReferenceCode();
 		_testPutSiteDisplayPageTemplateWithSubtype();
 		_testPutSiteDisplayPageTemplateWithThumbnail();
 		_testPutSiteDisplayPageTemplateWithThumbnailURLReferenceExternalReferenceCodeAndFileBase64();
@@ -2383,6 +2387,49 @@ public class DisplayPageTemplateResourceTest
 						}));
 	}
 
+	private void
+			_testPatchDesignLibraryDisplayPageTemplateWithoutThumbnailURLReference(
+				String designLibraryExternalReferenceCode)
+		throws Exception {
+
+		DisplayPageTemplate displayPageTemplate =
+			_addDesignLibraryDisplayPageTemplate(
+				designLibraryExternalReferenceCode,
+				WorkflowConstants.STATUS_APPROVED);
+
+		LayoutPageTemplateEntry layoutPageTemplateEntry =
+			_layoutPageTemplateEntryLocalService.
+				getLayoutPageTemplateEntryByExternalReferenceCode(
+					displayPageTemplate.getExternalReferenceCode(),
+					_designLibraryGroup.getGroupId());
+
+		FileEntry fileEntry = FileEntryTestUtil.addPreviewFileEntry(
+			_designLibraryGroup, _portletFileRepository, getClass());
+
+		_layoutPageTemplateEntryLocalService.updateLayoutPageTemplateEntry(
+			layoutPageTemplateEntry.getLayoutPageTemplateEntryId(),
+			fileEntry.getFileEntryId());
+
+		displayPageTemplateResource.patchDesignLibraryDisplayPageTemplate(
+			designLibraryExternalReferenceCode,
+			displayPageTemplate.getExternalReferenceCode(),
+			new DisplayPageTemplate() {
+				{
+					setName(RandomTestUtil.randomString());
+				}
+			});
+
+		layoutPageTemplateEntry =
+			_layoutPageTemplateEntryLocalService.
+				getLayoutPageTemplateEntryByExternalReferenceCode(
+					displayPageTemplate.getExternalReferenceCode(),
+					_designLibraryGroup.getGroupId());
+
+		Assert.assertEquals(
+			fileEntry.getFileEntryId(),
+			layoutPageTemplateEntry.getPreviewFileEntryId());
+	}
+
 	private void _testPatchSiteDisplayPageTemplate(
 			DisplayPageTemplate expectedDisplayPageTemplate,
 			DisplayPageTemplate displayPageTemplate)
@@ -2569,6 +2616,41 @@ public class DisplayPageTemplateResourceTest
 						" because of restricted host invalid.example.test",
 				problem.getTitle());
 		}
+	}
+
+	private void _testPatchSiteDisplayPageTemplateWithoutThumbnailURLReference()
+		throws Exception {
+
+		FileEntry fileEntry = FileEntryTestUtil.addPreviewFileEntry(
+			testGroup, _portletFileRepository, getClass());
+		DisplayPageTemplate displayPageTemplate = randomDisplayPageTemplate();
+
+		displayPageTemplate.setThumbnailURLReference(
+			() -> ThumbnailURLReferenceUtil.getThumbnailURLReference(
+				fileEntry, null));
+
+		DisplayPageTemplate postDisplayPageTemplate =
+			displayPageTemplateResource.postSiteDisplayPageTemplate(
+				testGroup.getExternalReferenceCode(), displayPageTemplate);
+
+		displayPageTemplateResource.patchSiteDisplayPageTemplate(
+			testGroup.getExternalReferenceCode(),
+			postDisplayPageTemplate.getExternalReferenceCode(),
+			new DisplayPageTemplate() {
+				{
+					setName(RandomTestUtil.randomString());
+				}
+			});
+
+		LayoutPageTemplateEntry layoutPageTemplateEntry =
+			_layoutPageTemplateEntryLocalService.
+				getLayoutPageTemplateEntryByExternalReferenceCode(
+					postDisplayPageTemplate.getExternalReferenceCode(),
+					testGroup.getGroupId());
+
+		Assert.assertEquals(
+			fileEntry.getFileEntryId(),
+			layoutPageTemplateEntry.getPreviewFileEntryId());
 	}
 
 	private void
@@ -3310,6 +3392,33 @@ public class DisplayPageTemplateResourceTest
 				}
 			},
 			putDisplayPageTemplate.getDisplayPageTemplateSettings());
+	}
+
+	private void _testPutSiteDisplayPageTemplateWithExternalReferenceCode()
+		throws Exception {
+
+		String externalReferenceCode = RandomTestUtil.randomString();
+
+		DisplayPageTemplate displayPageTemplate = randomDisplayPageTemplate();
+
+		displayPageTemplate.setExternalReferenceCode((String)null);
+
+		DisplayPageTemplate putDisplayPageTemplate =
+			displayPageTemplateResource.putSiteDisplayPageTemplate(
+				testGroup.getExternalReferenceCode(), externalReferenceCode,
+				displayPageTemplate);
+
+		Assert.assertEquals(
+			externalReferenceCode,
+			putDisplayPageTemplate.getExternalReferenceCode());
+
+		_assertProblemException(
+			"BAD_REQUEST",
+			"The external reference code does not match the target display " +
+				"page template's external reference code",
+			() -> displayPageTemplateResource.putSiteDisplayPageTemplate(
+				testGroup.getExternalReferenceCode(),
+				RandomTestUtil.randomString(), randomDisplayPageTemplate()));
 	}
 
 	private void _testPutSiteDisplayPageTemplateWithMissingOptionalReference(
