@@ -252,7 +252,9 @@ public class PortletSharedSearchRequestImpl
 		}
 
 		instantiatedPortlets = _getInstantiatedPortlets(
-			masterLayout, segmentsExperienceId);
+			masterLayout,
+			_segmentsExperienceLocalService.fetchDefaultSegmentsExperienceId(
+				masterLayout.getPlid()));
 
 		for (Portlet instantiatedPortlet : instantiatedPortlets) {
 			if (portlets.contains(instantiatedPortlet)) {

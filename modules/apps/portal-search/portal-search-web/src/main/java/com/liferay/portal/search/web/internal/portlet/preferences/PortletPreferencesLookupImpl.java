@@ -5,7 +5,10 @@
 
 package com.liferay.portal.search.web.internal.portlet.preferences;
 
+import com.liferay.portal.kernel.model.Group;
+import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.model.Portlet;
+import com.liferay.portal.kernel.service.LayoutLocalService;
 import com.liferay.portal.kernel.service.PortletPreferencesLocalService;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.PortletKeys;
@@ -25,6 +28,14 @@ public class PortletPreferencesLookupImpl implements PortletPreferencesLookup {
 	public PortletPreferences fetchPreferences(
 		Portlet portlet, ThemeDisplay themeDisplay) {
 
+		PortletPreferences portletPreferences =
+			_fetchMasterLayoutPortletPreferences(
+				themeDisplay.getLayout(), portlet.getPortletId());
+
+		if (portletPreferences != null) {
+			return portletPreferences;
+		}
+
 		if (portlet.isStatic()) {
 			return portletPreferencesLocalService.fetchPreferences(
 				themeDisplay.getCompanyId(), themeDisplay.getSiteGroupId(),
@@ -40,5 +51,36 @@ public class PortletPreferencesLookupImpl implements PortletPreferencesLookup {
 
 	@Reference
 	protected PortletPreferencesLocalService portletPreferencesLocalService;
+
+	private PortletPreferences _fetchMasterLayoutPortletPreferences(
+		Layout layout, String portletId) {
+
+		if (layout.getMasterLayoutPlid() <= 0) {
+			return null;
+		}
+
+		Layout masterLayout = _layoutLocalService.fetchLayout(
+			layout.getMasterLayoutPlid());
+
+		if (masterLayout == null) {
+			return null;
+		}
+
+		Group group = masterLayout.getGroup();
+
+		if (!group.isDepot() ||
+			masterLayout.isPortletEmbedded(portletId, group.getGroupId())) {
+
+			return null;
+		}
+
+		return portletPreferencesLocalService.fetchPreferences(
+			masterLayout.getCompanyId(), PortletKeys.PREFS_OWNER_ID_DEFAULT,
+			PortletKeys.PREFS_OWNER_TYPE_LAYOUT, masterLayout.getPlid(),
+			portletId);
+	}
+
+	@Reference
+	private LayoutLocalService _layoutLocalService;
 
 }
