@@ -26,13 +26,13 @@ import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.portlet.DefaultConfigurationAction;
 import com.liferay.portal.kernel.portlet.LiferayWindowState;
-import com.liferay.portal.kernel.portlet.PortletPreferencesFactoryUtil;
 import com.liferay.portal.kernel.portlet.PortletURLFactoryUtil;
 import com.liferay.portal.kernel.portlet.url.builder.PortletURLBuilder;
 import com.liferay.portal.kernel.security.auth.AuthTokenUtil;
 import com.liferay.portal.kernel.theme.PortletDisplay;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.Constants;
+import com.liferay.portal.kernel.util.JavaConstants;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.WebKeys;
 
@@ -207,7 +207,7 @@ public class PortletExtenderConfigurationAction
 
 		ddmFormRenderingContext.setReadOnly(false);
 
-		_setDDMFormValues(ddmFormRenderingContext, themeDisplay);
+		_setDDMFormValues(ddmFormRenderingContext, httpServletRequest);
 
 		return ddmFormRenderingContext;
 	}
@@ -275,9 +275,8 @@ public class PortletExtenderConfigurationAction
 	}
 
 	private void _setDDMFormValues(
-			DDMFormRenderingContext ddmFormRenderingContext,
-			ThemeDisplay themeDisplay)
-		throws Exception {
+		DDMFormRenderingContext ddmFormRenderingContext,
+		HttpServletRequest httpServletRequest) {
 
 		DDMFormValues ddmFormValues = new DDMFormValues(_ddmForm);
 
@@ -286,11 +285,11 @@ public class PortletExtenderConfigurationAction
 		ddmFormValues.addAvailableLocale(locale);
 		ddmFormValues.setDefaultLocale(locale);
 
-		PortletDisplay portletDisplay = themeDisplay.getPortletDisplay();
+		PortletRequest portletRequest =
+			(PortletRequest)httpServletRequest.getAttribute(
+				JavaConstants.JAKARTA_PORTLET_REQUEST);
 
-		PortletPreferences portletPreferences =
-			PortletPreferencesFactoryUtil.getExistingPortletSetup(
-				themeDisplay.getLayout(), portletDisplay.getPortletResource());
+		PortletPreferences portletPreferences = portletRequest.getPreferences();
 
 		Map<String, String[]> portletPreferencesMap =
 			portletPreferences.getMap();
