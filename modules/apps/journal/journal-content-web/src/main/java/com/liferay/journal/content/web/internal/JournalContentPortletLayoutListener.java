@@ -28,6 +28,7 @@ import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.LayoutLocalService;
 import com.liferay.portal.kernel.service.PortletLocalService;
 import com.liferay.portal.kernel.service.ServiceContextThreadLocal;
+import com.liferay.portal.kernel.settings.PortletInstanceSettingsLocator;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.util.PortletKeys;
@@ -185,7 +186,18 @@ public class JournalContentPortletLayoutListener
 	private JournalArticle _getArticle(Layout layout, String portletId) {
 		PortletPreferences portletPreferences = null;
 
-		if (layout.isPortletEmbedded(portletId, layout.getGroupId())) {
+		PortletInstanceSettingsLocator portletInstanceSettingsLocator =
+			new PortletInstanceSettingsLocator(layout, portletId);
+
+		if ((layout.getMasterLayoutPlid() > 0) &&
+			(layout.getMasterLayoutPlid() ==
+				portletInstanceSettingsLocator.getPlid())) {
+
+			portletPreferences =
+				PortletPreferencesFactoryUtil.getStrictLayoutPortletSetup(
+					layout, portletId);
+		}
+		else if (layout.isPortletEmbedded(portletId, layout.getGroupId())) {
 			portletPreferences =
 				PortletPreferencesFactoryUtil.getLayoutPortletSetup(
 					layout.getCompanyId(), layout.getGroupId(),
