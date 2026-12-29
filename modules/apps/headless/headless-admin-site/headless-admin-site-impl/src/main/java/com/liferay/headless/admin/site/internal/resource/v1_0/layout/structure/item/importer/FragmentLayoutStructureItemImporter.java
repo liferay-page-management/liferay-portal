@@ -188,7 +188,7 @@ public class FragmentLayoutStructureItemImporter
 					pageElement.getExternalReferenceCode(),
 					LayoutStructureUtil.getParentExternalReferenceCode(
 						pageElement, layoutStructure),
-					pageElement.getPosition());
+					LayoutStructureUtil.getPosition(pageElement));
 
 		JSONObject backgroundImageValueJSONObject =
 			ImageValueUtil.toBackgroundImageValueJSONObject(

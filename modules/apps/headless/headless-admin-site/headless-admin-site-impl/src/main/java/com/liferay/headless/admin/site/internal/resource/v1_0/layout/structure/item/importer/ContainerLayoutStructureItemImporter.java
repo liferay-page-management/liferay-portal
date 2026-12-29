@@ -52,7 +52,7 @@ public class ContainerLayoutStructureItemImporter
 					pageElement.getExternalReferenceCode(),
 					LayoutStructureUtil.getParentExternalReferenceCode(
 						pageElement, layoutStructure),
-					pageElement.getPosition());
+					LayoutStructureUtil.getPosition(pageElement));
 
 		ContainerPageElementDefinition containerPageElementDefinition =
 			(ContainerPageElementDefinition)

@@ -34,7 +34,7 @@ public class FragmentDropZoneLayoutStructureItemImporter
 						pageElement.getExternalReferenceCode(),
 						LayoutStructureUtil.getParentExternalReferenceCode(
 							pageElement, layoutStructure),
-						pageElement.getPosition());
+						LayoutStructureUtil.getPosition(pageElement));
 
 		FragmentDropZonePageElementDefinition
 			fragmentDropZonePageElementDefinition =

@@ -42,7 +42,7 @@ public class FormStepContainerLayoutStructureItemImporter
 							pageElement.getExternalReferenceCode(),
 							LayoutStructureUtil.getParentExternalReferenceCode(
 								pageElement, layoutStructure),
-							pageElement.getPosition());
+							LayoutStructureUtil.getPosition(pageElement));
 
 		FormStepContainerPageElementDefinition
 			formStepContainerPageElementDefinition =

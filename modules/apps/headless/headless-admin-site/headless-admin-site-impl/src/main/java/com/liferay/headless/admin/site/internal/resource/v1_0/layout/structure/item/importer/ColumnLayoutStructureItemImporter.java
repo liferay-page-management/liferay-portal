@@ -43,7 +43,7 @@ public class ColumnLayoutStructureItemImporter
 					pageElement.getExternalReferenceCode(),
 					LayoutStructureUtil.getParentExternalReferenceCode(
 						pageElement, layoutStructure),
-					pageElement.getPosition());
+					LayoutStructureUtil.getPosition(pageElement));
 
 		ModulePageElementDefinition modulePageElementDefinition =
 			(ModulePageElementDefinition)pageElement.getPageElementDefinition();

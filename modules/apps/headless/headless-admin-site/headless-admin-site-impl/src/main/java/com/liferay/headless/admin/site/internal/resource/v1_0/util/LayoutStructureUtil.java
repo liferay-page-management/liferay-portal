@@ -12,6 +12,7 @@ import com.liferay.headless.admin.site.internal.resource.v1_0.layout.structure.i
 import com.liferay.layout.util.structure.LayoutStructure;
 import com.liferay.layout.util.structure.LayoutStructureItem;
 import com.liferay.portal.kernel.util.ArrayUtil;
+import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.Validator;
 
 import jakarta.ws.rs.NotFoundException;
@@ -84,6 +85,10 @@ public class LayoutStructureUtil {
 		}
 
 		return layoutStructure.getMainItemId();
+	}
+
+	public static int getPosition(PageElement pageElement) {
+		return GetterUtil.getInteger(pageElement.getPosition(), -1);
 	}
 
 }
