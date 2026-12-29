@@ -581,6 +581,79 @@ test(
 );
 
 test(
+	'Saves a link added to a text editable',
+	{tag: '@LPD-123630'},
+	async ({apiHelpers, page, pageEditorPage, site}) => {
+
+		// Create a page with a Paragraph fragment and go to edit mode
+
+		const paragraphId = getRandomString();
+
+		const layout = await apiHelpers.headlessDelivery.createSitePage({
+			pageDefinition: getPageDefinition([
+				getFragmentDefinition({
+					id: paragraphId,
+					key: 'BASIC_COMPONENT-paragraph',
+				}),
+			]),
+			siteId: site.id,
+			title: getRandomString(),
+		});
+
+		await pageEditorPage.goto(layout, site.friendlyUrlPath);
+
+		// Select the whole text of the editable
+
+		await pageEditorPage.selectEditable(paragraphId, 'element-text');
+
+		const editable = pageEditorPage.getEditable({
+			editableId: 'element-text',
+			fragmentId: paragraphId,
+		});
+
+		await editable.click();
+
+		const editor = editable.locator('[contenteditable="true"]');
+
+		await editor.click();
+
+		await page.keyboard.press('ControlOrMeta+KeyA');
+
+		// Add a link through the link dialog
+
+		const linkDialog = page.getByRole('dialog');
+
+		await clickAndExpectToBeVisible({
+			autoClick: false,
+			target: linkDialog,
+			trigger: page.getByRole('button', {exact: true, name: 'Link'}),
+		});
+
+		await linkDialog.getByLabel('Link URL').fill('https://www.liferay.com');
+
+		await linkDialog.getByRole('button', {name: 'Done'}).click();
+
+		// Stop editing and check that the link is saved
+
+		const link = editable.locator('a[href="https://www.liferay.com"]');
+
+		await expect(link).toBeVisible();
+
+		await expect(async () => {
+			await page.keyboard.press('Escape');
+
+			await pageEditorPage.waitForChangesSaved({timeout: 3000});
+
+			await expect(editor).not.toBeVisible({timeout: 1000});
+		}).toPass();
+
+		await page.reload();
+
+		await expect(link).toBeVisible();
+	}
+);
+
+test(
 	'Add an image to an editable and check that by default the image has the alt attribute empty',
 	{
 		tag: '@LPD-56399',

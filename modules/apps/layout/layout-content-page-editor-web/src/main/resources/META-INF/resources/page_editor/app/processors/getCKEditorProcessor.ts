@@ -100,7 +100,11 @@ export default function getCKEditorProcessor(
 			name: string,
 			isFocused: boolean
 		) => {
-			if (!state.editor || isFocused) {
+			if (
+				!state.editor ||
+				isFocused ||
+				(state.editor as any).isLinkDialogOpen
+			) {
 				return;
 			}
 
