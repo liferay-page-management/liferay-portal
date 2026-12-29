@@ -18,6 +18,7 @@ import {pageEditorPagesTest} from '../../../fixtures/pageEditorPagesTest';
 import {pageManagementSiteTest} from '../../../fixtures/pageManagementSiteTest';
 import {pagesAdminPagesTest} from '../../../fixtures/pagesAdminPagesTest';
 import {ApiHelpers} from '../../../helpers/ApiHelpers';
+import {changeManagementToolbarView} from '../../../utils/changeManagementToolbarView';
 import {clickAndExpectToBeVisible} from '../../../utils/clickAndExpectToBeVisible';
 import {getRandomInt} from '../../../utils/getRandomInt';
 import getRandomString from '../../../utils/getRandomString';
@@ -864,6 +865,111 @@ test.describe('UI', () => {
 			await expect(
 				page.getByLabel('Select Content Type', {exact: true})
 			).toBeVisible();
+		}
+	);
+
+	test(
+		'Can use the list and table views',
+		{
+			tag: '@LPD-116307',
+		},
+		async ({apiHelpers, displayPageTemplatesPage, page, site}) => {
+
+			// Create a folder and two display page templates with long names
+
+			const className =
+				await apiHelpers.jsonWebServicesClassName.fetchClassName(
+					'com.liferay.journal.model.JournalArticle'
+				);
+
+			const folderName = getRandomString();
+			const rowTemplateName = getRandomString();
+			const toolbarTemplateName = getRandomString();
+
+			await apiHelpers.jsonWebServicesLayoutPageTemplateCollection.addLayoutPageTemplateCollection(
+				{groupId: site.id, name: folderName, type: 'display-page'}
+			);
+
+			for (const name of [rowTemplateName, toolbarTemplateName]) {
+				await apiHelpers.jsonWebServicesLayoutPageTemplateEntry.addDisplayPageLayoutPageTemplateEntry(
+					{
+						classNameId: className.classNameId,
+						classTypeKey: 'BASIC-WEB-CONTENT',
+						groupId: site.id,
+						name,
+					}
+				);
+			}
+
+			await displayPageTemplatesPage.goto(site.friendlyUrlPath);
+
+			try {
+
+				// Check the list view
+
+				await changeManagementToolbarView(page, 'List');
+
+				await expect(
+					page.getByRole('link', {exact: true, name: folderName})
+				).toBeVisible();
+				await expect(
+					page.getByRole('link', {
+						exact: true,
+						name: rowTemplateName,
+					})
+				).toBeVisible();
+
+				// Check the table view
+
+				await changeManagementToolbarView(page, 'Table');
+
+				await expect(
+					page.getByRole('row', {name: folderName})
+				).toBeVisible();
+				await expect(
+					page.getByRole('row', {name: rowTemplateName})
+				).toBeVisible();
+
+				// Check the selected view is kept when coming back
+
+				await displayPageTemplatesPage.goto(site.friendlyUrlPath);
+
+				await expect(
+					page.getByRole('row', {name: rowTemplateName})
+				).toBeVisible();
+
+				// Delete a template with the actions of its row
+
+				await displayPageTemplatesPage.deleteTemplateFromRow(
+					rowTemplateName
+				);
+
+				await expect(
+					page.getByRole('row', {name: rowTemplateName})
+				).toBeHidden();
+
+				// Delete a folder and a template with the toolbar
+
+				await displayPageTemplatesPage.selectRow(folderName);
+				await displayPageTemplatesPage.selectRow(toolbarTemplateName);
+
+				await displayPageTemplatesPage.deleteSelectedEntries();
+
+				await expect(
+					page.getByRole('row', {name: folderName})
+				).toBeHidden();
+				await expect(
+					page.getByRole('row', {
+						name: toolbarTemplateName,
+					})
+				).toBeHidden();
+			}
+			finally {
+
+				// The view is a preference of the user: restore the default one
+
+				await changeManagementToolbarView(page, 'Cards');
+			}
 		}
 	);
 });
