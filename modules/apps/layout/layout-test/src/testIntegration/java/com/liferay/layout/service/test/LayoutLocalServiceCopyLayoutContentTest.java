@@ -1105,28 +1105,22 @@ public class LayoutLocalServiceCopyLayoutContentTest {
 		Group designLibraryGroup = DesignLibraryTestUtil.addDesignLibraryGroup(
 			_group.getGroupId(), true);
 
-		Layout layout = LayoutTestUtil.addTypeContentLayout(_group);
-
-		Layout draftLayout = layout.fetchDraftLayout();
-
 		LayoutPageTemplateEntry masterLayoutPageTemplateEntry =
 			LayoutPageTemplateTestUtil.addLayoutPageTemplateEntry(
 				designLibraryGroup.getGroupId(),
 				LayoutPageTemplateEntryTypeConstants.MASTER_LAYOUT,
 				WorkflowConstants.STATUS_APPROVED);
 
-		draftLayout = _layoutLocalService.updateMasterLayoutPageTemplateEntry(
-			draftLayout.getGroupId(), draftLayout.isPrivateLayout(),
-			draftLayout.getLayoutId(),
-			masterLayoutPageTemplateEntry.getExternalReferenceCode(),
-			designLibraryGroup.getExternalReferenceCode());
-
-		layout = _layoutLocalService.copyLayoutContent(draftLayout, layout);
+		Layout layout = _copyLayoutContentWithMasterLayout(
+			designLibraryGroup, LayoutTestUtil.addTypeContentLayout(_group),
+			masterLayoutPageTemplateEntry);
 
 		LayoutTestUtil.assertMasterLayout(
 			layout, masterLayoutPageTemplateEntry.getExternalReferenceCode(),
 			designLibraryGroup.getExternalReferenceCode(),
 			masterLayoutPageTemplateEntry.getPlid());
+
+		Layout draftLayout = layout.fetchDraftLayout();
 
 		layout = _layoutLocalService.copyLayoutContent(draftLayout, layout);
 
@@ -2118,6 +2112,22 @@ public class LayoutLocalServiceCopyLayoutContentTest {
 				targetSegmentsExperience.getPriority(),
 				sourceSegmentsExperience.getPriority());
 		}
+	}
+
+	private Layout _copyLayoutContentWithMasterLayout(
+			Group designLibraryGroup, Layout layout,
+			LayoutPageTemplateEntry masterLayoutPageTemplateEntry)
+		throws Exception {
+
+		Layout draftLayout = layout.fetchDraftLayout();
+
+		draftLayout = _layoutLocalService.updateMasterLayoutPageTemplateEntry(
+			draftLayout.getGroupId(), draftLayout.isPrivateLayout(),
+			draftLayout.getLayoutId(),
+			masterLayoutPageTemplateEntry.getExternalReferenceCode(),
+			designLibraryGroup.getExternalReferenceCode());
+
+		return _layoutLocalService.copyLayoutContent(draftLayout, layout);
 	}
 
 	private String _getAddedPortletId(JSONObject processAddPortletJSONObject) {
