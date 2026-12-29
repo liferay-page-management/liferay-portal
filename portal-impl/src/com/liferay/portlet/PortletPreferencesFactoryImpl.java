@@ -35,6 +35,7 @@ import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionChecker;
 import com.liferay.portal.kernel.security.permission.PermissionThreadLocal;
 import com.liferay.portal.kernel.service.GroupLocalServiceUtil;
+import com.liferay.portal.kernel.service.LayoutLocalServiceUtil;
 import com.liferay.portal.kernel.service.PortalPreferencesLocalServiceUtil;
 import com.liferay.portal.kernel.service.PortletLocalServiceUtil;
 import com.liferay.portal.kernel.service.PortletPreferencesLocalServiceUtil;
@@ -672,15 +673,27 @@ public class PortletPreferencesFactoryImpl
 
 		long ownerId = PortletKeys.PREFS_OWNER_ID_DEFAULT;
 		int ownerType = PortletKeys.PREFS_OWNER_TYPE_LAYOUT;
+		long plid = layout.getPlid();
 
 		if (PortletIdCodec.hasUserId(portletId)) {
 			ownerId = PortletIdCodec.decodeUserId(portletId);
 			ownerType = PortletKeys.PREFS_OWNER_TYPE_USER;
 		}
+		else if ((layout.getMasterLayoutPlid() > 0) &&
+				 _isMasterLayoutInDepot(layout, portletId)) {
+
+			long portletPreferencesCount =
+				PortletPreferencesLocalServiceUtil.getPortletPreferencesCount(
+					PortletKeys.PREFS_OWNER_TYPE_LAYOUT,
+					layout.getMasterLayoutPlid(), portletId);
+
+			if (portletPreferencesCount > 0) {
+				plid = layout.getMasterLayoutPlid();
+			}
+		}
 
 		return PortletPreferencesLocalServiceUtil.getStrictPreferences(
-			layout.getCompanyId(), ownerId, ownerType, layout.getPlid(),
-			portletId);
+			layout.getCompanyId(), ownerId, ownerType, plid, portletId);
 	}
 
 	@Override
@@ -931,6 +944,7 @@ public class PortletPreferencesFactoryImpl
 
 				plid = layout.getPlid();
 
+				boolean masterLayoutInDepot = false;
 				long masterLayoutPlid = layout.getMasterLayoutPlid();
 
 				if (masterLayoutPlid > 0) {
@@ -941,11 +955,16 @@ public class PortletPreferencesFactoryImpl
 								masterLayoutPlid, portletId);
 
 					if (portletPreferencesCount > 0) {
+						masterLayoutInDepot = _isMasterLayoutInDepot(
+							layout, portletId);
+
 						plid = masterLayoutPlid;
 					}
 				}
 
-				if (themeDisplay != null) {
+				if (masterLayoutInDepot) {
+				}
+				else if (themeDisplay != null) {
 					if (themeDisplay.isPortletEmbedded(
 							layout.getGroupId(), layout, portletId)) {
 
@@ -996,6 +1015,25 @@ public class PortletPreferencesFactoryImpl
 
 		return new PortletPreferencesIds(
 			layout.getCompanyId(), ownerId, ownerType, plid, portletId);
+	}
+
+	private boolean _isMasterLayoutInDepot(Layout layout, String portletId) {
+		Layout masterLayout = LayoutLocalServiceUtil.fetchLayout(
+			layout.getMasterLayoutPlid());
+
+		if (masterLayout == null) {
+			return false;
+		}
+
+		Group group = masterLayout.getGroup();
+
+		if (group.isDepot() &&
+			!masterLayout.isPortletEmbedded(portletId, group.getGroupId())) {
+
+			return true;
+		}
+
+		return false;
 	}
 
 	private static final Log _log = LogFactoryUtil.getLog(

@@ -21,6 +21,7 @@ import com.liferay.portal.kernel.exception.SystemException;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
 import com.liferay.portal.kernel.model.CompanyConstants;
+import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.model.LayoutRevision;
 import com.liferay.portal.kernel.model.LayoutStagingHandler;
@@ -54,6 +55,7 @@ import com.liferay.portal.kernel.spring.aop.Property;
 import com.liferay.portal.kernel.spring.aop.Retry;
 import com.liferay.portal.kernel.transaction.Transactional;
 import com.liferay.portal.kernel.util.CopyLayoutThreadLocal;
+import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.kernel.util.ParamUtil;
 import com.liferay.portal.kernel.util.PortletKeys;
 import com.liferay.portal.kernel.util.Validator;
@@ -640,7 +642,8 @@ public class PortletPreferencesLocalServiceImpl
 		Map<String, jakarta.portlet.PortletPreferences> portletPreferencesMap =
 			new HashMap<>();
 
-		List<PortletPreferences> portletPreferencesList = new ArrayList<>();
+		List<PortletPreferences> portletPreferencesList = new ArrayList<>(
+			_getMasterLayoutPortletPreferences(layout));
 
 		portletPreferencesList.addAll(
 			portletPreferencesPersistence.findByO_O_P(
@@ -821,6 +824,34 @@ public class PortletPreferencesLocalServiceImpl
 	private LayoutRevision _getLayoutRevision(long plid) {
 		return PortletPreferencesPlidUtil.getLayoutRevision(
 			plid, _layoutRevisionPersistence, _layoutPersistence);
+	}
+
+	private List<PortletPreferences> _getMasterLayoutPortletPreferences(
+		Layout layout) {
+
+		if (layout.getMasterLayoutPlid() <= 0) {
+			return Collections.emptyList();
+		}
+
+		Layout masterLayout = _layoutPersistence.fetchByPrimaryKey(
+			layout.getMasterLayoutPlid());
+
+		if (masterLayout == null) {
+			return Collections.emptyList();
+		}
+
+		Group group = masterLayout.getGroup();
+
+		if (!group.isDepot()) {
+			return Collections.emptyList();
+		}
+
+		return ListUtil.filter(
+			portletPreferencesPersistence.findByO_O_P(
+				PortletKeys.PREFS_OWNER_ID_DEFAULT,
+				PortletKeys.PREFS_OWNER_TYPE_LAYOUT, masterLayout.getPlid()),
+			portletPreferences -> !masterLayout.isPortletEmbedded(
+				portletPreferences.getPortletId(), group.getGroupId()));
 	}
 
 	private List<PortletPreferenceValue> _getPortletPreferenceValues(
