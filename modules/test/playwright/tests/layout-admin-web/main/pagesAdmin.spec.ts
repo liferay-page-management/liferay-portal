@@ -481,6 +481,27 @@ test.describe('Miller Columns drag and drop', () => {
 	const getItem = (page: Page, title: string) =>
 		page.locator('.miller-columns-item', {hasText: title});
 
+	const dragToWhiteSpace = async (
+		page: Page,
+		title: string,
+		columnIndex: number
+	) => {
+		const column = getColumn(page, columnIndex);
+
+		const columnRect = await column.evaluate((element) =>
+			element.getBoundingClientRect()
+		);
+
+		await getItem(page, title)
+			.locator('.drag-handler')
+			.dragTo(column, {
+				targetPosition: {
+					x: columnRect.width / 2,
+					y: columnRect.height - 2,
+				},
+			});
+	};
+
 	test(
 		'Drag and drop with mouse works as expected',
 		{tag: ['@LPS-110108', '@LPS-114527', '@LPS-110108']},
@@ -682,23 +703,55 @@ test.describe('Miller Columns drag and drop', () => {
 
 			// Drag 'Page to move' to second position of second level
 
-			const column = getColumn(page, 1);
-
-			const columnRect = await column.evaluate((element) =>
-				element.getBoundingClientRect()
-			);
-
-			const targetPosition = {
-				x: columnRect.width / 2,
-				y: columnRect.height - 2,
-			};
-
-			await getItem(page, 'Page to move')
-				.locator('.drag-handler')
-				.dragTo(column, {targetPosition});
+			await dragToWhiteSpace(page, 'Page to move', 1);
 
 			await checkItemTitle({
 				columnIndex: 1,
+				itemIndex: 1,
+				page,
+				title: 'Page to move',
+			});
+		}
+	);
+
+	test(
+		'Drag and drop a child page to the white space of the column of its parent',
+		{tag: ['@LPD-62671']},
+		async ({apiHelpers, page, pagesAdminPage, site}) => {
+
+			// Create one page at first level
+
+			const parentPage = await apiHelpers.headlessDelivery.createSitePage(
+				{
+					siteId: site.id,
+					title: 'Page 1',
+				}
+			);
+
+			// Create one page at second level as child of Page 1
+
+			await apiHelpers.headlessDelivery.createSitePage({
+				parentSitePage: {
+					friendlyUrlPath: parentPage.friendlyUrlPath,
+				},
+				siteId: site.id,
+				title: 'Page to move',
+			});
+
+			// Go to pages administration and click Page 1 to show its children
+
+			await pagesAdminPage.goto(site.friendlyUrlPath);
+
+			await getItem(page, 'Page 1').click();
+
+			await expect(getItem(page, 'Page to move')).toBeVisible();
+
+			// Drag 'Page to move' to second position of first level
+
+			await dragToWhiteSpace(page, 'Page to move', 0);
+
+			await checkItemTitle({
+				columnIndex: 0,
 				itemIndex: 1,
 				page,
 				title: 'Page to move',
