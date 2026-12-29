@@ -3,7 +3,14 @@
  * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
  */
 
-import {act, createEvent, fireEvent, render} from '@testing-library/react';
+import '@testing-library/jest-dom';
+import {
+	act,
+	createEvent,
+	fireEvent,
+	render,
+	screen,
+} from '@testing-library/react';
 import React from 'react';
 
 // @ts-ignore
@@ -17,7 +24,8 @@ import {
 function dragToColumn(
 	container: HTMLElement,
 	title: string,
-	columnIndex: number
+	columnIndex: number,
+	onDragStart = () => {}
 ) {
 	jest.useFakeTimers();
 
@@ -50,6 +58,8 @@ function dragToColumn(
 
 	fire('dragStart', item);
 
+	onDragStart();
+
 	const column = container.querySelectorAll('.miller-columns-col')[
 		columnIndex
 	];
@@ -77,8 +87,9 @@ function getPage(id: string, props = {}) {
 
 function renderMillerColumns(layoutColumns: object[][]) {
 	const saveData = jest.fn();
+	const searchContainer = {on: jest.fn()};
 
-	const {container} = render(
+	const getComponent = (layoutColumns: object[][]) => (
 		<LayoutColumnsContext.Provider
 			value={{
 				layoutColumns: layoutColumns as LayoutColumns,
@@ -94,12 +105,30 @@ function renderMillerColumns(layoutColumns: object[][]) {
 				namespace="_namespace_"
 				rtl={false}
 				saveData={saveData}
-				searchContainer={null}
+				searchContainer={searchContainer}
 			/>
 		</LayoutColumnsContext.Provider>
 	);
 
-	return {container, saveData};
+	const {container, rerender} = render(getComponent(layoutColumns));
+
+	return {
+		checkPage: (id: string) => {
+			const [, onRowToggled] = searchContainer.on.mock.calls[0];
+
+			act(() =>
+				onRowToggled({
+					elements: {
+						allElements: {_nodes: [{checked: true, value: id}]},
+					},
+				})
+			);
+		},
+		container,
+		saveData,
+		updateColumns: (layoutColumns: object[][]) =>
+			rerender(getComponent(layoutColumns)),
+	};
 }
 
 describe('MillerColumns', () => {
@@ -130,6 +159,56 @@ describe('MillerColumns', () => {
 		);
 	});
 
+	it('moves a page to an empty column', () => {
+		const {container, saveData} = renderMillerColumns([
+			[getPage('1', {active: true}), getPage('2')],
+		]);
+
+		dragToColumn(container, 'Page 2', 1);
+
+		expect(saveData).toHaveBeenCalledWith(
+			[expect.objectContaining({plid: '2'})],
+			'1',
+			'http://localhost/2'
+		);
+	});
+
+	it('moves a checked page to an empty column that opens during the drag', () => {
+		const {checkPage, container, saveData, updateColumns} =
+			renderMillerColumns([
+				[getPage('1'), getPage('2', {active: true, hasChild: true})],
+				[getPage('3', {active: true, hasChild: true})],
+				[getPage('4')],
+			]);
+
+		checkPage('4');
+
+		dragToColumn(container, 'Page 4', 1, () =>
+			updateColumns([
+				[getPage('1', {active: true}), getPage('2', {hasChild: true})],
+				[],
+			])
+		);
+
+		expect(saveData).toHaveBeenCalledWith(
+			[expect.objectContaining({plid: '4'})],
+			'1',
+			'http://localhost/4'
+		);
+
+		expect(screen.queryByText('Page 4')).not.toBeInTheDocument();
+	});
+
+	it('does not move a page to the empty column of a page that cannot have children', () => {
+		const {container, saveData} = renderMillerColumns([
+			[getPage('1', {active: true, parentable: false}), getPage('2')],
+		]);
+
+		dragToColumn(container, 'Page 2', 1);
+
+		expect(saveData).not.toHaveBeenCalled();
+	});
+
 	it('does not move a page to a column of its descendants', () => {
 		const {container, saveData} = renderMillerColumns([
 			[getPage('1', {active: true, hasChild: true})],
@@ -139,6 +218,16 @@ describe('MillerColumns', () => {
 
 		dragToColumn(container, 'Page 1', 1);
 		dragToColumn(container, 'Page 1', 2);
+
+		expect(saveData).not.toHaveBeenCalled();
+	});
+
+	it('does not move a page to its own empty column', () => {
+		const {container, saveData} = renderMillerColumns([
+			[getPage('1', {active: true})],
+		]);
+
+		dragToColumn(container, 'Page 1', 1);
 
 		expect(saveData).not.toHaveBeenCalled();
 	});

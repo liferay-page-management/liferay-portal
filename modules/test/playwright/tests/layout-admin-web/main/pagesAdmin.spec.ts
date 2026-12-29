@@ -758,6 +758,44 @@ test.describe('Miller Columns drag and drop', () => {
 			});
 		}
 	);
+
+	test(
+		'Drag and drop a page to an empty column',
+		{tag: ['@LPD-62673']},
+		async ({apiHelpers, page, pagesAdminPage, site}) => {
+
+			// Create two pages at first level
+
+			await apiHelpers.headlessDelivery.createSitePage({
+				siteId: site.id,
+				title: 'Page 1',
+			});
+
+			await apiHelpers.headlessDelivery.createSitePage({
+				siteId: site.id,
+				title: 'Page to move',
+			});
+
+			// Go to pages administration and click Page 1 to show its empty column
+
+			await pagesAdminPage.goto(site.friendlyUrlPath);
+
+			await getItem(page, 'Page 1').click();
+
+			await expect(getColumn(page, 1)).toBeVisible();
+
+			// Drag 'Page to move' to first position of second level
+
+			await dragToWhiteSpace(page, 'Page to move', 1);
+
+			await checkItemTitle({
+				columnIndex: 1,
+				itemIndex: 0,
+				page,
+				title: 'Page to move',
+			});
+		}
+	);
 });
 
 test('Changes the permissions of a group of pages', async ({
