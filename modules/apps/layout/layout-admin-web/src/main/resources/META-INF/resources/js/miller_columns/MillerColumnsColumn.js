@@ -13,6 +13,7 @@ import {useDrop} from 'react-dnd';
 
 import MillerColumnsItem from './MillerColumnsItem';
 import {ACCEPTING_TYPES} from './constants/acceptingTypes';
+import {DROP_POSITIONS} from './constants/dropPositions';
 
 const AUTOSCROLL_DELAY = 20;
 const AUTOSCROLL_DISTANCE = 20;
@@ -38,8 +39,12 @@ const scroll = (columnsContainer, monitor) => {
 
 const throttledScroll = throttle(scroll, AUTOSCROLL_DELAY);
 
-const isValidTarget = ({columnIndex, items, sources, target}) => {
-	if (!target?.draggable) {
+const isValidTarget = ({columnIndex, dropPosition, items, sources, target}) => {
+	if (dropPosition === DROP_POSITIONS.middle && !target?.parentable) {
+		return false;
+	}
+
+	if (dropPosition === DROP_POSITIONS.bottom && !target.draggable) {
 		return false;
 	}
 
@@ -66,10 +71,16 @@ const MillerColumnsColumn = ({
 	onItemDrop,
 	getItemChildren,
 	index,
+	parent,
 	rtl,
 }) => {
 	const ref = useRef();
 	const lastColumnItem = columnItems[columnItems.length - 1];
+
+	const dropPosition = lastColumnItem
+		? DROP_POSITIONS.bottom
+		: DROP_POSITIONS.middle;
+	const target = lastColumnItem || parent;
 
 	const [{canDrop}, drop] = useDrop({
 		accept: ACCEPTING_TYPES.ITEM,
@@ -78,9 +89,10 @@ const MillerColumnsColumn = ({
 				monitor.isOver({shallow: true}) &&
 				isValidTarget({
 					columnIndex: index,
+					dropPosition,
 					items,
 					sources: source.items,
-					target: lastColumnItem,
+					target,
 				})
 			);
 		},
@@ -89,7 +101,7 @@ const MillerColumnsColumn = ({
 		}),
 		drop(source) {
 			if (canDrop) {
-				onItemDrop(source.items, lastColumnItem);
+				onItemDrop(source.items, target, dropPosition);
 			}
 		},
 		hover(source, monitor) {
