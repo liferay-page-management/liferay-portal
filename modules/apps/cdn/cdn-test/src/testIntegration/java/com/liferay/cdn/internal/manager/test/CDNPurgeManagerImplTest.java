@@ -223,7 +223,8 @@ public class CDNPurgeManagerImplTest {
 			RandomTestUtil.randomString());
 
 		_assertPurge(
-			true, "asset-list-entry" + assetListEntry.getAssetListEntryId());
+			true, "asset-list-entry" + assetListEntry.getAssetListEntryId(),
+			"overflow" + _group.getGroupId());
 	}
 
 	@Test
@@ -243,7 +244,9 @@ public class CDNPurgeManagerImplTest {
 			ServiceContextTestUtil.getServiceContext(
 				_group.getGroupId(), TestPropsValues.getUserId()));
 
-		_assertPurge(true, "blogs-entry" + blogsEntry.getEntryId());
+		_assertPurge(
+			true, "blogs-entry" + blogsEntry.getEntryId(),
+			"overflow" + _group.getGroupId());
 	}
 
 	@Test
@@ -260,7 +263,9 @@ public class CDNPurgeManagerImplTest {
 
 		dlFileEntry = _dlFileEntryLocalService.updateDLFileEntry(dlFileEntry);
 
-		_assertPurge(true, "file-entry" + dlFileEntry.getFileEntryId());
+		_assertPurge(
+			true, "file-entry" + dlFileEntry.getFileEntryId(),
+			"overflow" + _group.getGroupId());
 	}
 
 	@Test
@@ -349,13 +354,15 @@ public class CDNPurgeManagerImplTest {
 				_group.getGroupId(), TestPropsValues.getUserId()));
 
 		_assertPurge(
-			true, "journal-article" + journalArticle.getResourcePrimKey());
+			true, "journal-article" + journalArticle.getResourcePrimKey(),
+			"overflow" + _group.getGroupId());
 	}
 
 	@Test
 	@TestInfo({"LPD-120667", "LPD-120925"})
 	public void testPurgeOnLayoutDelete() throws Exception {
 		String groupCacheTag = "group" + _group.getGroupId();
+		String overflowCacheTag = "overflow" + _group.getGroupId();
 
 		Layout contentLayout = LayoutTestUtil.addTypeContentPublishedLayout(
 			_group, RandomTestUtil.randomString(),
@@ -365,17 +372,21 @@ public class CDNPurgeManagerImplTest {
 
 		_layoutLocalService.deleteLayout(contentLayout);
 
-		_assertPurge(false, "layout" + contentLayout.getPlid(), groupCacheTag);
+		_assertPurge(
+			false, "layout" + contentLayout.getPlid(), groupCacheTag,
+			overflowCacheTag);
 
 		Layout layout = LayoutTestUtil.addTypePortletLayout(_group);
 
-		_assertPurge(true, groupCacheTag);
+		_assertPurge(true, groupCacheTag, overflowCacheTag);
 
 		_pollBodies();
 
 		_layoutLocalService.deleteLayout(layout);
 
-		_assertPurge(false, "layout" + layout.getPlid(), groupCacheTag);
+		_assertPurge(
+			false, "layout" + layout.getPlid(), groupCacheTag,
+			overflowCacheTag);
 	}
 
 	@Test
@@ -390,7 +401,7 @@ public class CDNPurgeManagerImplTest {
 
 		_assertPurge(
 			true, "layout" + contentLayout.getPlid(),
-			"group" + _group.getGroupId());
+			"group" + _group.getGroupId(), "overflow" + _group.getGroupId());
 
 		_testPurgeOnLayoutUpdate(contentLayout, true);
 
@@ -435,7 +446,8 @@ public class CDNPurgeManagerImplTest {
 			true);
 
 		_assertPurge(
-			true, "layout" + displayPageLayoutPageTemplateEntry.getPlid());
+			true, "layout" + displayPageLayoutPageTemplateEntry.getPlid(),
+			"overflow" + _group.getGroupId());
 
 		LayoutPageTemplateEntry defaultDisplayPageLayoutPageTemplateEntry =
 			LayoutPageTemplateTestUtil.addLayoutPageTemplateEntry(
@@ -453,7 +465,8 @@ public class CDNPurgeManagerImplTest {
 		_assertPurge(
 			true,
 			"layout" + defaultDisplayPageLayoutPageTemplateEntry.getPlid(),
-			"layout" + displayPageLayoutPageTemplateEntry.getPlid());
+			"layout" + displayPageLayoutPageTemplateEntry.getPlid(),
+			"overflow" + _group.getGroupId());
 
 		_layoutPageTemplateEntryLocalService.updateLayoutPageTemplateEntry(
 			defaultDisplayPageLayoutPageTemplateEntry.
@@ -462,7 +475,8 @@ public class CDNPurgeManagerImplTest {
 
 		_assertPurge(
 			true,
-			"layout" + defaultDisplayPageLayoutPageTemplateEntry.getPlid());
+			"layout" + defaultDisplayPageLayoutPageTemplateEntry.getPlid(),
+			"overflow" + _group.getGroupId());
 
 		LayoutPageTemplateEntry masterLayoutPageTemplateEntry =
 			LayoutPageTemplateTestUtil.addLayoutPageTemplateEntry(
@@ -503,12 +517,16 @@ public class CDNPurgeManagerImplTest {
 			_layoutUtilityPageEntryLocalService.updateLayoutUtilityPageEntry(
 				layoutUtilityPageEntry);
 
-		_assertPurge(true, "group" + _group.getGroupId());
+		_assertPurge(
+			true, "group" + _group.getGroupId(),
+			"overflow" + _group.getGroupId());
 
 		_layoutUtilityPageEntryLocalService.setDefaultLayoutUtilityPageEntry(
 			layoutUtilityPageEntry.getLayoutUtilityPageEntryId());
 
-		_assertPurge(true, "group" + _group.getGroupId());
+		_assertPurge(
+			true, "group" + _group.getGroupId(),
+			"overflow" + _group.getGroupId());
 	}
 
 	@Test
@@ -579,7 +597,8 @@ public class CDNPurgeManagerImplTest {
 		_assertPurge(
 			true,
 			"site-navigation-menu" +
-				defaultSiteNavigationMenu.getSiteNavigationMenuId());
+				defaultSiteNavigationMenu.getSiteNavigationMenuId(),
+			"overflow" + _group.getGroupId());
 
 		_siteNavigationMenuLocalService.updateSiteNavigationMenu(
 			TestPropsValues.getUserId(),
@@ -591,7 +610,8 @@ public class CDNPurgeManagerImplTest {
 		_assertPurge(
 			true, "group" + _group.getGroupId(),
 			"site-navigation-menu" +
-				primarySiteNavigationMenu.getSiteNavigationMenuId());
+				primarySiteNavigationMenu.getSiteNavigationMenuId(),
+			"overflow" + _group.getGroupId());
 	}
 
 	private void _addFragmentEntryLinkToLayout(
@@ -630,15 +650,19 @@ public class CDNPurgeManagerImplTest {
 		Assert.assertEquals(
 			_NAMESPACE + "layout" + layout.getPlid(), jsonArray.getString(0));
 
+		String overflowCacheTag = _NAMESPACE + "overflow" + layout.getGroupId();
+
 		if (!expectGroupTag || layout.isPrivateLayout() || layout.isSystem()) {
-			Assert.assertEquals(1, jsonArray.length());
+			Assert.assertEquals(overflowCacheTag, jsonArray.getString(1));
+			Assert.assertEquals(2, jsonArray.length());
 
 			return;
 		}
 
 		Assert.assertEquals(
 			_NAMESPACE + "group" + layout.getGroupId(), jsonArray.getString(1));
-		Assert.assertEquals(2, jsonArray.length());
+		Assert.assertEquals(overflowCacheTag, jsonArray.getString(2));
+		Assert.assertEquals(3, jsonArray.length());
 	}
 
 	private void _assertPurge(boolean soft, String... cacheTags)

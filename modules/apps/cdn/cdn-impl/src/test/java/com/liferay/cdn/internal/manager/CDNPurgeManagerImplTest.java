@@ -160,10 +160,10 @@ public class CDNPurgeManagerImplTest {
 			new CDNPurgeResponse(0, 200)
 		);
 
+		long groupId = RandomTestUtil.randomLong();
 		long plid = RandomTestUtil.randomLong();
 
-		BaseModel<?> baseModel = _mockBaseModel(
-			RandomTestUtil.randomLong(), plid);
+		BaseModel<?> baseModel = _mockBaseModel(groupId, plid);
 
 		BaseModel<?> originalBaseModel = Mockito.mock(BaseModel.class);
 
@@ -180,7 +180,10 @@ public class CDNPurgeManagerImplTest {
 		Mockito.verify(
 			_cdnProvider
 		).purgeByCacheTags(
-			Arrays.asList(_NAMESPACE + "layout" + plid), _COMPANY_ID, true
+			Arrays.asList(
+				_NAMESPACE + "layout" + plid,
+				_NAMESPACE + "overflow" + groupId),
+			_COMPANY_ID, true
 		);
 	}
 
@@ -781,6 +784,59 @@ public class CDNPurgeManagerImplTest {
 	}
 
 	@Test
+	@TestInfo("LPD-120029")
+	public void testPurgeWithDepotGroup() throws Exception {
+		Mockito.when(
+			_cdnProvider.purgeByCacheTags(
+				Mockito.any(), Mockito.eq(_COMPANY_ID), Mockito.eq(true))
+		).thenReturn(
+			new CDNPurgeResponse(0, 200)
+		);
+
+		long depotGroupId = RandomTestUtil.randomLong();
+		long plid = RandomTestUtil.randomLong();
+
+		BaseModel<?> baseModel = _mockBaseModel(depotGroupId, plid);
+
+		Group depotGroup = _groupLocalService.fetchGroup(depotGroupId);
+
+		Mockito.when(
+			depotGroup.isDepot()
+		).thenReturn(
+			true
+		);
+
+		Group companyGroup = Mockito.mock(Group.class);
+
+		long companyGroupId = RandomTestUtil.randomLong();
+
+		Mockito.when(
+			companyGroup.getGroupId()
+		).thenReturn(
+			companyGroupId
+		);
+
+		Mockito.when(
+			_groupLocalService.fetchCompanyGroup(_COMPANY_ID)
+		).thenReturn(
+			companyGroup
+		);
+
+		_cdnPurgeManagerImpl.purge(baseModel, null);
+
+		_flushScheduledPurge(_COALESCE_WINDOW);
+
+		Mockito.verify(
+			_cdnProvider
+		).purgeByCacheTags(
+			Arrays.asList(
+				_NAMESPACE + "layout" + plid,
+				_NAMESPACE + "overflow" + companyGroupId),
+			_COMPANY_ID, true
+		);
+	}
+
+	@Test
 	@TestInfo("LPD-118900")
 	public void testPurgeWithHardMode() throws Exception {
 		Mockito.when(
@@ -819,8 +875,10 @@ public class CDNPurgeManagerImplTest {
 		Mockito.verify(
 			_cdnProvider
 		).purgeByCacheTags(
-			Arrays.asList(_NAMESPACE + "layout" + hardPurgePlid), _COMPANY_ID,
-			false
+			Arrays.asList(
+				_NAMESPACE + "layout" + hardPurgePlid,
+				_NAMESPACE + "overflow" + groupId),
+			_COMPANY_ID, false
 		);
 
 		Mockito.verify(
@@ -846,10 +904,10 @@ public class CDNPurgeManagerImplTest {
 			new CDNPurgeResponse(0, 200)
 		);
 
+		long groupId = RandomTestUtil.randomLong();
 		long plid = RandomTestUtil.randomLong();
 
-		BaseModel<?> baseModel = _mockBaseModel(
-			RandomTestUtil.randomLong(), plid);
+		BaseModel<?> baseModel = _mockBaseModel(groupId, plid);
 
 		_cdnPurgeManagerImpl.purge(baseModel, CDNPurgeMode.HARD, null);
 
@@ -858,7 +916,10 @@ public class CDNPurgeManagerImplTest {
 		Mockito.verify(
 			_cdnProvider
 		).purgeByCacheTags(
-			Arrays.asList(_NAMESPACE + "layout" + plid), _COMPANY_ID, false
+			Arrays.asList(
+				_NAMESPACE + "layout" + plid,
+				_NAMESPACE + "overflow" + groupId),
+			_COMPANY_ID, false
 		);
 
 		Mockito.verify(

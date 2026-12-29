@@ -49,6 +49,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpServletResponseWrapper;
 
+import java.nio.charset.StandardCharsets;
+
 import java.util.Objects;
 import java.util.Set;
 
@@ -124,20 +126,8 @@ public class CDNCacheTagLayoutResponseHeaderContributor
 		}
 
 		CDNCacheTagBuilderImpl cdnCacheTagBuilderImpl =
-			new CDNCacheTagBuilderImpl(
-				_classedModelCDNCacheTagProviderRegistry::
-					getClassedModelCDNCacheTagProvider,
-				cdnConfiguration.namespace());
-
-		cdnCacheTagBuilderImpl.add(
-			Company.class.getName(), layout.getCompanyId());
-		cdnCacheTagBuilderImpl.add(Group.class.getName(), layout.getGroupId());
-		cdnCacheTagBuilderImpl.add(Layout.class.getName(), layout.getPlid());
-
-		if (masterLayoutPlid > 0) {
-			cdnCacheTagBuilderImpl.add(
-				Layout.class.getName(), masterLayoutPlid);
-		}
+			_getCDNCacheTagBuilderImpl(
+				cdnConfiguration, layout, masterLayoutPlid);
 
 		for (LayoutCDNCacheTagsContributor layoutCDNCacheTagsContributor :
 				_serviceTrackerList) {
@@ -152,11 +142,27 @@ public class CDNCacheTagLayoutResponseHeaderContributor
 				httpServletRequest);
 		}
 
-		httpServletResponse.setHeader(
-			cdnProvider.getCacheTagHeaderName(),
-			StringUtil.merge(
+		String cacheTagHeaderValue = StringUtil.merge(
+			cdnCacheTagBuilderImpl.build(),
+			cdnProvider.getCacheTagHeaderSeparator());
+
+		byte[] bytes = cacheTagHeaderValue.getBytes(StandardCharsets.UTF_8);
+
+		if (bytes.length > cdnProvider.getCacheTagHeaderMaxBytes()) {
+			cdnCacheTagBuilderImpl = _getCDNCacheTagBuilderImpl(
+				cdnConfiguration, layout, masterLayoutPlid);
+
+			cdnCacheTagBuilderImpl.add(
+				"overflow" + themeDisplay.getCompanyGroupId());
+			cdnCacheTagBuilderImpl.add("overflow" + layout.getGroupId());
+
+			cacheTagHeaderValue = StringUtil.merge(
 				cdnCacheTagBuilderImpl.build(),
-				cdnProvider.getCacheTagHeaderSeparator()));
+				cdnProvider.getCacheTagHeaderSeparator());
+		}
+
+		httpServletResponse.setHeader(
+			cdnProvider.getCacheTagHeaderName(), cacheTagHeaderValue);
 		httpServletResponse.setHeader(
 			cdnProvider.getCDNCacheControlHeaderName(),
 			_getCDNCacheControlHeaderValue(cdnConfiguration));
@@ -228,6 +234,29 @@ public class CDNCacheTagLayoutResponseHeaderContributor
 		}
 
 		return sb.toString();
+	}
+
+	private CDNCacheTagBuilderImpl _getCDNCacheTagBuilderImpl(
+		CDNConfiguration cdnConfiguration, Layout layout,
+		long masterLayoutPlid) {
+
+		CDNCacheTagBuilderImpl cdnCacheTagBuilderImpl =
+			new CDNCacheTagBuilderImpl(
+				_classedModelCDNCacheTagProviderRegistry::
+					getClassedModelCDNCacheTagProvider,
+				cdnConfiguration.namespace());
+
+		cdnCacheTagBuilderImpl.add(
+			Company.class.getName(), layout.getCompanyId());
+		cdnCacheTagBuilderImpl.add(Group.class.getName(), layout.getGroupId());
+		cdnCacheTagBuilderImpl.add(Layout.class.getName(), layout.getPlid());
+
+		if (masterLayoutPlid > 0) {
+			cdnCacheTagBuilderImpl.add(
+				Layout.class.getName(), masterLayoutPlid);
+		}
+
+		return cdnCacheTagBuilderImpl;
 	}
 
 	private boolean _hasUnshareableCookies(

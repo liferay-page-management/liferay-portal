@@ -318,8 +318,29 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 			long key = entry.getKey();
 			Set<String> value = entry.getValue();
 
-			if ((key == 0) || (value.size() <= maxCacheTagsPerRequest)) {
+			if (key == 0) {
 				cacheTags.addAll(value);
+
+				continue;
+			}
+
+			Group group = _groupLocalService.fetchGroup(key);
+
+			if (value.size() <= maxCacheTagsPerRequest) {
+				cacheTags.addAll(value);
+
+				if ((group != null) && group.isDepot()) {
+					Group companyGroup = _groupLocalService.fetchCompanyGroup(
+						companyId);
+
+					if (companyGroup != null) {
+						cdnCacheTagBuilderImpl.add(
+							"overflow" + companyGroup.getGroupId());
+					}
+				}
+				else {
+					cdnCacheTagBuilderImpl.add("overflow" + key);
+				}
 
 				continue;
 			}
@@ -330,8 +351,6 @@ public class CDNPurgeManagerImpl implements CDNPurgeManager {
 						"Purging group ", key, " instead of ", value.size(),
 						" cache tags"));
 			}
-
-			Group group = _groupLocalService.fetchGroup(key);
 
 			if ((group != null) && group.isCompany()) {
 				cdnCacheTagBuilderImpl.add(Company.class.getName(), companyId);
