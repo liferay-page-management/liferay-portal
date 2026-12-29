@@ -6,12 +6,15 @@
 package com.liferay.wiki.web.internal.portlet.action;
 
 import com.liferay.petra.string.StringPool;
+import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.model.TrashedModel;
 import com.liferay.portal.kernel.portlet.bridges.mvc.BaseMVCActionCommand;
 import com.liferay.portal.kernel.portlet.bridges.mvc.MVCActionCommand;
 import com.liferay.portal.kernel.security.auth.PrincipalException;
+import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.ServiceContextFactory;
+import com.liferay.portal.kernel.service.permission.PortletPermissionUtil;
 import com.liferay.portal.kernel.servlet.SessionErrors;
 import com.liferay.portal.kernel.settings.ModifiableSettings;
 import com.liferay.portal.kernel.settings.PortletInstanceSettingsLocator;
@@ -169,11 +172,21 @@ public class EditNodeMVCActionCommand extends BaseMVCActionCommand {
 		ThemeDisplay themeDisplay = (ThemeDisplay)actionRequest.getAttribute(
 			WebKeys.THEME_DISPLAY);
 
+		Layout layout = themeDisplay.getLayout();
 		PortletDisplay portletDisplay = themeDisplay.getPortletDisplay();
 
 		PortletInstanceSettingsLocator portletInstanceSettingsLocator =
-			new PortletInstanceSettingsLocator(
-				themeDisplay.getLayout(), portletDisplay.getId());
+			new PortletInstanceSettingsLocator(layout, portletDisplay.getId());
+
+		if ((layout.getMasterLayoutPlid() > 0) &&
+			(layout.getMasterLayoutPlid() ==
+				portletInstanceSettingsLocator.getPlid()) &&
+			!PortletPermissionUtil.contains(
+				themeDisplay.getPermissionChecker(), layout,
+				portletDisplay.getId(), ActionKeys.CONFIGURATION)) {
+
+			return null;
+		}
 
 		Settings settings = portletInstanceSettingsLocator.getSettings();
 
@@ -252,6 +265,10 @@ public class EditNodeMVCActionCommand extends BaseMVCActionCommand {
 			ModifiableSettings modifiableSettings, String oldName,
 			String newName)
 		throws Exception {
+
+		if (modifiableSettings == null) {
+			return;
+		}
 
 		String[] hiddenNodes = modifiableSettings.getValues(
 			"hiddenNodes", null);
