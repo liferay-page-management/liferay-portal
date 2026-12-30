@@ -20,6 +20,7 @@ import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.service.GroupLocalServiceUtil;
 import com.liferay.portal.kernel.settings.PortletInstanceSettingsLocator;
+import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.ParamUtil;
@@ -167,6 +168,23 @@ public class AssetPublisherUtil {
 		}
 
 		return redirect + anchor;
+	}
+
+	public static boolean isAssetListEntryGroupRequired(
+		AssetListEntry assetListEntry, String portletId,
+		ThemeDisplay themeDisplay) {
+
+		if (assetListEntry.getGroupId() != themeDisplay.getScopeGroupId()) {
+			return true;
+		}
+
+		Group scopeGroup = themeDisplay.getScopeGroup();
+
+		if (scopeGroup.isDepot()) {
+			return true;
+		}
+
+		return isMasterLayoutInDepot(themeDisplay.getLayout(), portletId);
 	}
 
 	public static boolean isMasterLayoutInDepot(

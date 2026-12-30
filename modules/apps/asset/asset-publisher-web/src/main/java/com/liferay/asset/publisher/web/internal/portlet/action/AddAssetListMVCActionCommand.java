@@ -103,8 +103,8 @@ public class AddAssetListMVCActionCommand extends BaseMVCActionCommand {
 					"assetListEntryExternalReferenceCode",
 					assetListEntry.getExternalReferenceCode());
 
-				if (assetListEntry.getGroupId() !=
-						themeDisplay.getScopeGroupId()) {
+				if (AssetPublisherUtil.isAssetListEntryGroupRequired(
+						assetListEntry, portletResource, themeDisplay)) {
 
 					Group group = _groupLocalService.getGroup(
 						assetListEntry.getGroupId());

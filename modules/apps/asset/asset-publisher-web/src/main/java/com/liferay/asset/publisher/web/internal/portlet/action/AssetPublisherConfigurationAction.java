@@ -26,6 +26,7 @@ import com.liferay.asset.publisher.web.internal.display.context.AssetPublisherDi
 import com.liferay.asset.publisher.web.internal.helper.AssetPublisherWebHelper;
 import com.liferay.asset.publisher.web.internal.util.AssetPublisherCustomizer;
 import com.liferay.asset.publisher.web.internal.util.AssetPublisherCustomizerRegistry;
+import com.liferay.asset.publisher.web.internal.util.AssetPublisherUtil;
 import com.liferay.asset.util.AssetHelper;
 import com.liferay.exportimport.kernel.staging.LayoutStagingUtil;
 import com.liferay.exportimport.kernel.staging.Staging;
@@ -361,17 +362,21 @@ public class AssetPublisherConfigurationAction extends BaseConfigurationAction {
 		ThemeDisplay themeDisplay = (ThemeDisplay)actionRequest.getAttribute(
 			WebKeys.THEME_DISPLAY);
 
-		if (assetListEntry.getGroupId() == themeDisplay.getScopeGroupId()) {
-			portletPreferences.reset(
-				"assetListEntryGroupExternalReferenceCode");
-		}
-		else {
+		if (AssetPublisherUtil.isAssetListEntryGroupRequired(
+				assetListEntry,
+				ParamUtil.getString(actionRequest, "portletResource"),
+				themeDisplay)) {
+
 			Group group = groupLocalService.getGroup(
 				assetListEntry.getGroupId());
 
 			setPreference(
 				actionRequest, "assetListEntryGroupExternalReferenceCode",
 				group.getExternalReferenceCode());
+		}
+		else {
+			portletPreferences.reset(
+				"assetListEntryGroupExternalReferenceCode");
 		}
 	}
 
