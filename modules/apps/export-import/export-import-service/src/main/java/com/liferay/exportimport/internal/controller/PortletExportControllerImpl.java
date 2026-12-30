@@ -73,6 +73,7 @@ import com.liferay.portal.kernel.service.PortletPreferencesLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.ServiceContextThreadLocal;
 import com.liferay.portal.kernel.service.UserLocalService;
+import com.liferay.portal.kernel.settings.PortletInstanceSettingsLocator;
 import com.liferay.portal.kernel.util.DateRange;
 import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.ListUtil;
@@ -800,6 +801,12 @@ public class PortletExportControllerImpl implements PortletExportController {
 			PortletPreferencesFactoryUtil.getLayoutPortletSetup(
 				layout, portletDataContext.getPortletId());
 
+		if (_isMasterLayoutInDepot(layout, portletDataContext.getPortletId())) {
+			jxPortletPreferences =
+				PortletPreferencesFactoryUtil.getStrictLayoutPortletSetup(
+					layout, portletDataContext.getPortletId());
+		}
+
 		String scopeType = GetterUtil.getString(
 			jxPortletPreferences.getValue("lfrScopeType", null));
 		String scopeLayoutUuid = GetterUtil.getString(
@@ -1163,6 +1170,14 @@ public class PortletExportControllerImpl implements PortletExportController {
 		try {
 			portletPreferences = getPortletPreferences(
 				ownerId, ownerType, plid, portletId);
+
+			if ((ownerType == PortletKeys.PREFS_OWNER_TYPE_LAYOUT) &&
+				_isMasterLayoutInDepot(layout, portletId)) {
+
+				portletPreferences = getPortletPreferences(
+					PortletKeys.PREFS_OWNER_ID_DEFAULT, ownerType,
+					layout.getMasterLayoutPlid(), portletId);
+			}
 		}
 		catch (NoSuchPortletPreferencesException
 					noSuchPortletPreferencesException) {
@@ -1393,6 +1408,23 @@ public class PortletExportControllerImpl implements PortletExportController {
 		}
 		catch (Exception exception) {
 			_log.error(exception);
+		}
+
+		return false;
+	}
+
+	private boolean _isMasterLayoutInDepot(Layout layout, String portletId) {
+		if ((layout == null) || (layout.getMasterLayoutPlid() <= 0)) {
+			return false;
+		}
+
+		PortletInstanceSettingsLocator portletInstanceSettingsLocator =
+			new PortletInstanceSettingsLocator(layout, portletId);
+
+		if (layout.getMasterLayoutPlid() ==
+				portletInstanceSettingsLocator.getPlid()) {
+
+			return true;
 		}
 
 		return false;
