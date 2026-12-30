@@ -13,6 +13,7 @@ import {useDrop} from 'react-dnd';
 
 import MillerColumnsItem from './MillerColumnsItem';
 import {ACCEPTING_TYPES} from './constants/acceptingTypes';
+import {DROP_POSITIONS} from './constants/dropPositions';
 
 const AUTOSCROLL_DELAY = 20;
 const AUTOSCROLL_DISTANCE = 20;
@@ -38,19 +39,25 @@ const scroll = (columnsContainer, monitor) => {
 
 const throttledScroll = throttle(scroll, AUTOSCROLL_DELAY);
 
-const isValidTarget = (sources, parent) =>
-	!sources.some(
-		(source) =>
-			!(
-				parent &&
-				(source.columnIndex > parent.columnIndex + 1 ||
-					(source.columnIndex === parent.columnIndex + 1 &&
-						source.parentId !== parent.id) ||
-					(parent.parentable &&
-						source.columnIndex <= parent.columnIndex &&
-						!source.active))
-			)
-	);
+const isValidTarget = ({columnIndex, dropPosition, items, sources, target}) => {
+	if (dropPosition === DROP_POSITIONS.middle && !target?.parentable) {
+		return false;
+	}
+
+	if (dropPosition === DROP_POSITIONS.bottom && !target.draggable) {
+		return false;
+	}
+
+	if (sources.length === 1 && sources[0].id === target.id) {
+		return false;
+	}
+
+	return sources.every((source) => {
+		const item = items.get(source.key);
+
+		return !item?.active || item.columnIndex >= columnIndex;
+	});
+};
 
 const MillerColumnsColumn = ({
 	createPageTemplateURL,
@@ -64,17 +71,29 @@ const MillerColumnsColumn = ({
 	onItemDrop,
 	getItemChildren,
 	index,
+	parent,
 	rtl,
 }) => {
 	const ref = useRef();
 	const lastColumnItem = columnItems[columnItems.length - 1];
+
+	const dropPosition = lastColumnItem
+		? DROP_POSITIONS.bottom
+		: DROP_POSITIONS.middle;
+	const target = lastColumnItem || parent;
 
 	const [{canDrop}, drop] = useDrop({
 		accept: ACCEPTING_TYPES.ITEM,
 		canDrop(source, monitor) {
 			return (
 				monitor.isOver({shallow: true}) &&
-				isValidTarget(source.items, lastColumnItem)
+				isValidTarget({
+					columnIndex: index,
+					dropPosition,
+					items,
+					sources: source.items,
+					target,
+				})
 			);
 		},
 		collect: (monitor) => ({
@@ -82,7 +101,7 @@ const MillerColumnsColumn = ({
 		}),
 		drop(source) {
 			if (canDrop) {
-				onItemDrop(source.items, lastColumnItem);
+				onItemDrop(source.items, target, dropPosition);
 			}
 		},
 		hover(source, monitor) {

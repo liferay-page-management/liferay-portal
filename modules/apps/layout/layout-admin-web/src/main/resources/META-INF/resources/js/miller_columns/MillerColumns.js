@@ -279,19 +279,6 @@ const MillerColumns = ({
 				}
 			}
 
-			// Update checked items to keep them selected after updating items
-			// with server response
-
-			const newItems = new Map(items);
-
-			sources.forEach((source) => {
-				if (source.checked) {
-					newItems.set(source.id, source);
-				}
-			});
-
-			setItems(newItems);
-
 			saveData(
 				getMovedItems(sources, targetId, targetIndex),
 				targetId,
@@ -375,6 +362,7 @@ const MillerColumns = ({
 								key={index}
 								namespace={namespace}
 								onItemDrop={onItemDrop}
+								parent={column.parent}
 								rtl={rtl}
 							/>
 						))}
