@@ -127,6 +127,7 @@ import com.liferay.layout.page.template.model.LayoutPageTemplateEntry;
 import com.liferay.layout.page.template.model.LayoutPageTemplateStructure;
 import com.liferay.layout.page.template.service.LayoutPageTemplateStructureLocalService;
 import com.liferay.layout.page.template.test.util.DisplayPageTemplateTestUtil;
+import com.liferay.layout.test.util.ContentLayoutTestUtil;
 import com.liferay.layout.test.util.LayoutTestUtil;
 import com.liferay.layout.util.structure.LayoutStructure;
 import com.liferay.layout.util.structure.LayoutStructureItem;
@@ -309,12 +310,13 @@ public class PageElementResourceTest extends BasePageElementResourceTestCase {
 
 	@Override
 	@Test
-	@TestInfo("LPD-107120")
+	@TestInfo({"LPD-107120", "LPD-123514"})
 	public void testGetSitePageSpecificationPageExperiencePageElementsPage()
 		throws Exception {
 
 		super.testGetSitePageSpecificationPageExperiencePageElementsPage();
 
+		_testGetSitePageSpecificationPageExperiencePageElementsPageWithoutFragmentReference();
 		_testGetSitePageSpecificationPageExperiencePageElementsPageWithoutViewPermission();
 	}
 
@@ -360,7 +362,10 @@ public class PageElementResourceTest extends BasePageElementResourceTestCase {
 	@Override
 	@Test
 	@TestInfo(
-		{"LPD-83090", "LPD-85565", "LPD-96206", "LPD-104316", "LPD-107120"}
+		{
+			"LPD-83090", "LPD-85565", "LPD-96206", "LPD-104316", "LPD-107120",
+			"LPD-123514"
+		}
 	)
 	public void testPostSitePageSpecificationPageExperiencePageElement()
 		throws Exception {
@@ -394,6 +399,7 @@ public class PageElementResourceTest extends BasePageElementResourceTestCase {
 		_testPostSitePageSpecificationPageExperiencePageElementWithoutContextualMenuType();
 		_testPostSitePageSpecificationPageExperiencePageElementWithoutExternalReferenceCode();
 		_testPostSitePageSpecificationPageExperiencePageElementWithoutFormContainerReference();
+		_testPostSitePageSpecificationPageExperiencePageElementWithoutFragmentReference();
 		_testPostSitePageSpecificationPageExperiencePageElementWithoutPageElementDefinition();
 		_testPostSitePageSpecificationPageExperiencePageElementWithoutViewPermission();
 	}
@@ -2561,6 +2567,76 @@ public class PageElementResourceTest extends BasePageElementResourceTestCase {
 						postPageElement.getExternalReferenceCode()));
 	}
 
+	private void _testGetSitePageSpecificationPageExperiencePageElementsPageWithoutFragmentReference()
+		throws Exception {
+
+		SegmentsExperience segmentsExperience =
+			_segmentsExperienceLocalService.fetchSegmentsExperience(
+				testGroup.getGroupId(), SegmentsExperienceConstants.KEY_DEFAULT,
+				_layout.getPlid());
+
+		FragmentEntryLink fragmentEntryLink =
+			ContentLayoutTestUtil.addFragmentEntryLinkToLayout(
+				"{}", StringPool.BLANK, StringPool.BLANK, null, null,
+				StringPool.BLANK, StringPool.BLANK, _draftLayout, null,
+				FragmentConstants.TYPE_COMPONENT, null, 0,
+				segmentsExperience.getSegmentsExperienceId());
+
+		try (LogCapture logCapture = LoggerTestUtil.configureLog4JLogger(
+				"com.liferay.headless.admin.site.internal.dto.v1_0.converter." +
+					"FragmentInstancePageElementDefinitionDTOConverter",
+				LoggerTestUtil.WARN)) {
+
+			Page<PageElement> pageElementsPage =
+				pageElementResource.
+					getSitePageSpecificationPageExperiencePageElementsPage(
+						testGroup.getExternalReferenceCode(),
+						_draftLayout.getExternalReferenceCode(),
+						segmentsExperience.getExternalReferenceCode(), null);
+
+			FragmentInstance fragmentInstance = null;
+
+			for (PageElement pageElement :
+					(List<PageElement>)pageElementsPage.getItems()) {
+
+				PageElementDefinition pageElementDefinition =
+					pageElement.getPageElementDefinition();
+
+				if (!(pageElementDefinition instanceof
+						BasicFragmentInstancePageElementDefinition)) {
+
+					continue;
+				}
+
+				BasicFragmentInstancePageElementDefinition
+					basicFragmentInstancePageElementDefinition =
+						(BasicFragmentInstancePageElementDefinition)
+							pageElementDefinition;
+
+				fragmentInstance =
+					basicFragmentInstancePageElementDefinition.
+						getFragmentInstance();
+			}
+
+			Assert.assertNotNull(fragmentInstance);
+			Assert.assertNull(fragmentInstance.getFragmentReference());
+
+			List<LogEntry> logEntries = logCapture.getLogEntries();
+
+			for (LogEntry logEntry : logEntries) {
+				Assert.assertEquals(
+					StringBundler.concat(
+						"The fragment entry link with the external reference ",
+						"code \"", fragmentEntryLink.getExternalReferenceCode(),
+						"\" on layout ", fragmentEntryLink.getPlid(),
+						" has no fragment reference"),
+					logEntry.getMessage());
+			}
+
+			Assert.assertEquals(logEntries.toString(), 1, logEntries.size());
+		}
+	}
+
 	private void _testGetSitePageSpecificationPageExperiencePageElementsPageWithoutViewPermission()
 		throws Exception {
 
@@ -3312,6 +3388,70 @@ public class PageElementResourceTest extends BasePageElementResourceTestCase {
 				"The form container page element with the external reference ",
 				"code \"", pageElement.getExternalReferenceCode(),
 				"\" requires a form container reference"),
+			() ->
+				pageElementResource.
+					postSitePageSpecificationPageExperiencePageElement(
+						testGroup.getExternalReferenceCode(),
+						_draftLayout.getExternalReferenceCode(),
+						segmentsExperience.getExternalReferenceCode(),
+						pageElement));
+	}
+
+	private void _testPostSitePageSpecificationPageExperiencePageElementWithoutFragmentReference()
+		throws Exception {
+
+		String instanceExternalReferenceCode = RandomTestUtil.randomString();
+
+		_testPostSitePageSpecificationPageExperiencePageElementWithoutFragmentReference(
+			StringBundler.concat(
+				"The fragment instance with the external reference code \"",
+				instanceExternalReferenceCode,
+				"\" in the page specification with the external reference ",
+				"code \"", _draftLayout.getExternalReferenceCode(),
+				"\" has no fragment reference"),
+			instanceExternalReferenceCode, RandomTestUtil.randomString());
+
+		String pageElementExternalReferenceCode = RandomTestUtil.randomString();
+
+		_testPostSitePageSpecificationPageExperiencePageElementWithoutFragmentReference(
+			StringBundler.concat(
+				"The page element with the external reference code \"",
+				pageElementExternalReferenceCode,
+				"\" in the page specification with the external reference ",
+				"code \"", _draftLayout.getExternalReferenceCode(),
+				"\" has no fragment reference"),
+			null, pageElementExternalReferenceCode);
+	}
+
+	private void
+			_testPostSitePageSpecificationPageExperiencePageElementWithoutFragmentReference(
+				String expectedTitle, String instanceExternalReferenceCode,
+				String pageElementExternalReferenceCode)
+		throws Exception {
+
+		PageElement pageElement = _getFragmentInstancePageElement(
+			new BasicFragmentInstancePageElementDefinition() {
+				{
+					setFragmentInstance(
+						new FragmentInstance() {
+							{
+								setFragmentInstanceExternalReferenceCode(
+									instanceExternalReferenceCode);
+								setName(RandomTestUtil::randomString);
+							}
+						});
+					setType(() -> Type.BASIC_FRAGMENT);
+				}
+			},
+			pageElementExternalReferenceCode);
+
+		SegmentsExperience segmentsExperience =
+			_segmentsExperienceLocalService.fetchSegmentsExperience(
+				testGroup.getGroupId(), SegmentsExperienceConstants.KEY_DEFAULT,
+				_layout.getPlid());
+
+		ProblemExceptionTestUtil.assertProblemException(
+			"BAD_REQUEST", expectedTitle,
 			() ->
 				pageElementResource.
 					postSitePageSpecificationPageExperiencePageElement(

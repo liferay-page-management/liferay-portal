@@ -31,6 +31,7 @@ import com.liferay.headless.admin.site.internal.dto.v1_0.util.LocalizedValueUtil
 import com.liferay.headless.admin.site.internal.dto.v1_0.util.WidgetInstanceUtil;
 import com.liferay.info.item.InfoItemServiceRegistry;
 import com.liferay.layout.util.structure.FragmentStyledLayoutStructureItem;
+import com.liferay.petra.string.StringBundler;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
@@ -306,6 +307,8 @@ public class FragmentInstancePageElementDefinitionDTOConverter
 							Validator.isNull(
 								fragmentEntryLink.getRendererKey())) {
 
+							_logMissingFragmentReference(fragmentEntryLink);
+
 							return null;
 						}
 
@@ -409,6 +412,19 @@ public class FragmentInstancePageElementDefinitionDTOConverter
 		}
 
 		return widgetInstances.toArray(new WidgetInstance[0]);
+	}
+
+	private void _logMissingFragmentReference(
+		FragmentEntryLink fragmentEntryLink) {
+
+		if (_log.isWarnEnabled()) {
+			_log.warn(
+				StringBundler.concat(
+					"The fragment entry link with the external reference code ",
+					"\"", fragmentEntryLink.getExternalReferenceCode(),
+					"\" on layout ", fragmentEntryLink.getPlid(),
+					" has no fragment reference"));
+		}
 	}
 
 	private static final Log _log = LogFactoryUtil.getLog(
