@@ -6,6 +6,14 @@
 package com.liferay.layout.admin.web.internal.portlet.action.test;
 
 import com.liferay.arquillian.extension.junit.bridge.junit.Arquillian;
+import com.liferay.asset.kernel.model.AssetCategory;
+import com.liferay.asset.kernel.model.AssetCategoryConstants;
+import com.liferay.asset.kernel.model.AssetTag;
+import com.liferay.asset.kernel.model.AssetVocabulary;
+import com.liferay.asset.kernel.service.AssetCategoryLocalService;
+import com.liferay.asset.kernel.service.AssetTagLocalService;
+import com.liferay.asset.kernel.service.AssetVocabularyLocalService;
+import com.liferay.asset.test.util.AssetTestUtil;
 import com.liferay.depot.service.DepotEntryGroupRelLocalService;
 import com.liferay.fragment.constants.FragmentConstants;
 import com.liferay.fragment.entry.processor.constants.FragmentEntryProcessorConstants;
@@ -72,6 +80,7 @@ import com.liferay.portal.kernel.util.GetterUtil;
 import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.util.ScopeUtil;
+import com.liferay.portal.kernel.util.SetUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.WebKeys;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
@@ -79,6 +88,7 @@ import com.liferay.portal.test.rule.FeatureFlag;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
+import com.liferay.portlet.asset.util.AssetVocabularySettingsHelper;
 import com.liferay.segments.service.SegmentsExperienceLocalService;
 import com.liferay.site.navigation.constants.SiteNavigationConstants;
 import com.liferay.site.navigation.model.SiteNavigationMenu;
@@ -145,12 +155,20 @@ public class CopyLayoutMVCActionCommandTest {
 	}
 
 	@Test
+	@TestInfo("LPD-123504")
 	public void testCopyLayout() throws Exception {
 		_addFragmentEntryLinkToLayout(null);
 
 		_addModelResources(RoleTestUtil.addRole(RoleConstants.TYPE_REGULAR));
 
-		_testCopyLayout(false, Collections.emptyMap());
+		_layoutLocalService.deleteLayout(
+			_testCopyLayout(false, Collections.emptyMap()));
+
+		_testCopyLayoutWithAssetCategoriesAndAssetTags();
+
+		_layout = LayoutTestUtil.addTypePortletLayout(_group);
+
+		_testCopyLayoutWithAssetCategoriesAndAssetTags();
 	}
 
 	@Test
@@ -389,6 +407,20 @@ public class CopyLayoutMVCActionCommandTest {
 			count + 1,
 			_segmentsExperienceLocalService.getSegmentsExperiencesCount(
 				_group.getGroupId(), _layout.getPlid()));
+	}
+
+	private void _assertAssetCategoriesAndAssetTags(
+		AssetTag assetTag, Layout layout, long... expectedAssetCategoryIds) {
+
+		Assert.assertEquals(
+			SetUtil.fromArray(expectedAssetCategoryIds),
+			SetUtil.fromArray(
+				_assetCategoryLocalService.getCategoryIds(
+					Layout.class.getName(), layout.getPlid())));
+		Assert.assertArrayEquals(
+			new String[] {assetTag.getName()},
+			_assetTagLocalService.getTagNames(
+				Layout.class.getName(), layout.getPlid()));
 	}
 
 	private void _assertLayoutClassedModelUsages(
@@ -650,6 +682,92 @@ public class CopyLayoutMVCActionCommandTest {
 		return layout;
 	}
 
+	private void _testCopyLayoutWithAssetCategoriesAndAssetTags()
+		throws Exception {
+
+		AssetVocabulary assetVocabulary1 = AssetTestUtil.addVocabulary(
+			_group.getGroupId());
+
+		AssetCategory assetCategory1 = AssetTestUtil.addCategory(
+			_group.getGroupId(), assetVocabulary1.getVocabularyId());
+		AssetCategory assetCategory2 = AssetTestUtil.addCategory(
+			_group.getGroupId(), assetVocabulary1.getVocabularyId());
+
+		AssetVocabulary assetVocabulary2 = AssetTestUtil.addVocabulary(
+			_group.getGroupId());
+
+		AssetCategory assetCategory3 = AssetTestUtil.addCategory(
+			_group.getGroupId(), assetVocabulary2.getVocabularyId());
+		AssetCategory assetCategory4 = AssetTestUtil.addCategory(
+			_group.getGroupId(), assetVocabulary2.getVocabularyId());
+
+		AssetTag assetTag = AssetTestUtil.addTag(_group.getGroupId());
+
+		_layoutLocalService.updateAsset(
+			TestPropsValues.getUserId(), _layout,
+			new long[] {
+				assetCategory1.getCategoryId(), assetCategory3.getCategoryId(),
+				assetCategory4.getCategoryId()
+			},
+			new String[] {assetTag.getName()});
+
+		Layout layout = _copyLayout(
+			false, _group.getGroupId(), Collections.emptyMap());
+
+		_assertAssetCategoriesAndAssetTags(
+			assetTag, layout, assetCategory1.getCategoryId(),
+			assetCategory3.getCategoryId(), assetCategory4.getCategoryId());
+
+		_layoutLocalService.deleteLayout(layout);
+
+		// The source page does not comply with the vocabularies
+
+		AssetVocabularySettingsHelper assetVocabularySettingsHelper =
+			new AssetVocabularySettingsHelper();
+
+		assetVocabularySettingsHelper.setMultiValued(false);
+
+		assetVocabulary2.setSettings(assetVocabularySettingsHelper.toString());
+
+		_assetVocabularyLocalService.updateAssetVocabulary(assetVocabulary2);
+
+		AssetVocabulary assetVocabulary3 = AssetTestUtil.addVocabulary(
+			_group.getGroupId(), _portal.getClassNameId(Layout.class),
+			AssetCategoryConstants.ALL_CLASS_TYPE_PK, true);
+
+		AssetCategory assetCategory5 = AssetTestUtil.addCategory(
+			_group.getGroupId(), assetVocabulary3.getVocabularyId());
+
+		layout = _copyLayout(
+			false, _group.getGroupId(),
+			HashMapBuilder.put(
+				"assetCategoryIds_" + assetVocabulary1.getVocabularyId(),
+				String.valueOf(assetCategory2.getCategoryId())
+			).put(
+				"assetCategoryIds_" + assetVocabulary3.getVocabularyId(),
+				String.valueOf(assetCategory5.getCategoryId())
+			).build());
+
+		_assertAssetCategoriesAndAssetTags(
+			assetTag, layout, assetCategory2.getCategoryId(),
+			assetCategory3.getCategoryId(), assetCategory4.getCategoryId(),
+			assetCategory5.getCategoryId());
+
+		if (layout.isTypeContent()) {
+			ContentLayoutTestUtil.publishLayout(
+				layout.fetchDraftLayout(), layout);
+
+			_assertAssetCategoriesAndAssetTags(
+				assetTag, layout, assetCategory2.getCategoryId(),
+				assetCategory3.getCategoryId(), assetCategory4.getCategoryId(),
+				assetCategory5.getCategoryId());
+		}
+
+		_layoutLocalService.deleteLayout(layout);
+
+		_assetVocabularyLocalService.deleteVocabulary(assetVocabulary3);
+	}
+
 	private void _testCopyLayoutWithDesignLibraryMasterLayout()
 		throws Exception {
 
@@ -729,6 +847,15 @@ public class CopyLayoutMVCActionCommandTest {
 
 	private static final String _NAME = StringUtil.toLowerCase(
 		RandomTestUtil.randomString());
+
+	@Inject
+	private AssetCategoryLocalService _assetCategoryLocalService;
+
+	@Inject
+	private AssetTagLocalService _assetTagLocalService;
+
+	@Inject
+	private AssetVocabularyLocalService _assetVocabularyLocalService;
 
 	@Inject
 	private CompanyLocalService _companyLocalService;
