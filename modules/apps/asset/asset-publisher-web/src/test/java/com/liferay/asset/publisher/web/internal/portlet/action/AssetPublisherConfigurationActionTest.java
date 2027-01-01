@@ -12,6 +12,7 @@ import com.liferay.petra.string.StringPool;
 import com.liferay.portal.configuration.module.configuration.ConfigurationProvider;
 import com.liferay.portal.kernel.model.Company;
 import com.liferay.portal.kernel.model.Group;
+import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.GroupLocalServiceUtil;
 import com.liferay.portal.kernel.settings.LocalizedValuesMap;
@@ -149,6 +150,8 @@ public class AssetPublisherConfigurationActionTest {
 		AssetListEntry assetListEntry = _getAssetListEntry();
 
 		Group group = _getGroup(assetListEntry.getGroupId());
+
+		_setUpGroupLocalServiceUtil(group);
 
 		AssetPublisherConfigurationAction assetPublisherConfigurationAction =
 			_getAssetPublisherConfigurationAction(assetListEntry, group);
@@ -484,6 +487,7 @@ public class AssetPublisherConfigurationActionTest {
 		ThemeDisplay themeDisplay = new ThemeDisplay();
 
 		themeDisplay.setCompany(Mockito.mock(Company.class));
+		themeDisplay.setLayout(Mockito.mock(Layout.class));
 		themeDisplay.setScopeGroupId(groupId);
 
 		return themeDisplay;

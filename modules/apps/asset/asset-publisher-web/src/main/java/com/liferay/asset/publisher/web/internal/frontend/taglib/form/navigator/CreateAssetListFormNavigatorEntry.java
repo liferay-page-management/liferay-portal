@@ -6,10 +6,15 @@
 package com.liferay.asset.publisher.web.internal.frontend.taglib.form.navigator;
 
 import com.liferay.asset.publisher.constants.AssetPublisherConstants;
+import com.liferay.asset.publisher.web.internal.util.AssetPublisherUtil;
 import com.liferay.frontend.taglib.form.navigator.FormNavigatorEntry;
 import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.feature.flag.FeatureFlagManagerUtil;
 import com.liferay.portal.kernel.model.User;
+import com.liferay.portal.kernel.service.ServiceContext;
+import com.liferay.portal.kernel.service.ServiceContextThreadLocal;
+import com.liferay.portal.kernel.theme.PortletDisplay;
+import com.liferay.portal.kernel.theme.ThemeDisplay;
 
 import java.util.Locale;
 
@@ -43,6 +48,20 @@ public class CreateAssetListFormNavigatorEntry
 	@Override
 	public boolean isVisible(User user, Object object) {
 		if (!FeatureFlagManagerUtil.isEnabled("LPD-39304")) {
+			return false;
+		}
+
+		ServiceContext serviceContext =
+			ServiceContextThreadLocal.getServiceContext();
+
+		ThemeDisplay themeDisplay = serviceContext.getThemeDisplay();
+
+		PortletDisplay portletDisplay = themeDisplay.getPortletDisplay();
+
+		if (AssetPublisherUtil.isMasterLayoutInDepot(
+				themeDisplay.getLayout(),
+				portletDisplay.getPortletResource())) {
+
 			return false;
 		}
 

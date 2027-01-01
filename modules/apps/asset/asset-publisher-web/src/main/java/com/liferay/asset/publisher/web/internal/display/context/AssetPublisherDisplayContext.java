@@ -1891,6 +1891,11 @@ public class AssetPublisherDisplayContext {
 		return _showContextLink;
 	}
 
+	public boolean isShowCreateAssetListButton() {
+		return !AssetPublisherUtil.isMasterLayoutInDepot(
+			_themeDisplay.getLayout(), getPortletResource());
+	}
+
 	public boolean isShowCreateDate() {
 		if (_showCreateDate != null) {
 			return _showCreateDate;

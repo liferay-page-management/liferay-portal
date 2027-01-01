@@ -5,8 +5,10 @@
 
 package com.liferay.portal.kernel.settings;
 
+import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.portlet.PortletIdCodec;
+import com.liferay.portal.kernel.service.LayoutLocalServiceUtil;
 import com.liferay.portal.kernel.service.PortletPreferencesLocalServiceUtil;
 import com.liferay.portal.kernel.util.PortletKeys;
 import com.liferay.portal.kernel.util.PrefsPropsUtil;
@@ -42,7 +44,7 @@ public class PortletInstanceSettingsLocator implements SettingsLocator {
 	}
 
 	public long getOwnerId() {
-		if (isEmbeddedPortlet()) {
+		if (!_isMasterLayoutInDepot() && isEmbeddedPortlet()) {
 			return _layout.getGroupId();
 		}
 
@@ -50,6 +52,10 @@ public class PortletInstanceSettingsLocator implements SettingsLocator {
 	}
 
 	public long getPlid() {
+		if (_isMasterLayoutInDepot()) {
+			return _layout.getMasterLayoutPlid();
+		}
+
 		if (isEmbeddedPortlet()) {
 			return PortletKeys.PREFS_PLID_SHARED;
 		}
@@ -91,9 +97,51 @@ public class PortletInstanceSettingsLocator implements SettingsLocator {
 		return _embeddedPortlet;
 	}
 
+	private boolean _isMasterLayoutInDepot() {
+		if (_masterLayoutInDepot != null) {
+			return _masterLayoutInDepot;
+		}
+
+		_masterLayoutInDepot = false;
+
+		long masterLayoutPlid = _layout.getMasterLayoutPlid();
+
+		if (masterLayoutPlid <= 0) {
+			return _masterLayoutInDepot;
+		}
+
+		Layout masterLayout = LayoutLocalServiceUtil.fetchLayout(
+			masterLayoutPlid);
+
+		if (masterLayout == null) {
+			return _masterLayoutInDepot;
+		}
+
+		Group group = masterLayout.getGroup();
+
+		if (!group.isDepot() ||
+			masterLayout.isPortletEmbedded(
+				_portletInstanceKey, group.getGroupId())) {
+
+			return _masterLayoutInDepot;
+		}
+
+		long portletPreferencesCount =
+			PortletPreferencesLocalServiceUtil.getPortletPreferencesCount(
+				PortletKeys.PREFS_OWNER_TYPE_LAYOUT, masterLayoutPlid,
+				_portletInstanceKey);
+
+		if (portletPreferencesCount > 0) {
+			_masterLayoutInDepot = true;
+		}
+
+		return _masterLayoutInDepot;
+	}
+
 	private final String _configurationPid;
 	private Boolean _embeddedPortlet;
 	private final Layout _layout;
+	private Boolean _masterLayoutInDepot;
 	private final String _portletInstanceKey;
 
 }

@@ -71,6 +71,9 @@ import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Image;
 import com.liferay.portal.kernel.model.Layout;
+import com.liferay.portal.kernel.model.LayoutType;
+import com.liferay.portal.kernel.model.LayoutTypeAccessPolicy;
+import com.liferay.portal.kernel.model.PortletPreferencesIds;
 import com.liferay.portal.kernel.model.ResourceConstants;
 import com.liferay.portal.kernel.model.ResourcePermission;
 import com.liferay.portal.kernel.model.Role;
@@ -81,14 +84,18 @@ import com.liferay.portal.kernel.portlet.PortletPreferencesFactory;
 import com.liferay.portal.kernel.portlet.PortletPreferencesFactoryUtil;
 import com.liferay.portal.kernel.security.permission.ActionKeys;
 import com.liferay.portal.kernel.security.permission.PermissionCheckerFactoryUtil;
+import com.liferay.portal.kernel.service.CompanyLocalService;
 import com.liferay.portal.kernel.service.ImageLocalService;
 import com.liferay.portal.kernel.service.LayoutLocalService;
 import com.liferay.portal.kernel.service.LayoutLocalServiceUtil;
+import com.liferay.portal.kernel.service.PortletLocalService;
 import com.liferay.portal.kernel.service.PortletPreferencesLocalService;
 import com.liferay.portal.kernel.service.ResourcePermissionLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.ServiceContextThreadLocal;
 import com.liferay.portal.kernel.service.permission.PortletPermissionUtil;
+import com.liferay.portal.kernel.settings.PortletInstanceSettingsLocator;
+import com.liferay.portal.kernel.settings.Settings;
 import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.context.ContextUserReplace;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
@@ -109,11 +116,13 @@ import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.util.LoggingTimer;
 import com.liferay.portal.kernel.util.Portal;
 import com.liferay.portal.kernel.util.PortalUtil;
+import com.liferay.portal.kernel.util.PortletKeys;
 import com.liferay.portal.kernel.util.ScopeUtil;
 import com.liferay.portal.kernel.util.SetUtil;
 import com.liferay.portal.kernel.util.StringUtil;
 import com.liferay.portal.kernel.util.UnicodeProperties;
 import com.liferay.portal.kernel.util.UnicodePropertiesBuilder;
+import com.liferay.portal.kernel.util.WebKeys;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
 import com.liferay.portal.test.rule.FeatureFlag;
 import com.liferay.portal.test.rule.Inject;
@@ -152,6 +161,8 @@ import org.junit.ClassRule;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+
+import org.springframework.mock.web.MockHttpServletRequest;
 
 /**
  * @author Pavel Savinov
@@ -899,6 +910,32 @@ public class LayoutLocalServiceCopyLayoutContentTest {
 		}
 	}
 
+	@FeatureFlag("LPD-57283")
+	@Test
+	@TestInfo("LPD-123000")
+	public void testCopyLayoutContentWithDesignLibraryMasterLayout()
+		throws Exception {
+
+		FeatureFlagTestUtil.invokeFeatureFlagListeners(
+			_group.getCompanyId(), true, "LPD-57283");
+
+		Group designLibraryGroup = DesignLibraryTestUtil.addDesignLibraryGroup(
+			_group.getGroupId(), true);
+
+		LayoutPageTemplateEntry masterLayoutPageTemplateEntry =
+			LayoutPageTemplateTestUtil.addLayoutPageTemplateEntry(
+				designLibraryGroup.getGroupId(),
+				LayoutPageTemplateEntryTypeConstants.MASTER_LAYOUT,
+				WorkflowConstants.STATUS_APPROVED);
+
+		_testCopyLayoutContentWithDesignLibraryMasterLayout(
+			designLibraryGroup, masterLayoutPageTemplateEntry);
+		_testCopyLayoutContentWithDesignLibraryMasterLayoutAndEmbeddedPortlet(
+			designLibraryGroup, masterLayoutPageTemplateEntry);
+		_testCopyLayoutContentWithDesignLibraryMasterLayoutAndLayoutPageTemplateEntry(
+			designLibraryGroup, masterLayoutPageTemplateEntry);
+	}
+
 	@Test
 	public void testCopyLayoutContentWithPublication() throws Exception {
 		CTCollection ctCollection = null;
@@ -1105,28 +1142,22 @@ public class LayoutLocalServiceCopyLayoutContentTest {
 		Group designLibraryGroup = DesignLibraryTestUtil.addDesignLibraryGroup(
 			_group.getGroupId(), true);
 
-		Layout layout = LayoutTestUtil.addTypeContentLayout(_group);
-
-		Layout draftLayout = layout.fetchDraftLayout();
-
 		LayoutPageTemplateEntry masterLayoutPageTemplateEntry =
 			LayoutPageTemplateTestUtil.addLayoutPageTemplateEntry(
 				designLibraryGroup.getGroupId(),
 				LayoutPageTemplateEntryTypeConstants.MASTER_LAYOUT,
 				WorkflowConstants.STATUS_APPROVED);
 
-		draftLayout = _layoutLocalService.updateMasterLayoutPageTemplateEntry(
-			draftLayout.getGroupId(), draftLayout.isPrivateLayout(),
-			draftLayout.getLayoutId(),
-			masterLayoutPageTemplateEntry.getExternalReferenceCode(),
-			designLibraryGroup.getExternalReferenceCode());
-
-		layout = _layoutLocalService.copyLayoutContent(draftLayout, layout);
+		Layout layout = _copyLayoutContentWithMasterLayout(
+			designLibraryGroup, LayoutTestUtil.addTypeContentLayout(_group),
+			masterLayoutPageTemplateEntry);
 
 		LayoutTestUtil.assertMasterLayout(
 			layout, masterLayoutPageTemplateEntry.getExternalReferenceCode(),
 			designLibraryGroup.getExternalReferenceCode(),
 			masterLayoutPageTemplateEntry.getPlid());
+
+		Layout draftLayout = layout.fetchDraftLayout();
 
 		layout = _layoutLocalService.copyLayoutContent(draftLayout, layout);
 
@@ -1728,6 +1759,24 @@ public class LayoutLocalServiceCopyLayoutContentTest {
 		return _layoutLocalService.getLayout(layout.getPlid());
 	}
 
+	private void _addEmbeddedPortlet(
+			Layout layout, String name, String portletId, String value)
+		throws Exception {
+
+		_portletPreferencesFactory.getLayoutPortletSetup(
+			layout, portletId, null);
+
+		PortletPreferences portletPreferences =
+			_portletPreferencesFactory.getLayoutPortletSetup(
+				layout.getCompanyId(), layout.getGroupId(),
+				PortletKeys.PREFS_OWNER_TYPE_LAYOUT,
+				PortletKeys.PREFS_PLID_SHARED, portletId, null);
+
+		portletPreferences.setValue(name, value);
+
+		portletPreferences.store();
+	}
+
 	private FragmentEntry _addFragmentEntry(Group group) throws Exception {
 		ServiceContext serviceContext =
 			ServiceContextTestUtil.getServiceContext(
@@ -2045,6 +2094,18 @@ public class LayoutLocalServiceCopyLayoutContentTest {
 			_getLayoutContent(_layoutLocalService.getLayout(plid), locale));
 	}
 
+	private void _assertPortletInstanceSettings(
+			String expectedValue, Layout layout, String name, String portletId)
+		throws Exception {
+
+		PortletInstanceSettingsLocator portletInstanceSettingsLocator =
+			new PortletInstanceSettingsLocator(layout, portletId);
+
+		Settings settings = portletInstanceSettingsLocator.getSettings();
+
+		Assert.assertEquals(expectedValue, settings.getValue(name, null));
+	}
+
 	private void _assertPortletPreferences(long count, String portletId) {
 		List<com.liferay.portal.kernel.model.PortletPreferences>
 			portletPreferences =
@@ -2118,6 +2179,48 @@ public class LayoutLocalServiceCopyLayoutContentTest {
 				targetSegmentsExperience.getPriority(),
 				sourceSegmentsExperience.getPriority());
 		}
+	}
+
+	private void _assertStrictLayoutPortletSetup(
+		String expectedValue, Layout layout, String name, String portletId) {
+
+		PortletPreferences portletPreferences =
+			_portletPreferencesFactory.getStrictLayoutPortletSetup(
+				layout, portletId);
+
+		Assert.assertEquals(
+			expectedValue, portletPreferences.getValue(name, null));
+	}
+
+	private void _assertThemeDisplayStrictLayoutPortletSetup(
+			String expectedValue, Layout layout, String name, String portletId)
+		throws Exception {
+
+		ThemeDisplay themeDisplay = ContentLayoutTestUtil.getThemeDisplay(
+			_companyLocalService.getCompany(layout.getCompanyId()), _group,
+			layout);
+
+		PortletPreferences portletPreferences =
+			themeDisplay.getStrictLayoutPortletSetup(layout, portletId);
+
+		Assert.assertEquals(
+			expectedValue, portletPreferences.getValue(name, null));
+	}
+
+	private Layout _copyLayoutContentWithMasterLayout(
+			Group designLibraryGroup, Layout layout,
+			LayoutPageTemplateEntry masterLayoutPageTemplateEntry)
+		throws Exception {
+
+		Layout draftLayout = layout.fetchDraftLayout();
+
+		draftLayout = _layoutLocalService.updateMasterLayoutPageTemplateEntry(
+			draftLayout.getGroupId(), draftLayout.isPrivateLayout(),
+			draftLayout.getLayoutId(),
+			masterLayoutPageTemplateEntry.getExternalReferenceCode(),
+			designLibraryGroup.getExternalReferenceCode());
+
+		return _layoutLocalService.copyLayoutContent(draftLayout, layout);
 	}
 
 	private String _getAddedPortletId(JSONObject processAddPortletJSONObject) {
@@ -2540,6 +2643,187 @@ public class LayoutLocalServiceCopyLayoutContentTest {
 				expectedOriginalFragmentEntryLinkERCs));
 	}
 
+	private void _testCopyLayoutContentWithDesignLibraryMasterLayout(
+			Group designLibraryGroup,
+			LayoutPageTemplateEntry masterLayoutPageTemplateEntry)
+		throws Exception {
+
+		Layout masterLayout = _layoutLocalService.getLayout(
+			masterLayoutPageTemplateEntry.getPlid());
+
+		Layout masterDraftLayout = masterLayout.fetchDraftLayout();
+
+		String portletId = _getAddedPortletId(
+			ContentLayoutTestUtil.addPortletToLayout(
+				masterDraftLayout, LayoutPortletKeys.LAYOUT_TEST_PORTLET));
+
+		ContentLayoutTestUtil.publishLayout(masterDraftLayout, masterLayout);
+
+		Layout layout = _copyLayoutContentWithMasterLayout(
+			designLibraryGroup, LayoutTestUtil.addTypeContentLayout(_group),
+			masterLayoutPageTemplateEntry);
+
+		ContentLayoutTestUtil.getRenderLayoutHTML(
+			layout, _layoutServiceContextHelper, _layoutStructureProvider,
+			_segmentsExperienceLocalService.fetchDefaultSegmentsExperienceId(
+				layout.getPlid()));
+
+		layout = _layoutLocalService.getLayout(layout.getPlid());
+
+		MockHttpServletRequest mockHttpServletRequest =
+			ContentLayoutTestUtil.getMockHttpServletRequest(
+				_companyLocalService.getCompany(layout.getCompanyId()), _group,
+				layout);
+
+		mockHttpServletRequest.removeAttribute(WebKeys.RENDER_PORTLET_RESOURCE);
+
+		LayoutType layoutType = layout.getLayoutType();
+
+		LayoutTypeAccessPolicy layoutTypeAccessPolicy =
+			layoutType.getLayoutTypeAccessPolicy();
+
+		layoutTypeAccessPolicy.checkAccessAllowedToPortlet(
+			mockHttpServletRequest, layout,
+			_portletLocalService.getPortletById(
+				layout.getCompanyId(), portletId));
+
+		String name = RandomTestUtil.randomString();
+		String value1 = RandomTestUtil.randomString();
+
+		_addPortletPreferenceValue(name, masterDraftLayout, portletId, value1);
+
+		ContentLayoutTestUtil.publishLayout(masterDraftLayout, masterLayout);
+
+		_assertPortletInstanceSettings(value1, layout, name, portletId);
+		_assertPortletPreferences(value1, name, portletId, masterLayout);
+		_assertStrictLayoutPortletSetup(value1, layout, name, portletId);
+		_assertThemeDisplayStrictLayoutPortletSetup(
+			value1, layout, name, portletId);
+
+		_addEmbeddedPortlet(
+			layout, name, portletId, RandomTestUtil.randomString());
+
+		String value2 = RandomTestUtil.randomString();
+
+		_addPortletPreferenceValue(name, masterDraftLayout, portletId, value2);
+
+		ContentLayoutTestUtil.publishLayout(masterDraftLayout, masterLayout);
+
+		PortletPreferencesIds portletPreferencesIds =
+			_portletPreferencesFactory.getPortletPreferencesIds(
+				layout.getGroupId(), TestPropsValues.getUserId(), layout,
+				portletId, false);
+
+		Assert.assertEquals(
+			PortletKeys.PREFS_OWNER_ID_DEFAULT,
+			portletPreferencesIds.getOwnerId());
+		Assert.assertEquals(
+			masterLayout.getPlid(), portletPreferencesIds.getPlid());
+
+		_assertPortletInstanceSettings(value2, layout, name, portletId);
+		_assertStrictLayoutPortletSetup(value2, layout, name, portletId);
+		_assertThemeDisplayStrictLayoutPortletSetup(
+			value2, layout, name, portletId);
+	}
+
+	private void
+			_testCopyLayoutContentWithDesignLibraryMasterLayoutAndEmbeddedPortlet(
+				Group designLibraryGroup,
+				LayoutPageTemplateEntry masterLayoutPageTemplateEntry)
+		throws Exception {
+
+		String name = RandomTestUtil.randomString();
+		String portletId = PortletIdCodec.encode(
+			LayoutPortletKeys.LAYOUT_TEST_PORTLET,
+			PortletIdCodec.generateInstanceId());
+
+		_addEmbeddedPortlet(
+			_layoutLocalService.getLayout(
+				masterLayoutPageTemplateEntry.getPlid()),
+			name, portletId, RandomTestUtil.randomString());
+
+		Layout layout = _copyLayoutContentWithMasterLayout(
+			designLibraryGroup, LayoutTestUtil.addTypeContentLayout(_group),
+			masterLayoutPageTemplateEntry);
+		String value = RandomTestUtil.randomString();
+
+		_addEmbeddedPortlet(layout, name, portletId, value);
+
+		PortletPreferencesIds portletPreferencesIds =
+			_portletPreferencesFactory.getPortletPreferencesIds(
+				layout.getGroupId(), TestPropsValues.getUserId(), layout,
+				portletId, false);
+
+		Assert.assertEquals(
+			layout.getGroupId(), portletPreferencesIds.getOwnerId());
+		Assert.assertEquals(
+			PortletKeys.PREFS_PLID_SHARED, portletPreferencesIds.getPlid());
+
+		_assertPortletInstanceSettings(value, layout, name, portletId);
+		_assertThemeDisplayStrictLayoutPortletSetup(
+			value, layout, name, portletId);
+	}
+
+	private void
+			_testCopyLayoutContentWithDesignLibraryMasterLayoutAndLayoutPageTemplateEntry(
+				Group designLibraryGroup,
+				LayoutPageTemplateEntry masterLayoutPageTemplateEntry)
+		throws Exception {
+
+		Layout masterLayout = _layoutLocalService.getLayout(
+			masterLayoutPageTemplateEntry.getPlid());
+
+		Layout masterDraftLayout = masterLayout.fetchDraftLayout();
+
+		String portletId = _getAddedPortletId(
+			ContentLayoutTestUtil.addPortletToLayout(
+				masterDraftLayout, LayoutPortletKeys.LAYOUT_TEST_PORTLET));
+
+		ContentLayoutTestUtil.publishLayout(masterDraftLayout, masterLayout);
+
+		LayoutPageTemplateEntry layoutPageTemplateEntry =
+			LayoutPageTemplateTestUtil.addLayoutPageTemplateEntry(
+				designLibraryGroup.getGroupId(),
+				LayoutPageTemplateEntryTypeConstants.BASIC,
+				WorkflowConstants.STATUS_APPROVED);
+
+		Layout layoutPageTemplateEntryLayout =
+			_copyLayoutContentWithMasterLayout(
+				designLibraryGroup,
+				_layoutLocalService.getLayout(
+					layoutPageTemplateEntry.getPlid()),
+				masterLayoutPageTemplateEntry);
+
+		Layout layout = _copyLayoutContentWithMasterLayout(
+			designLibraryGroup, LayoutTestUtil.addTypeContentLayout(_group),
+			masterLayoutPageTemplateEntry);
+
+		ContentLayoutTestUtil.getRenderLayoutHTML(
+			layoutPageTemplateEntryLayout, _layoutServiceContextHelper,
+			_layoutStructureProvider,
+			_segmentsExperienceLocalService.fetchDefaultSegmentsExperienceId(
+				layoutPageTemplateEntryLayout.getPlid()));
+		ContentLayoutTestUtil.getRenderLayoutHTML(
+			layout, _layoutServiceContextHelper, _layoutStructureProvider,
+			_segmentsExperienceLocalService.fetchDefaultSegmentsExperienceId(
+				layout.getPlid()));
+
+		String name = RandomTestUtil.randomString();
+		String value = RandomTestUtil.randomString();
+
+		_addPortletPreferenceValue(name, masterDraftLayout, portletId, value);
+
+		ContentLayoutTestUtil.publishLayout(masterDraftLayout, masterLayout);
+
+		_assertPortletInstanceSettings(value, layout, name, portletId);
+		_assertStrictLayoutPortletSetup(value, layout, name, portletId);
+		_assertThemeDisplayStrictLayoutPortletSetup(
+			value, layout, name, portletId);
+
+		_assertPortletInstanceSettings(
+			value, layoutPageTemplateEntryLayout, name, portletId);
+	}
+
 	private static final int _NUMBER_FRAGMENT_ENTRY_LINKS = 10;
 
 	private static final int _NUMBER_PAGES = 10;
@@ -2549,6 +2833,9 @@ public class LayoutLocalServiceCopyLayoutContentTest {
 
 	@Inject
 	private AssetTagLocalService _assetTagLocalService;
+
+	@Inject
+	private CompanyLocalService _companyLocalService;
 
 	@Inject
 	private CTCollectionLocalService _ctCollectionLocalService;
@@ -2637,6 +2924,9 @@ public class LayoutLocalServiceCopyLayoutContentTest {
 		filter = "jakarta.portlet.name=" + LayoutPortletKeys.LAYOUT_TEST_PORTLET
 	)
 	private final Portlet _portlet = null;
+
+	@Inject
+	private PortletLocalService _portletLocalService;
 
 	@Inject
 	private PortletPreferencesFactory _portletPreferencesFactory;

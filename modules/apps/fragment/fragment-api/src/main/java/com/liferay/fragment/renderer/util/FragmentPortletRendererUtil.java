@@ -13,10 +13,16 @@ import com.liferay.petra.string.StringPool;
 import com.liferay.portal.kernel.exception.PortalException;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
+import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Layout;
+import com.liferay.portal.kernel.portlet.PortletIdCodec;
+import com.liferay.portal.kernel.portlet.PortletPreferencesFactoryUtil;
 import com.liferay.portal.kernel.portlet.constants.PortletPreferencesFactoryConstants;
 import com.liferay.portal.kernel.servlet.PipingServletResponse;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
+import com.liferay.portal.kernel.util.Constants;
+import com.liferay.portal.kernel.util.ParamUtil;
+import com.liferay.portal.kernel.util.Validator;
 import com.liferay.portal.kernel.util.WebKeys;
 import com.liferay.taglib.portletext.RuntimeTag;
 
@@ -38,13 +44,22 @@ public class FragmentPortletRendererUtil {
 		UnsyncStringWriter unsyncStringWriter = new UnsyncStringWriter();
 
 		try {
+			boolean persistSettings = _isInheritedFromMaster(
+				fragmentEntryLink, httpServletRequest);
+
+			if (persistSettings && _isDepotLayout(httpServletRequest)) {
+				_addLayoutPortletPreferences(
+					defaultPreferences, httpServletRequest, instanceId,
+					portletName);
+
+				persistSettings = false;
+			}
+
 			RuntimeTag.doTag(
 				portletName, instanceId, StringPool.BLANK,
 				PortletPreferencesFactoryConstants.
 					SETTINGS_SCOPE_PORTLET_INSTANCE,
-				defaultPreferences,
-				_isInheritedFromMaster(fragmentEntryLink, httpServletRequest),
-				null, httpServletRequest,
+				defaultPreferences, persistSettings, null, httpServletRequest,
 				new PipingServletResponse(
 					httpServletResponse, unsyncStringWriter));
 		}
@@ -53,6 +68,45 @@ public class FragmentPortletRendererUtil {
 		}
 
 		return unsyncStringWriter.toString();
+	}
+
+	private static void _addLayoutPortletPreferences(
+		String defaultPreferences, HttpServletRequest httpServletRequest,
+		String instanceId, String portletName) {
+
+		String layoutMode = ParamUtil.getString(
+			httpServletRequest, "p_l_mode", Constants.VIEW);
+
+		if (layoutMode.equals(Constants.PREVIEW)) {
+			return;
+		}
+
+		String portletId = portletName;
+
+		if (Validator.isNotNull(instanceId) && !instanceId.equals("0")) {
+			portletId = PortletIdCodec.encode(portletName, instanceId);
+		}
+
+		ThemeDisplay themeDisplay =
+			(ThemeDisplay)httpServletRequest.getAttribute(
+				WebKeys.THEME_DISPLAY);
+
+		PortletPreferencesFactoryUtil.getLayoutPortletSetup(
+			themeDisplay.getLayout(), portletId, defaultPreferences);
+	}
+
+	private static boolean _isDepotLayout(
+		HttpServletRequest httpServletRequest) {
+
+		ThemeDisplay themeDisplay =
+			(ThemeDisplay)httpServletRequest.getAttribute(
+				WebKeys.THEME_DISPLAY);
+
+		Layout layout = themeDisplay.getLayout();
+
+		Group group = layout.getGroup();
+
+		return group.isDepot();
 	}
 
 	private static boolean _isInheritedFromMaster(

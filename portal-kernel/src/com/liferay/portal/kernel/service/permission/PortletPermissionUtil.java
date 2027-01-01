@@ -26,7 +26,9 @@ import com.liferay.portal.kernel.security.permission.ResourceActionsUtil;
 import com.liferay.portal.kernel.service.GroupLocalServiceUtil;
 import com.liferay.portal.kernel.service.LayoutLocalServiceUtil;
 import com.liferay.portal.kernel.service.PortletLocalServiceUtil;
+import com.liferay.portal.kernel.service.PortletPreferencesLocalServiceUtil;
 import com.liferay.portal.kernel.util.PortletCategoryKeys;
+import com.liferay.portal.kernel.util.PortletKeys;
 import com.liferay.portal.kernel.util.StringUtil;
 
 import jakarta.portlet.PortletMode;
@@ -545,6 +547,16 @@ public class PortletPermissionUtil {
 			return false;
 		}
 
+		if ((actionId.equals(ActionKeys.CONFIGURATION) ||
+			 ((actionId.equals(ActionKeys.GUEST_PREFERENCES) ||
+			   actionId.equals(ActionKeys.PREFERENCES)) &&
+			  portlet.isPreferencesOwnedByGroup() &&
+			  portlet.isPreferencesUniquePerLayout())) &&
+			!_hasMasterLayoutPermission(permissionChecker, layout, portletId)) {
+
+			return false;
+		}
+
 		String rootPortletId = PortletIdCodec.decodePortletName(portletId);
 
 		if (checkStagingPermission) {
@@ -643,6 +655,43 @@ public class PortletPermissionUtil {
 		}
 
 		return false;
+	}
+
+	private static boolean _hasMasterLayoutPermission(
+			PermissionChecker permissionChecker, Layout layout,
+			String portletId)
+		throws PortalException {
+
+		if (layout.getMasterLayoutPlid() <= 0) {
+			return true;
+		}
+
+		Layout masterLayout = LayoutLocalServiceUtil.fetchLayout(
+			layout.getMasterLayoutPlid());
+
+		if (masterLayout == null) {
+			return true;
+		}
+
+		Group group = masterLayout.getGroup();
+
+		if (!group.isDepot() ||
+			masterLayout.isPortletEmbedded(portletId, group.getGroupId())) {
+
+			return true;
+		}
+
+		long portletPreferencesCount =
+			PortletPreferencesLocalServiceUtil.getPortletPreferencesCount(
+				PortletKeys.PREFS_OWNER_TYPE_LAYOUT, masterLayout.getPlid(),
+				portletId);
+
+		if (portletPreferencesCount == 0) {
+			return true;
+		}
+
+		return LayoutPermissionUtil.contains(
+			permissionChecker, masterLayout, ActionKeys.UPDATE);
 	}
 
 	private static final boolean _CHECK_STAGING_PERMISSION_DEFAULT = true;

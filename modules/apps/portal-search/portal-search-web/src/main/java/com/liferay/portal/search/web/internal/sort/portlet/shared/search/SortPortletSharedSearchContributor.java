@@ -13,7 +13,6 @@ import com.liferay.portal.kernel.json.JSONArray;
 import com.liferay.portal.kernel.json.JSONObject;
 import com.liferay.portal.kernel.log.Log;
 import com.liferay.portal.kernel.log.LogFactoryUtil;
-import com.liferay.portal.kernel.portlet.PortletPreferencesFactoryUtil;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.ArrayUtil;
 import com.liferay.portal.kernel.util.ListUtil;
@@ -33,8 +32,6 @@ import com.liferay.portal.search.web.internal.sort.portlet.SortPortletPreference
 import com.liferay.portal.search.web.internal.sort.portlet.SortPortletPreferencesImpl;
 import com.liferay.portal.search.web.portlet.shared.search.PortletSharedSearchContributor;
 import com.liferay.portal.search.web.portlet.shared.search.PortletSharedSearchSettings;
-
-import jakarta.portlet.PortletPreferences;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -172,8 +169,7 @@ public class SortPortletSharedSearchContributor
 		List<Sort> sorts = new ArrayList<>();
 
 		List<String> fieldValues = _getFieldValues(
-			sortPortletPreferences.getParameterName(),
-			portletSharedSearchSettings);
+			portletSharedSearchSettings, sortPortletPreferences);
 
 		ThemeDisplay themeDisplay =
 			portletSharedSearchSettings.getThemeDisplay();
@@ -197,44 +193,25 @@ public class SortPortletSharedSearchContributor
 	}
 
 	private List<String> _getFieldValues(
-		String parameterName,
-		PortletSharedSearchSettings portletSharedSearchSettings) {
+		PortletSharedSearchSettings portletSharedSearchSettings,
+		SortPortletPreferences sortPortletPreferences) {
 
 		String[] fieldValues = portletSharedSearchSettings.getParameterValues(
-			parameterName);
+			sortPortletPreferences.getParameterName());
 
 		if (ArrayUtil.isNotEmpty(fieldValues)) {
 			return Arrays.asList(fieldValues);
 		}
 
-		String portletId = portletSharedSearchSettings.getPortletId();
-		ThemeDisplay themeDisplay =
-			portletSharedSearchSettings.getThemeDisplay();
+		JSONArray fieldsJSONArray = sortPortletPreferences.getFieldsJSONArray();
 
-		try {
-			PortletPreferences portletPreferences =
-				PortletPreferencesFactoryUtil.getExistingPortletSetup(
-					themeDisplay.getLayout(), portletId);
-
-			SortPortletPreferences sortPortletPreferences =
-				new SortPortletPreferencesImpl(portletPreferences);
-
-			JSONArray fieldsJSONArray =
-				sortPortletPreferences.getFieldsJSONArray();
-
-			if (fieldsJSONArray.length() == 0) {
-				return Collections.emptyList();
-			}
-
-			JSONObject jsonObject = fieldsJSONArray.getJSONObject(0);
-
-			String fieldValue = jsonObject.getString("field");
-
-			return ListUtil.fromArray(fieldValue);
+		if (fieldsJSONArray.length() == 0) {
+			return Collections.emptyList();
 		}
-		catch (PortalException portalException) {
-			throw new RuntimeException(portalException);
-		}
+
+		JSONObject jsonObject = fieldsJSONArray.getJSONObject(0);
+
+		return ListUtil.fromArray(jsonObject.getString("field"));
 	}
 
 	private static final Log _log = LogFactoryUtil.getLog(

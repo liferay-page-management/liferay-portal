@@ -14,6 +14,7 @@ import com.liferay.layout.page.template.constants.LayoutPageTemplateEntryTypeCon
 import com.liferay.layout.page.template.model.LayoutPageTemplateEntry;
 import com.liferay.layout.page.template.test.util.LayoutPageTemplateTestUtil;
 import com.liferay.layout.test.util.ContentLayoutTestUtil;
+import com.liferay.layout.test.util.DesignLibraryTestUtil;
 import com.liferay.layout.test.util.LayoutTestUtil;
 import com.liferay.petra.string.StringBundler;
 import com.liferay.petra.string.StringPool;
@@ -28,12 +29,14 @@ import com.liferay.portal.kernel.service.LayoutLocalService;
 import com.liferay.portal.kernel.service.PortletPreferencesLocalService;
 import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
+import com.liferay.portal.kernel.test.util.FeatureFlagTestUtil;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.util.PortletKeys;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
 import com.liferay.portal.test.log.LogCapture;
 import com.liferay.portal.test.log.LogEntry;
 import com.liferay.portal.test.log.LoggerTestUtil;
+import com.liferay.portal.test.rule.FeatureFlag;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.portal.test.rule.PermissionCheckerMethodTestRule;
@@ -119,6 +122,50 @@ public class FragmentPortletRendererUtilTest {
 			layout, true);
 	}
 
+	@FeatureFlag("LPD-57283")
+	@Test
+	@TestInfo("LPD-123000")
+	public void testRenderPortletWithDesignLibraryMasterLayout()
+		throws Exception {
+
+		FeatureFlagTestUtil.invokeFeatureFlagListeners(
+			_group.getCompanyId(), true, "LPD-57283");
+
+		Group designLibraryGroup = DesignLibraryTestUtil.addDesignLibraryGroup(
+			_group.getGroupId(), true);
+
+		LayoutPageTemplateEntry layoutPageTemplateEntry =
+			LayoutPageTemplateTestUtil.addLayoutPageTemplateEntry(
+				designLibraryGroup.getGroupId(),
+				LayoutPageTemplateEntryTypeConstants.BASIC,
+				WorkflowConstants.STATUS_APPROVED);
+		LayoutPageTemplateEntry masterLayoutPageTemplateEntry =
+			LayoutPageTemplateTestUtil.addLayoutPageTemplateEntry(
+				designLibraryGroup.getGroupId(),
+				LayoutPageTemplateEntryTypeConstants.MASTER_LAYOUT,
+				WorkflowConstants.STATUS_APPROVED);
+
+		Layout layout = LayoutTestUtil.updateMasterLayoutPageTemplateEntryERC(
+			_layoutLocalService.getLayout(layoutPageTemplateEntry.getPlid()),
+			masterLayoutPageTemplateEntry.getExternalReferenceCode(), null);
+		FragmentEntryLink fragmentEntryLink = _addPortletFragmentEntryLink(
+			_layoutLocalService.getLayout(
+				masterLayoutPageTemplateEntry.getPlid()));
+
+		_testRenderPortlet(fragmentEntryLink, layout, false);
+
+		JSONObject editableValuesJSONObject =
+			fragmentEntryLink.getEditableValuesJSONObject();
+
+		Assert.assertNotNull(
+			_portletPreferencesLocalService.fetchPortletPreferences(
+				PortletKeys.PREFS_OWNER_ID_DEFAULT,
+				PortletKeys.PREFS_OWNER_TYPE_LAYOUT, layout.getPlid(),
+				PortletIdCodec.encode(
+					editableValuesJSONObject.getString("portletId"),
+					editableValuesJSONObject.getString("instanceId"))));
+	}
+
 	private FragmentEntryLink _addPortletFragmentEntryLink(Layout layout)
 		throws Exception {
 
@@ -142,8 +189,8 @@ public class FragmentPortletRendererUtilTest {
 
 		MockHttpServletRequest mockHttpServletRequest =
 			ContentLayoutTestUtil.getMockHttpServletRequest(
-				_companyLocalService.getCompany(_group.getCompanyId()), _group,
-				layout);
+				_companyLocalService.getCompany(layout.getCompanyId()),
+				layout.getGroup(), layout);
 
 		mockHttpServletRequest.setAttribute(
 			"ORIGINAL_HTTP_SERVLET_REQUEST", mockHttpServletRequest);
@@ -175,7 +222,7 @@ public class FragmentPortletRendererUtilTest {
 
 		PortletPreferences portletPreferences =
 			_portletPreferencesLocalService.fetchPortletPreferences(
-				_group.getGroupId(), PortletKeys.PREFS_OWNER_TYPE_LAYOUT,
+				layout.getGroupId(), PortletKeys.PREFS_OWNER_TYPE_LAYOUT,
 				PortletKeys.PREFS_PLID_SHARED,
 				PortletIdCodec.encode(
 					editableValuesJSONObject.getString("portletId"),
