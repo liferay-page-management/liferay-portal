@@ -28,6 +28,7 @@ import com.liferay.portal.kernel.portlet.LiferayPortletRequest;
 import com.liferay.portal.kernel.portlet.LiferayPortletResponse;
 import com.liferay.portal.kernel.portlet.bridges.mvc.MVCActionCommand;
 import com.liferay.portal.kernel.service.LayoutService;
+import com.liferay.portal.kernel.service.permission.LayoutPermissionUtil;
 import com.liferay.portal.kernel.theme.ThemeDisplay;
 import com.liferay.portal.kernel.util.ParamUtil;
 import com.liferay.portal.kernel.util.Portal;
@@ -70,6 +71,14 @@ public class MoveLayoutMVCActionCommand extends BaseAddLayoutMVCActionCommand {
 		Iterator<JSONObject> iterator = plidsJSONArray.iterator();
 
 		try {
+			for (int i = 0; i < plidsJSONArray.length(); i++) {
+				JSONObject jsonObject = plidsJSONArray.getJSONObject(i);
+
+				LayoutPermissionUtil.checkLayoutUpdatePermission(
+					themeDisplay.getPermissionChecker(),
+					jsonObject.getLong("plid"));
+			}
+
 			while (iterator.hasNext()) {
 				JSONObject jsonObject = iterator.next();
 
