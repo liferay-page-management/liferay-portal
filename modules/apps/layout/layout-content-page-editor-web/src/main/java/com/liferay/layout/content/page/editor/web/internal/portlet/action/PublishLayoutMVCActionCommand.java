@@ -232,12 +232,16 @@ public class PublishLayoutMVCActionCommand
 			layout.setPortletLayoutPageTemplateEntryERC(null);
 			layout.setPortletLayoutPageTemplateEntryScopeERC(null);
 
+			Date date = serviceContext.getModifiedDate(new Date());
+
+			layout.setPublishDate(date);
+
 			User user = _userLocalService.getUser(userId);
 
 			layout.setStatus(WorkflowConstants.STATUS_APPROVED);
 			layout.setStatusByUserId(user.getUserId());
 			layout.setStatusByUserName(user.getFullName());
-			layout.setStatusDate(serviceContext.getModifiedDate(new Date()));
+			layout.setStatusDate(date);
 
 			layout = _layoutLocalService.updateLayout(layout);
 

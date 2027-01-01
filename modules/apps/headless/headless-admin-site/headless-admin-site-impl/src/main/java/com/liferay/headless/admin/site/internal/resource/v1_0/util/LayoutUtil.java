@@ -506,11 +506,19 @@ public class LayoutUtil {
 			draftLayoutStatus = WorkflowConstants.STATUS_DRAFT;
 		}
 
+		boolean publish = false;
 		int status = layout.getStatus();
 
 		if (Objects.equals(
 				publishedContentPageSpecification.getStatus(),
 				PageSpecification.Status.APPROVED)) {
+
+			if (!isPublished(layout) ||
+				(!draftLayout.isApproved() &&
+				 (draftLayoutStatus == WorkflowConstants.STATUS_APPROVED))) {
+
+				publish = true;
+			}
 
 			serviceContext.setAttribute("published", Boolean.TRUE.toString());
 
@@ -523,10 +531,32 @@ public class LayoutUtil {
 			robotsMap, draftLayout.getFriendlyURLMap(),
 			draftContentPageSpecification, draftLayoutStatus, serviceContext);
 
-		return updateLayout(
+		layout = updateLayout(
 			cetManager, fragmentEntryProcessorRegistry, infoItemServiceRegistry,
 			layout, nameMap, titleMap, descriptionMap, keywordsMap, robotsMap,
 			friendlyURLMap, publishedContentPageSpecification, status,
+			serviceContext);
+
+		if (!publish) {
+			return layout;
+		}
+
+		if (!isPublished(layout)) {
+			draftLayout = layout.fetchDraftLayout();
+
+			UnicodeProperties draftTypeSettingsUnicodeProperties =
+				draftLayout.getTypeSettingsProperties();
+
+			draftTypeSettingsUnicodeProperties.setProperty(
+				LayoutTypeSettingsConstants.KEY_PUBLISHED,
+				Boolean.TRUE.toString());
+
+			LayoutLocalServiceUtil.updateTypeSettings(
+				draftLayout, draftTypeSettingsUnicodeProperties.toString());
+		}
+
+		return LayoutLocalServiceUtil.updateStatus(
+			serviceContext.getUserId(), layout.getPlid(), status,
 			serviceContext);
 	}
 

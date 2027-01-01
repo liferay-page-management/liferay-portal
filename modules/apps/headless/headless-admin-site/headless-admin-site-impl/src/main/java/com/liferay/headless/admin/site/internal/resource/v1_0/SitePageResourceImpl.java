@@ -84,6 +84,7 @@ import com.liferay.portal.kernel.util.HashMapBuilder;
 import com.liferay.portal.kernel.util.ListUtil;
 import com.liferay.portal.kernel.util.MapUtil;
 import com.liferay.portal.kernel.util.StringUtil;
+import com.liferay.portal.kernel.util.Time;
 import com.liferay.portal.kernel.util.UnicodeProperties;
 import com.liferay.portal.kernel.util.UnicodePropertiesBuilder;
 import com.liferay.portal.kernel.util.Validator;
@@ -105,6 +106,7 @@ import java.io.Serializable;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -595,6 +597,9 @@ public class SitePageResourceImpl
 
 	@Override
 	protected void preparePatch(SitePage sitePage, SitePage existingSitePage) {
+		existingSitePage.setDateModified(sitePage::getDateModified);
+		existingSitePage.setDatePublished(sitePage::getDatePublished);
+
 		if (sitePage.getPageSettings() != null) {
 			existingSitePage.setPageSettings(sitePage::getPageSettings);
 		}
@@ -746,7 +751,7 @@ public class SitePageResourceImpl
 				layout.getPlid(), pageSettings.getPriority());
 		}
 
-		return layout;
+		return _updatePublishDate(layout, sitePage);
 	}
 
 	private Layout _fetchOrUpdateLayout(
@@ -1320,6 +1325,8 @@ public class SitePageResourceImpl
 		_validatePageExperienceUUIDsAvailable(
 			layout.getGroupId(), layout, sitePage);
 
+		Date oldPublishDate = layout.getPublishDate();
+
 		Map<Locale, String> nameMap = layout.getNameMap();
 
 		if (sitePage.getName_i18n() != null) {
@@ -1411,11 +1418,31 @@ public class SitePageResourceImpl
 			priority = pageSettings.getPriority();
 		}
 
-		if (layout.getPriority() == priority) {
+		if (layout.getPriority() != priority) {
+			layout = _layoutService.updatePriority(layout.getPlid(), priority);
+		}
+
+		Date datePublished = sitePage.getDatePublished();
+
+		if ((datePublished != null) && (oldPublishDate != null) &&
+			((datePublished.getTime() / Time.SECOND) ==
+				(oldPublishDate.getTime() / Time.SECOND))) {
+
 			return layout;
 		}
 
-		return _layoutService.updatePriority(layout.getPlid(), priority);
+		return _updatePublishDate(layout, sitePage);
+	}
+
+	private Layout _updatePublishDate(Layout layout, SitePage sitePage) {
+		if (sitePage.getDatePublished() == null) {
+			return layout;
+		}
+
+		layout.setModifiedDate(layout.getModifiedDate());
+		layout.setPublishDate(sitePage.getDatePublished());
+
+		return _layoutLocalService.updateLayout(layout);
 	}
 
 	private void _updateSEOEntry(

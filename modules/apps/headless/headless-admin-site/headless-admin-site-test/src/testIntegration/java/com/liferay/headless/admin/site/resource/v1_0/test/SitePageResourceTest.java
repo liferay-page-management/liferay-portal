@@ -182,6 +182,7 @@ import com.liferay.portal.kernel.util.PortalUtil;
 import com.liferay.portal.kernel.util.PropsUtil;
 import com.liferay.portal.kernel.util.PropsValues;
 import com.liferay.portal.kernel.util.StringUtil;
+import com.liferay.portal.kernel.util.Time;
 import com.liferay.portal.kernel.util.UnicodeProperties;
 import com.liferay.portal.kernel.util.UnicodePropertiesBuilder;
 import com.liferay.portal.kernel.util.Validator;
@@ -386,13 +387,14 @@ public class SitePageResourceTest extends BaseSitePageResourceTestCase {
 
 	@Override
 	@Test
-	@TestInfo({"LPD-74225", "LPD-75413", "LPD-83094"})
+	@TestInfo({"LPD-74225", "LPD-75413", "LPD-83094", "LPD-122442"})
 	public void testPatchSiteSitePage() throws Exception {
 		_testPatchSiteSitePage(SitePage.Type.CONTENT_PAGE);
 		_testPatchSiteSitePage(SitePage.Type.WIDGET_PAGE);
 		_testPatchSiteSitePageWithPageSpecifications();
 		_testPatchSiteSitePageWithPriority();
 		_testPatchSiteSitePageWithContentPageSpecification();
+		_testPatchSiteSitePageWithDatePublished();
 		_testPatchSiteSitePageWithWidgetPageSettings();
 		_testPatchSiteSitePageWithWidgetPageSettingsWithWidgetPageTemplate();
 
@@ -427,7 +429,7 @@ public class SitePageResourceTest extends BaseSitePageResourceTestCase {
 	@TestInfo(
 		{
 			"LPD-83094", "LPD-97551", "LPD-101791", "LPD-108830", "LPD-116313",
-			"LPD-116351"
+			"LPD-116351", "LPD-122442"
 		}
 	)
 	public void testPostSiteSitePage() throws Exception {
@@ -460,6 +462,7 @@ public class SitePageResourceTest extends BaseSitePageResourceTestCase {
 		_testPostSiteSitePageWithPageElements();
 		_testPostSiteSitePageWithPageSpecifications();
 		_testPostSiteSitePageWithContentPageSpecification();
+		_testPostSiteSitePageWithDatePublished();
 		_testPostSiteSitePageWithDuplicateFragmentInstanceUUID();
 		_testPostSiteSitePageWithDuplicateFriendlyURLPath();
 		_testPostSiteSitePageWithDuplicatePageExperienceUUID();
@@ -530,7 +533,7 @@ public class SitePageResourceTest extends BaseSitePageResourceTestCase {
 			"LPD-77576", "LPD-77852", "LPD-78667", "LPD-79415", "LPD-80061",
 			"LPD-81793", "LPD-83094", "LPD-97454", "LPD-97551", "LPD-101044",
 			"LPD-101791", "LPD-103694", "LPD-109973", "LPD-110626",
-			"LPD-113027", "LPD-114784", "LPD-116351", "LPD-116480"
+			"LPD-113027", "LPD-114784", "LPD-116351", "LPD-116480", "LPD-122442"
 		}
 	)
 	public void testPutSiteSitePage() throws Exception {
@@ -554,6 +557,7 @@ public class SitePageResourceTest extends BaseSitePageResourceTestCase {
 		_testPutSiteSitePageWithBasicFragmentPageElementsAddedByAnotherUser();
 		_testPutSiteSitePageWithCachedFragmentEntryLink();
 		_testPutSiteSitePageWithContentPageSpecification();
+		_testPutSiteSitePageWithDatePublished();
 		_testPutSiteSitePageWithDefaultAssetPublisher();
 		_testPutSiteSitePageWithDesignLibraryMasterLayout();
 		_testPutSiteSitePageWithDuplicatePageExperienceUUID();
@@ -928,6 +932,34 @@ public class SitePageResourceTest extends BaseSitePageResourceTestCase {
 
 		Assert.assertTrue(
 			sitePage.getPageSettings() instanceof ContentPageSettings);
+	}
+
+	private void _assertDatePublished(
+			Date oldDatePublished, boolean publish, SitePage sitePage)
+		throws Exception {
+
+		if (!publish) {
+			_assertDatePublished(oldDatePublished, sitePage);
+
+			return;
+		}
+
+		Date datePublished = sitePage.getDatePublished();
+
+		Assert.assertTrue(
+			datePublished.getTime() >= (oldDatePublished.getTime() + Time.DAY));
+	}
+
+	private void _assertDatePublished(
+			Date expectedDatePublished, SitePage sitePage)
+		throws Exception {
+
+		Assert.assertEquals(expectedDatePublished, sitePage.getDatePublished());
+
+		Layout layout = _layoutLocalService.getLayoutByExternalReferenceCode(
+			sitePage.getExternalReferenceCode(), testGroup.getGroupId());
+
+		Assert.assertEquals(expectedDatePublished, layout.getPublishDate());
 	}
 
 	private void _assertDeleteSiteSitePageProblemException(
@@ -1673,6 +1705,12 @@ public class SitePageResourceTest extends BaseSitePageResourceTestCase {
 		};
 	}
 
+	private Date _getDatePublished() {
+		long time = System.currentTimeMillis() - Time.YEAR;
+
+		return new Date(time - (time % Time.SECOND));
+	}
+
 	private FragmentImageValue _getDirectFragmentImageValue(String url) {
 		ObjectMapper objectMapper = getClientSerDesObjectMapper();
 
@@ -2327,6 +2365,34 @@ public class SitePageResourceTest extends BaseSitePageResourceTestCase {
 			});
 
 		return sitePage;
+	}
+
+	private SitePage _getSitePageWithStatus(
+			PageSpecification.Status draftLayoutStatus, SitePage sitePage)
+		throws Exception {
+
+		SitePageResource sitePageResource = _getSitePageResource(
+			"pageSpecifications");
+
+		SitePage getSitePage = sitePageResource.getSiteSitePage(
+			testGroup.getExternalReferenceCode(),
+			sitePage.getExternalReferenceCode());
+
+		for (PageSpecification pageSpecification :
+				getSitePage.getPageSpecifications()) {
+
+			if (Objects.equals(
+					pageSpecification.getExternalReferenceCode(),
+					sitePage.getExternalReferenceCode())) {
+
+				pageSpecification.setStatus(PageSpecification.Status.APPROVED);
+			}
+			else {
+				pageSpecification.setStatus(draftLayoutStatus);
+			}
+		}
+
+		return getSitePage;
 	}
 
 	private TaxonomyCategoryBrief _getTaxonomyCategoryBrief(
@@ -3395,6 +3461,59 @@ public class SitePageResourceTest extends BaseSitePageResourceTestCase {
 				postSitePage.getExternalReferenceCode(), false, sitePage));
 	}
 
+	private void _testPatchSiteSitePageWithDatePublished() throws Exception {
+		SitePage sitePage = testPostSiteSitePage_addSitePage(
+			_getRandomSitePage(SitePage.Type.CONTENT_PAGE));
+
+		_testPatchSiteSitePageWithDatePublished(
+			null, PageSpecification.Status.DRAFT, true, sitePage);
+		_testPatchSiteSitePageWithDatePublished(
+			null, PageSpecification.Status.DRAFT, false, sitePage);
+		_testPatchSiteSitePageWithDatePublished(
+			null, PageSpecification.Status.APPROVED, true, sitePage);
+		_testPatchSiteSitePageWithDatePublished(
+			null, PageSpecification.Status.APPROVED, false, sitePage);
+		_testPatchSiteSitePageWithDatePublished(
+			null, PageSpecification.Status.DRAFT, false, sitePage);
+		_testPatchSiteSitePageWithDatePublished(
+			_getDatePublished(), PageSpecification.Status.APPROVED, true,
+			sitePage);
+	}
+
+	private void _testPatchSiteSitePageWithDatePublished(
+			Date dateModified, PageSpecification.Status draftLayoutStatus,
+			boolean publish, SitePage sitePage)
+		throws Exception {
+
+		Date datePublished = _getDatePublished();
+
+		SitePage patchSitePage1 = new SitePage();
+
+		patchSitePage1.setDatePublished(datePublished);
+
+		_assertDatePublished(
+			datePublished,
+			sitePageResource.patchSiteSitePage(
+				testGroup.getExternalReferenceCode(),
+				sitePage.getExternalReferenceCode(), false, patchSitePage1));
+
+		SitePage patchSitePage2 = new SitePage();
+
+		patchSitePage2.setDateModified(dateModified);
+
+		SitePage getSitePage = _getSitePageWithStatus(
+			draftLayoutStatus, sitePage);
+
+		patchSitePage2.setPageSpecifications(
+			getSitePage.getPageSpecifications());
+
+		_assertDatePublished(
+			datePublished, publish,
+			sitePageResource.patchSiteSitePage(
+				testGroup.getExternalReferenceCode(),
+				sitePage.getExternalReferenceCode(), false, patchSitePage2));
+	}
+
 	private void _testPatchSiteSitePageWithFriendlyURLPath(
 			Layout layout, SitePage sitePage)
 		throws Exception {
@@ -3481,6 +3600,11 @@ public class SitePageResourceTest extends BaseSitePageResourceTestCase {
 		publishedContentPageSpecification.setExternalReferenceCode(
 			sitePage.getExternalReferenceCode());
 
+		Date datePublished = _getDatePublished();
+
+		sitePage.setDateModified(datePublished);
+		sitePage.setDatePublished(datePublished);
+
 		sitePage.setPageSpecifications(
 			() -> new PageSpecification[] {
 				publishedContentPageSpecification, draftContentPageSpecification
@@ -3499,20 +3623,32 @@ public class SitePageResourceTest extends BaseSitePageResourceTestCase {
 		draftContentPageSpecification.setStatus(newDraftLayoutStatus);
 		publishedContentPageSpecification.setStatus(newPublishedLayoutStatus);
 
+		SitePage patchSitePage = sitePageResource.patchSiteSitePage(
+			testGroup.getExternalReferenceCode(),
+			postSitePage.getExternalReferenceCode(), false,
+			new SitePage() {
+				{
+					setPageSpecifications(
+						() -> new PageSpecification[] {
+							publishedContentPageSpecification,
+							draftContentPageSpecification
+						});
+				}
+			});
+
 		_assertPageSpecifications(
 			draftContentPageSpecification, publishedContentPageSpecification,
-			sitePageResource.patchSiteSitePage(
-				testGroup.getExternalReferenceCode(),
-				postSitePage.getExternalReferenceCode(), false,
-				new SitePage() {
-					{
-						setPageSpecifications(
-							() -> new PageSpecification[] {
-								publishedContentPageSpecification,
-								draftContentPageSpecification
-							});
-					}
-				}));
+			patchSitePage);
+
+		if (newDraftLayoutStatus == PageSpecification.Status.DRAFT) {
+			_assertDatePublished(sitePage.getDatePublished(), patchSitePage);
+		}
+		else {
+			Date patchDatePublished = patchSitePage.getDatePublished();
+
+			Assert.assertTrue(
+				patchDatePublished.after(sitePage.getDatePublished()));
+		}
 	}
 
 	private void _testPatchSiteSitePageWithPageSpecificationsWithCustomFields()
@@ -3963,6 +4099,16 @@ public class SitePageResourceTest extends BaseSitePageResourceTestCase {
 		_testPostSiteSitePageWithPublishedContentPageSpecification(
 			PageSpecification.Status.DRAFT);
 		_testPostSiteSitePageWithPublishedContentPageSpecificationAndDraftReferences();
+	}
+
+	private void _testPostSiteSitePageWithDatePublished() throws Exception {
+		SitePage sitePage = _getRandomSitePage(SitePage.Type.CONTENT_PAGE);
+
+		sitePage.setDatePublished(_getDatePublished());
+
+		_assertDatePublished(
+			sitePage.getDatePublished(),
+			testPostSiteSitePage_addSitePage(sitePage));
 	}
 
 	private void _testPostSiteSitePageWithDraftContentPageSpecification(
@@ -5112,6 +5258,49 @@ public class SitePageResourceTest extends BaseSitePageResourceTestCase {
 			() -> sitePageResource.putSiteSitePage(
 				testGroup.getExternalReferenceCode(),
 				sitePageExternalReferenceCode, false, getSitePage));
+	}
+
+	private void _testPutSiteSitePageWithDatePublished() throws Exception {
+		SitePage sitePage = testPostSiteSitePage_addSitePage(
+			_getRandomSitePage(SitePage.Type.CONTENT_PAGE));
+
+		sitePage.setDatePublished(_getDatePublished());
+
+		_assertDatePublished(
+			sitePage.getDatePublished(),
+			sitePageResource.putSiteSitePage(
+				testGroup.getExternalReferenceCode(),
+				sitePage.getExternalReferenceCode(), false, sitePage));
+
+		_testPutSiteSitePageWithDatePublished(
+			PageSpecification.Status.APPROVED, true, sitePage);
+		_testPutSiteSitePageWithDatePublished(
+			PageSpecification.Status.DRAFT, false, sitePage);
+		_testPutSiteSitePageWithDatePublished(
+			PageSpecification.Status.APPROVED, true, sitePage);
+	}
+
+	private void _testPutSiteSitePageWithDatePublished(
+			PageSpecification.Status draftLayoutStatus, boolean publish,
+			SitePage sitePage)
+		throws Exception {
+
+		Date datePublished = _getDatePublished();
+
+		SitePage patchSitePage = new SitePage();
+
+		patchSitePage.setDatePublished(datePublished);
+
+		sitePageResource.patchSiteSitePage(
+			testGroup.getExternalReferenceCode(),
+			sitePage.getExternalReferenceCode(), false, patchSitePage);
+
+		_assertDatePublished(
+			datePublished, publish,
+			sitePageResource.putSiteSitePage(
+				testGroup.getExternalReferenceCode(),
+				sitePage.getExternalReferenceCode(), false,
+				_getSitePageWithStatus(draftLayoutStatus, sitePage)));
 	}
 
 	private void _testPutSiteSitePageWithDefaultAssetPublisher()

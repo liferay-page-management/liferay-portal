@@ -457,6 +457,7 @@ public class LayoutLaunchEntryManager implements LaunchEntryManager {
 				LayoutTypePortletConstants.SITEMAP_PRIORITY, sitemapPriority);
 		}
 
+		layout.setPublishDate(new Date());
 		layout.setStatus(WorkflowConstants.STATUS_APPROVED);
 
 		return _layoutLocalService.updateLayout(layout);
