@@ -23,13 +23,18 @@ import com.liferay.portal.kernel.json.JSONUtil;
 import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.service.LayoutLocalService;
+import com.liferay.portal.kernel.test.TestInfo;
 import com.liferay.portal.kernel.test.rule.AggregateTestRule;
 import com.liferay.portal.kernel.test.util.GroupTestUtil;
 import com.liferay.portal.kernel.test.util.RandomTestUtil;
+import com.liferay.portal.kernel.util.HashMapBuilder;
+import com.liferay.portal.kernel.util.LocaleThreadLocal;
 import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.test.rule.Inject;
 import com.liferay.portal.test.rule.LiferayIntegrationTestRule;
 import com.liferay.segments.service.SegmentsExperienceLocalService;
+
+import java.util.Locale;
 
 import org.junit.Assert;
 import org.junit.ClassRule;
@@ -49,6 +54,7 @@ public class LayoutInfoItemFieldValuesUpdaterTest {
 		new LiferayIntegrationTestRule();
 
 	@Test
+	@TestInfo("LPD-123212")
 	public void testUpdateFromInfoItemFieldValues() throws Exception {
 		Group group = GroupTestUtil.addGroup();
 
@@ -65,19 +71,24 @@ public class LayoutInfoItemFieldValuesUpdaterTest {
 			layout,
 			InfoItemFieldValues.builder(
 			).infoFieldValue(
-				_getInfoFieldValue("name", RandomTestUtil.randomString())
+				_getInfoFieldValue(
+					LocaleUtil.US, "name", RandomTestUtil.randomString())
 			).infoFieldValue(
 				_getInfoFieldValue(
+					LocaleUtil.US,
 					fragmentEntryLink1.getFragmentEntryLinkId() + ":heading",
 					"translated")
 			).infoFieldValue(
 				_getInfoFieldValue(
+					LocaleUtil.US,
 					fragmentEntryLink2.getFragmentEntryLinkId() + ":heading",
 					"translated")
 			).build());
 
 		Assert.assertEquals("translated", _getHeading(fragmentEntryLink1));
 		Assert.assertEquals("original", _getHeading(fragmentEntryLink2));
+
+		_testUpdateFromInfoItemFieldValuesWithSiteDefaultLocaleChange(group);
 	}
 
 	private FragmentEntryLink _addFragmentEntryLink(Layout layout)
@@ -118,7 +129,7 @@ public class LayoutInfoItemFieldValuesUpdaterTest {
 	}
 
 	private InfoFieldValue<Object> _getInfoFieldValue(
-		String name, String value) {
+		Locale locale, String name, String value) {
 
 		return new InfoFieldValue<>(
 			InfoField.builder(
@@ -131,8 +142,40 @@ public class LayoutInfoItemFieldValuesUpdaterTest {
 			).build(),
 			InfoLocalizedValue.builder(
 			).value(
-				LocaleUtil.US, value
+				locale, value
 			).build());
+	}
+
+	private void _testUpdateFromInfoItemFieldValuesWithSiteDefaultLocaleChange(
+			Group group)
+		throws Exception {
+
+		String name = RandomTestUtil.randomString();
+
+		Layout layout = LayoutTestUtil.addTypeContentLayout(
+			group,
+			HashMapBuilder.put(
+				LocaleUtil.US, name
+			).build());
+
+		Locale locale = LocaleThreadLocal.getSiteDefaultLocale();
+
+		try {
+			LocaleThreadLocal.setSiteDefaultLocale(LocaleUtil.GERMANY);
+
+			layout = _infoItemFieldValuesUpdater.updateFromInfoItemFieldValues(
+				layout,
+				InfoItemFieldValues.builder(
+				).infoFieldValue(
+					_getInfoFieldValue(
+						LocaleUtil.JAPAN, "name", RandomTestUtil.randomString())
+				).build());
+
+			Assert.assertEquals(name, layout.getName(LocaleUtil.GERMANY));
+		}
+		finally {
+			LocaleThreadLocal.setSiteDefaultLocale(locale);
+		}
 	}
 
 	@Inject
