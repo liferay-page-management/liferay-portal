@@ -19,6 +19,7 @@ import com.liferay.portal.kernel.language.LanguageUtil;
 import com.liferay.portal.kernel.model.Layout;
 import com.liferay.portal.kernel.service.LayoutLocalService;
 import com.liferay.portal.kernel.util.GetterUtil;
+import com.liferay.portal.kernel.util.LocaleUtil;
 import com.liferay.portal.kernel.workflow.WorkflowConstants;
 import com.liferay.segments.service.SegmentsExperienceLocalServiceUtil;
 
@@ -174,7 +175,9 @@ public class LayoutInfoItemFieldValuesUpdaterUtil {
 			layout.setNameMap(
 				_getFieldMap(
 					LayoutInfoItemFields.nameInfoField.getName(),
-					infoItemFieldValues, layout.getNameMap()));
+					infoItemFieldValues, layout.getNameMap()),
+				LocaleUtil.fromLanguageId(
+					layout.getDefaultLanguageId(), false));
 		}
 
 		if (layout.isDraftLayout()) {
